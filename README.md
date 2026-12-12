@@ -1,0 +1,89 @@
+# Llama Studio
+
+A simple chat app for running local AI models with llama.cpp, on Windows.
+Double-click **Start Llama Studio.bat** to start it. Closing the window stops everything.
+
+To change the code, start with [ARCHITECTURE.md](ARCHITECTURE.md): it explains how the app is built
+and where everything is.
+
+## What is where
+
+```
+llama/
+├─ Llama Studio/            this app
+│   ├─ Start Llama Studio.bat
+│   ├─ server/              the background service (PowerShell)
+│   ├─ window/              the app windows (WebView2)
+│   ├─ web/                 the pages you see (HTML, CSS, JavaScript)
+│   └─ data/                your chats and settings (created by the app)
+├─ models/                  the models: models\<author>\<model>\*.gguf
+└─ llama-b<number>-bin-win-cuda-.../   llama.cpp, which runs the models
+```
+
+## Chatting
+
+Pick a model at the top right and click **Load**. Under the message box:
+
+- **Thinking**: let the model think before it answers (models that support it)
+- **Web**: let the model search the web and open web pages
+- **Files**: let the model look into folders and read files, only in the folders listed in
+  Settings > Files. It can never change anything.
+
+The model can always use a calculator and knows the date and time.
+You can attach pictures, PDF, Word and text files (button, Ctrl+V, or drag and drop),
+edit your earlier messages, and click a chat's title to rename it.
+Long chats are summarized automatically when they no longer fit the model's memory
+(the meter next to the send button shows how full it is).
+
+## Getting models
+
+Click **Models** in the sidebar: a second window opens, as big as the chat window, so you can keep
+chatting. Esc closes it.
+
+- **Discover**: popular models, or search Hugging Face (English model names, e.g. "qwen"). Each model
+  shows its size and what it can do (Vision, Tools, Thinking). Pick one to see its versions: size,
+  quality, and whether it fits your graphics card ("Best for your PC" picks the biggest one that fits).
+- **Downloads**: run in the background, can be paused, and continue where they stopped (also after
+  closing the app). Models made of several parts, and the vision file of models that can see pictures,
+  are downloaded with them.
+- **On this computer**: delete models you no longer need.
+
+Models that need a Hugging Face login (a few official ones) can't be downloaded yet.
+
+## Updating llama.cpp
+
+New kinds of models often need a newer llama.cpp. **Settings > llama.cpp** shows the build you have and
+looks on GitHub for a newer one once a day (or with **Check now**). **Update** downloads it and checks
+it before using it (its checksum must match, it must start and see your graphics card). It is used from
+the next time you load a model. The build before it is kept: to go back, delete the newest
+`llama-b<number>-...` folder. Tick "Install new versions by itself" to skip the Update click
+(about 230 MB, at most once a day).
+
+## Your chats and settings
+
+Each chat is one file in `data\chats`; the **Chat files** button opens that folder.
+Deleting a chat in the app moves its file to the Recycle Bin.
+Settings are in `data\settings.json`.
+
+To back up everything, close the app and copy `data\chats` and `data\settings.json`.
+
+## Safety
+
+A model can be tricked by text it reads (a web page, a file, a model card) into trying to send
+your data somewhere. The app stops that:
+
+- Only the app's own pages can use the background service; a picture or link in an answer can't.
+- The pages may only talk to this app and the model. Pictures from web addresses are never loaded
+  by themselves: they become links you can choose to open.
+- With **Web** and **Files** both on, every web search or web page asks you first and shows exactly
+  what would be sent.
+- The calculator runs in a sealed-off sandbox: no network, no files.
+
+Details: "Security" in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Antivirus
+
+Windows Defender may block `server\Server.ps1` as "malicious content". That is a false alarm
+(a hidden PowerShell script that listens on a port looks like some malware to it).
+If that happens, add this folder to Defender's exclusions:
+Windows Security > Virus & threat protection > Manage settings > Exclusions.

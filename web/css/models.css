@@ -1,0 +1,111 @@
+/* =====================================================================
+   The Models window (models.html, js/models-window/)
+   Colors and buttons come from base.css, model cards use markdown.css.
+   ===================================================================== */
+
+body.models-page { flex-direction: column; }
+
+/* ---------- Top bar: tabs and this PC ---------- */
+
+.mp-top {
+  display: flex; align-items: center; gap: 18px; flex: none;
+  padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--sidebar);
+}
+.mp-top .brand { padding: 0; }
+.mp-top #hardware { margin-left: auto; text-align: right; }
+
+.tabs { display: flex; gap: 4px; background: var(--surface); padding: 3px; border-radius: 10px; }
+.tab { border: none; background: transparent; padding: 5px 14px; font-size: 13.5px; }
+.tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.tab .badge { margin-left: 0; }
+
+/* ---------- Discover: list on the left, details on the right ---------- */
+
+.mp-discover { flex: 1; min-height: 0; display: flex; }
+
+.mp-list {
+  width: clamp(320px, 34%, 460px); flex: none; display: flex; flex-direction: column;
+  border-right: 1px solid var(--border); background: var(--sidebar);
+}
+.mp-search { display: flex; gap: 8px; padding: 14px 14px 6px; }
+.mp-search select { width: auto; flex: none; }
+.mp-results-info { padding: 2px 16px 8px; }
+.mp-results { flex: 1; overflow-y: auto; padding: 0 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+
+.mp-result {
+  display: block; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; padding: 9px 12px;
+}
+.mp-result:hover { background: var(--surface); }
+.mp-result.active { background: var(--bg); border-color: var(--accent); }
+.mp-result-name { font-weight: 600; overflow-wrap: anywhere; line-height: 1.35; }
+.mp-result-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-result-bottom { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-height: 20px; }
+.mp-result-stats { margin-left: auto; white-space: nowrap; }
+
+.mp-details { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 22px 32px 40px; }
+.mp-details > * { max-width: 980px; }
+.mp-empty { color: var(--muted); margin-top: 30vh; text-align: center; max-width: none; }
+
+.mp-head { display: flex; align-items: flex-start; gap: 16px; }
+.mp-head-text { flex: 1; min-width: 0; }
+.mp-title { margin: 0; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+.mp-link {
+  flex: none; color: var(--accent); text-decoration: none; font-size: 13.5px;
+  border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px;
+}
+.mp-link:hover { background: var(--surface); }
+.mp-facts { margin: 12px 0 4px; }
+.mp-note { margin: 8px 0 0; }
+.mp-note.warn { color: var(--warn); }
+.mp-section { margin: 26px 0 8px; font-size: 16px; }
+.mp-section .hint { font-weight: normal; margin-left: 6px; }
+
+/* Little labels: "Vision", "35B parameters", "Recommended" */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-size: 12px; line-height: 1.6; padding: 1px 9px; border-radius: 99px; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.cap-vision   { color: #0b8ad9; background: color-mix(in srgb, #0b8ad9 12%, transparent); border-color: transparent; }
+.cap-tools    { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); border-color: transparent; }
+.cap-thinking { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: transparent; }
+.cap-gated    { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); border-color: transparent; }
+.cap-recommended { margin-left: 8px; color: var(--accent-text); background: var(--accent); border-color: transparent; }
+
+/* ---------- Tables: versions, models on this computer ---------- */
+
+.mp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mp-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.mp-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.mp-table tbody tr:hover { background: var(--surface); }
+.mp-size { white-space: nowrap; }
+.mp-advice { margin: 0 0 8px; font-size: 13.5px; }
+.mp-advice a { color: var(--accent); }
+.mp-table tr.flash td { background: color-mix(in srgb, var(--accent) 16%, transparent); transition: background .3s; }
+.mp-action { text-align: right; white-space: nowrap; }
+.mp-action button { padding: 4px 12px; font-size: 13px; min-width: 104px; justify-content: center; }
+.mp-local-name { overflow-wrap: anywhere; }
+
+.fit { font-size: 12px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.fit-gpu { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.fit-partial { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+.fit-toobig { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+
+/* ---------- Model card ---------- */
+
+.mp-card { border-top: 1px solid var(--border); padding-top: 14px; font-size: 14.5px; overflow-wrap: anywhere; }
+.mp-card table { max-width: 100%; }
+.mp-card [style*="width"] { max-width: 100%; }
+.mp-card img { max-width: 100%; }
+
+/* ---------- Downloads and "On this computer" pages ---------- */
+
+.mp-page { flex: 1; min-height: 0; overflow-y: auto; }
+.mp-page-inner { max-width: 980px; margin: 0 auto; padding: 22px 32px 40px; }
+.mp-page-inner h2 { margin: 0 0 4px; }
+.mp-page-inner > .hint { margin: 0 0 16px; }
+
+.download { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.download-top { display: flex; align-items: center; gap: 10px; }
+.download-top .repo { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

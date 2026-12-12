@@ -1,0 +1,3 @@
+# Store every file exactly as it is: no line-ending conversion.
+# (PowerShell 5.1 and the pages work with the files as they are now.)
+* -text
