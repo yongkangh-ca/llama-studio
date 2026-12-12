@@ -8,6 +8,9 @@ window/webview-data/
 *.gguf
 *.partial/
 
+# Personal Claude Code settings (the skills in .claude/skills are shared)
+.claude/settings.local.json
+
 # Editor and OS files
 .vscode/
 Thumbs.db
