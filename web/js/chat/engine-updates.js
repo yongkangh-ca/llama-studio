@@ -5,6 +5,9 @@
 //  server/jobs/UpdateEngine.ps1): it asks GitHub for the newest build, downloads it in the
 //  background, checks it and puts it next to the old one. This file shows
 //  where that is, and looks for a new version once a day by itself.
+//
+//  On a new computer llama.cpp is not installed yet: then Settings opens
+//  by itself when the app starts, with an Install button.
 // =====================================================================
 
 import { $ } from '../shared/util.js';
@@ -21,16 +24,22 @@ export function setupEngineUpdates() {
   // Turning on "install by itself" while a new version is waiting starts it now
   $('engineAutoInstall').addEventListener('change', () => refresh().then(installIfWanted).catch(() => {}));
 
-  checkWhenDue();
+  checkWhenDue(true);
   setInterval(checkWhenDue, 60 * 60 * 1000);   // the app may stay open for days
 }
 
 // Looks for a new version if the last look was more than a day ago
-async function checkWhenDue() {
+async function checkWhenDue(starting = false) {
   try {
     let status = await refresh();
-    const lastCheck = status.checkedAt ? Date.parse(status.checkedAt) : 0;
-    if ($('engineAutoCheck').checked && Date.now() - lastCheck > DAY) status = await check();
+    if (!status.current) {
+      // Nothing installed yet: ask GitHub what to install, and show it
+      if (!status.update && !status.latest) status = await check();
+      if (starting) $('settingsButton').click();
+    } else {
+      const lastCheck = status.checkedAt ? Date.parse(status.checkedAt) : 0;
+      if ($('engineAutoCheck').checked && Date.now() - lastCheck > DAY) status = await check();
+    }
     await installIfWanted(status);
   } catch {
     // The control server is not answering: try again in an hour
@@ -89,8 +98,8 @@ function watch() {
 
 function show(status) {
   const { current, latest, update } = status;
-  $('engineVersion').textContent = `Build ${current.build} · ${describeKind(current.kind)}`;
-  $('engineVersion').title = current.kind;
+  $('engineVersion').textContent = current ? `Build ${current.build} · ${describeKind(current.kind)}` : 'Not installed';
+  $('engineVersion').title = current ? current.kind : '';
 
   const buttons = $('engineButtons');
   buttons.innerHTML = '';
@@ -143,7 +152,7 @@ function show(status) {
         const loadedOld = status.modelUses && status.modelUses !== current.build;
         statusLine.textContent = `Build ${update.build} is installed.` +
           (loadedOld ? ' The model loaded now still runs on the old build: eject it and load it again to use the new one.'
-                     : ' It is used the next time you load a model.');
+                     : ' Models load with it from now on.');
         addButton('OK', 'clear');
         break;
       }
@@ -151,7 +160,19 @@ function show(status) {
     return;
   }
 
-  if (status.error) {
+  if (!current) {
+    // A new computer: llama.cpp must be installed before any model can run
+    badge.hidden = false;
+    badge.textContent = '!';
+    if (latest) {
+      statusLine.append(`Llama Studio needs llama.cpp to run models. Build ${latest.build} for ` +
+        `${describeKind(latest.kind)} is ready to install (${formatBytes(latest.size)} to download). `);
+      statusLine.append(link('About this build', latest.page));
+      addButton('Install', 'update', true);
+    } else {
+      statusLine.textContent = status.error || 'Llama Studio needs llama.cpp to run models. Click "Check now" to find it.';
+    }
+  } else if (status.error) {
     statusLine.textContent = status.error;
   } else if (status.newer) {
     statusLine.append(`Build ${latest.build} is out (${shortDate(latest.published)}, ${formatBytes(latest.size)} to download). `);

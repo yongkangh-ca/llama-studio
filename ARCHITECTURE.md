@@ -49,14 +49,15 @@ Llama Studio/
 │   ├─ Storage.ps1            chats (data\chats\*.json) and settings (data\settings.json)
 │   ├─ ModelRunner.ps1        the models on disk; starting/stopping llama-server.exe; status
 │   ├─ Engine.ps1             which llama.cpp build runs the models; looking for and
-│   │                         installing newer builds from GitHub
+│   │                         installing newer builds from GitHub; the first install
+│   │                         on a new computer (kind chosen from the graphics card)
 │   ├─ HuggingFace.ps1        searching Hugging Face: models, versions, model cards, fit for this PC
 │   ├─ ModelDownloads.ps1     model downloads (start, pause, resume, cancel, list); deleting models
 │   ├─ WebPages.ps1           fetching web pages for the model's web tools (public sites only)
 │   ├─ Files.ps1              reading files for the model, only in the folders allowed in Settings
 │   └─ jobs/                  scripts that run as their own hidden PowerShell process
 │       ├─ DownloadModel.ps1  downloads one model's files with curl (resumable)
-│       └─ UpdateEngine.ps1   downloads, checks and installs a newer llama.cpp
+│       └─ UpdateEngine.ps1   downloads, checks and installs llama.cpp (newer or first build)
 │
 ├─ window/
 │   ├─ Window.ps1             the chat window and the Models window (WinForms + WebView2)
@@ -102,7 +103,9 @@ Llama Studio/
     └─ server.log             llama-server's messages (shown when a model fails to load)
 
 ..\models\<author>\<model>\   the models (.gguf); the folder can be changed in Settings
-..\llama-b<build>-bin-win-<kind>\   llama.cpp; the highest build number is used
+..\llama-b<build>-bin-win-<kind>\   llama.cpp; the highest build number is used. Not in Git
+                              (too big, and it changes daily): without one the app still
+                              starts and offers to install it in Settings.
 ```
 
 ## Where to change things

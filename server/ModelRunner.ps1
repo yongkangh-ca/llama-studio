@@ -8,8 +8,8 @@
 # =====================================================================
 
 # Which llama.cpp runs the models is decided in Engine.ps1, each time a model
-# is loaded (so a new build is used as soon as it is installed)
-$null = Get-Engine   # stop here with a clear message if there is none
+# is loaded (so a new build is used as soon as it is installed). On a new
+# computer there is none until it is installed from Settings.
 
 $LogFile     = Join-Path $DataDir 'server.log'       # llama-server's messages (shown if loading fails)
 $OutFile      = Join-Path $DataDir 'server.out.log'
@@ -60,6 +60,7 @@ function Get-ModelList($dir) {
 # ---------- Starting and stopping ----------
 
 function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention) {
+    $engine = Get-Engine   # with none installed: a message that says where to install it
     Stop-Model
     $arguments = @(
         '-m', "`"$modelPath`"",
@@ -78,7 +79,6 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention) {
                   Sort-Object Length | Select-Object -First 1
     if ($visionFile) { $arguments += @('--mmproj', "`"$($visionFile.FullName)`"") }
 
-    $engine = Get-Engine
     $Model.Process = Start-Process -FilePath (Join-Path $engine.folder 'llama-server.exe') -ArgumentList $arguments `
         -WorkingDirectory $engine.folder -WindowStyle Hidden -PassThru `
         -RedirectStandardError $LogFile -RedirectStandardOutput $OutFile
@@ -118,6 +118,7 @@ function Get-ModelStatus {
         crashed = $crashed
         model   = $Model.Name
         vision  = $Model.Vision
+        noEngine = -not (Find-Engine)   # llama.cpp not installed yet (new computer)
     }
 }
 

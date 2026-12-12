@@ -1,5 +1,6 @@
 # =====================================================================
-#  Installs a newer llama.cpp in the background   (started by Engine.ps1)
+#  Installs llama.cpp in the background: a newer build, or the first one
+#  on a new computer   (started by Engine.ps1)
 #
 #    1. downloading  the zip file(s) from GitHub, with curl. Each is saved as
 #                    "<name>.part" first, so a stopped download continues
@@ -7,6 +8,8 @@
 #    2. installing   unpacked into "<new folder>.partial", next to the old build
 #    3. checking     the new llama-server.exe must start, report the expected
 #                    build, and see the same graphics cards as the old one
+#                    (first install: at least one card, unless it is the
+#                    processor-only build)
 #    4. done         ".partial" is removed from the folder name, so the new
 #                    build is used the next time a model is loaded
 #
@@ -115,11 +118,15 @@ try {
     $version = Get-ProgramOutput (Join-Path $partial 'llama-server.exe') '--version'
     if ($version -notmatch "build $($job.build)\b") { throw "The new llama-server.exe did not start properly: $($version.Trim())" }
 
-    $oldDevices = Get-Devices $job.checkWith
     $newDevices = Get-Devices $partial
-    $missing = @($oldDevices | Where-Object { $newDevices -notcontains $_ })
-    if ($missing.Count -gt 0) {
-        throw "The new build cannot use $($missing -join ', ') (your graphics driver may be too old for it). The current build stays in use."
+    if ($job.checkWith) {
+        $oldDevices = Get-Devices $job.checkWith
+        $missing = @($oldDevices | Where-Object { $newDevices -notcontains $_ })
+        if ($missing.Count -gt 0) {
+            throw "The new build cannot use $($missing -join ', ') (your graphics driver may be too old for it). The current build stays in use."
+        }
+    } elseif ($job.needsCard -and $newDevices.Count -eq 0) {
+        throw 'llama.cpp cannot find your graphics card. Update the graphics driver and try again.'
     }
 
     # ---------- 4. Use it ----------

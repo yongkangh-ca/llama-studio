@@ -121,6 +121,9 @@ export function showStatus() {
   if (status.offline) {
     dot.className = 'dot error';
     hint = 'Lost connection to Llama Studio. Please restart the app.';
+  } else if (status.noEngine) {
+    dot.className = 'dot error';
+    hint = 'llama.cpp is not installed yet: install it in Settings.';
   } else if (status.crashed) {
     dot.className = 'dot error';
     hint = 'The model failed to load. See the log above.';

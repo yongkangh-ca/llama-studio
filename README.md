@@ -6,6 +6,16 @@ Double-click **Start Llama Studio.bat** to start it. Closing the window stops ev
 To change the code, start with [ARCHITECTURE.md](ARCHITECTURE.md): it explains how the app is built
 and where everything is.
 
+## On a new computer
+
+1. Put the `Llama Studio` folder inside an empty folder, e.g. `C:\Applications\llama\Llama Studio`
+   (llama.cpp and the models will go next to it).
+2. Double-click **Start Llama Studio.bat**. The first time, Settings opens by itself: click **Install**
+   under llama.cpp. It picks the right build for your computer: for NVIDIA graphics cards the CUDA build
+   that your driver supports (about 630 MB), for AMD or Intel Arc cards the Vulkan build, otherwise the
+   processor-only build. It is checked before use, like an update.
+3. Click **Models** in the sidebar to download a model, then **Load** it.
+
 ## What is where
 
 ```
