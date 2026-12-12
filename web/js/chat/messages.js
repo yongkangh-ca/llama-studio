@@ -22,27 +22,63 @@ const EMPTY_CHAT_HTML = `
 // (All messages are already in memory; only drawing them takes time.)
 const MESSAGES_PER_PART = 30;
 let firstShown = 0;   // index of the oldest message on screen
+let shownChat = null; // the chat whose messages are on screen
 
-// Draws the latest messages of the current chat
+// Where you were reading in each chat you left, so switching back opens there.
+// Kept only while the app is open. No entry = open at the latest message
+// (also when you left it at the bottom).
+const readingPlaces = new WeakMap();   // chat -> { index, offset }
+
+// Draws the current chat: the latest messages, or where you were reading
+// if you switched away in the middle of it
 export function showMessages() {
   const box = $('messages');
+  const chat = state.currentChat;
+  if (shownChat && shownChat !== chat) rememberReadingPlace(shownChat);
+  const place = chat && chat !== shownChat ? readingPlaces.get(chat) : null;
+  shownChat = chat;
   box.innerHTML = '';
 
-  const chat = state.currentChat;
   showContextMeter();
   if (!chat || chat.msgs.length === 0) {
     box.innerHTML = EMPTY_CHAT_HTML;
     return;
   }
   firstShown = partStart(chat, chat.msgs.length);
+  if (place) while (firstShown > place.index) firstShown = partStart(chat, firstShown);
   box.appendChild(createMessageViews(chat, firstShown, chat.msgs.length));
   for (const view of box.querySelectorAll('.message')) {
     // If an answer is still being written, send further updates to its view
     if (state.answering && view.msg === state.answering.msg) state.answering.view = view;
   }
   updateEarlierNote();
-  scrollToBottom();
+  if (!place || !returnToReadingPlace(chat, place)) scrollToBottom();
   fillScreen();
+}
+
+// Notes the message at the top of the screen and how far it is scrolled past
+function rememberReadingPlace(chat) {
+  const box = $('messages');
+  readingPlaces.delete(chat);
+  if (isNearBottom()) return;
+  const top = box.getBoundingClientRect().top;
+  for (const view of box.querySelectorAll('.message')) {
+    const rect = view.getBoundingClientRect();
+    if (rect.bottom <= top) continue;
+    const index = chat.msgs.indexOf(view.msg);
+    if (index >= 0) readingPlaces.set(chat, { index, offset: top - rect.top });
+    return;
+  }
+}
+
+// Scrolls back to a remembered place; false if that message is gone (e.g. edited away)
+function returnToReadingPlace(chat, place) {
+  const msg = chat.msgs[place.index];
+  const view = [...$('messages').querySelectorAll('.message')].find((v) => v.msg === msg);
+  if (!msg || !view) return false;
+  const box = $('messages');
+  box.scrollTop += view.getBoundingClientRect().top - box.getBoundingClientRect().top + place.offset;
+  return true;
 }
 
 // Where the part before message "end" starts: about 30 messages earlier,

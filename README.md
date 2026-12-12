@@ -32,6 +32,8 @@ Pick a model at the top right and click **Load**. Under the message box:
 The model can always use a calculator and knows the date and time.
 You can attach pictures, PDF, Word and text files (button, Ctrl+V, or drag and drop),
 edit your earlier messages, and click a chat's title to rename it.
+When you switch to another chat and back, it opens where you were reading
+(or at the latest message if you left it at the bottom); this lasts until the app is closed.
 Long chats are summarized automatically when they no longer fit the model's memory
 (the meter next to the send button shows how full it is).
 

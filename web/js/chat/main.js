@@ -6,7 +6,8 @@
 //    state.js           what the window remembers while it runs
 //    chat-files.js      saving and loading chats (one file each in data\chats)
 //    chat-list.js       the chat list on the left: new, open, rename, delete
-//    messages.js        showing messages and answers (long chats a part at a time)
+//    messages.js        showing messages and answers (long chats a part at a time;
+//                       each chat reopens where you were reading)
 //    conversation.js    sending a message and reading the answer as it arrives
 //    editing.js         editing one of your earlier messages
 //    compaction.js      auto-compact: summarizing long chats to fit the model's memory
