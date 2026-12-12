@@ -31,6 +31,7 @@ body.models-page { flex-direction: column; }
 .mp-search select { width: auto; flex: none; }
 .mp-results-info { padding: 2px 16px 8px; }
 .mp-results { flex: 1; overflow-y: auto; padding: 0 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.mp-list-end { text-align: center; padding: 10px 6px 4px; }   /* "Loading more…" / "That is all" */
 
 .mp-result {
   display: block; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 10px;

@@ -124,7 +124,7 @@ while ($keepRunning) {
             '/api/files/read' { $file = Read-AllowedFile ([string]$body.path); Send-Bytes $context $file.bytes $file.type }
 
             # The Models window: Hugging Face (HuggingFace.ps1), downloads and deleting (ModelDownloads.ps1)
-            '/api/hub/search'       { Send-Json $context (Search-Hub $body.query $body.sort) }
+            '/api/hub/search'       { Send-Json $context (Search-Hub $body.query $body.sort $body.next) }
             '/api/hub/versions'     { Send-Json $context (Get-HubVersions ([string]$body.repo)) }
             '/api/hub/card'         { Send-Json $context (Get-HubCard ([string]$body.repo)) }
             '/api/hub/hardware'     { Send-Json $context (Get-Hardware) }

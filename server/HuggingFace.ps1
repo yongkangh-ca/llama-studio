@@ -66,15 +66,37 @@ $HubFields = (@('downloads', 'likes', 'lastModified', 'gguf', 'tags', 'pipeline_
 # How the list can be sorted
 $HubSortFields = @{ downloads = 'downloads'; trending = 'trendingScore'; likes = 'likes'; updated = 'lastModified' }
 
+$HubPageSize = 40   # models per page; scrolling down the list asks for the next page
+
 # Models with GGUF files (the format llama.cpp runs). With no words: the most popular ones.
-function Search-Hub($query, $sort) {
+# Only GGUF: other formats (original weights, LoRA patches) cannot run in llama.cpp.
+#
+# Results come one page at a time. $cursor is Hugging Face's bookmark for the next
+# page (from the answer before, $null for the first page). The answer has
+# "next": the bookmark for the page after this one, or $null when there is no more.
+function Search-Hub($query, $sort, $cursor) {
     $field = $HubSortFields["$sort"]
     if (-not $field) { $field = 'downloads' }
     $words = ([string]$query).Trim()
     $search = if ($words) { 'search=' + [Uri]::EscapeDataString($words) + '&' } else { '' }
-    $found = Invoke-HubApi "models?$($search)filter=gguf&sort=$field&direction=-1&limit=40&$HubFields"
-    $results = @($found | ForEach-Object { ConvertTo-ModelSummary $_ })
-    return @{ results = $results }
+    $page = ''
+    if ($cursor) {
+        # The bookmark is Hugging Face's own text, already made safe for a web address
+        if ("$cursor" -notmatch '^[A-Za-z0-9%_.=-]+$') { throw 'Not a valid page bookmark.' }
+        $page = "&cursor=$cursor"
+    }
+    $url = "$HubSite/api/models?$($search)filter=gguf&sort=$field&direction=-1&limit=$HubPageSize&$HubFields$page"
+
+    # Invoke-WebRequest (not Invoke-RestMethod) because the bookmark comes in the "Link" header:
+    #   <https://huggingface.co/api/models?...&cursor=eyJ...>; rel="next"
+    $response = Invoke-WebRequest $url -Headers @{ 'User-Agent' = $HonestAgent } -TimeoutSec 30 -UseBasicParsing
+    $json = [Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray())
+    $found = ConvertFrom-Json $json
+    $results = @($found | ForEach-Object { $_ } | ForEach-Object { ConvertTo-ModelSummary $_ })
+
+    $next = $null
+    if ("$($response.Headers['Link'])" -match '[?&]cursor=([^&>]+)>;\s*rel="next"') { $next = $Matches[1] }
+    return @{ results = $results; next = $next }
 }
 
 # What the page shows about a model, from what Hugging Face sent

@@ -26,6 +26,14 @@ let chosenRepo = null;    // the model shown on the right
 let searchNumber = 0;     // answers to older searches are ignored
 let showDownloadsTab = () => {};
 
+// The list comes one page at a time (40 models). Scrolling near its end loads the next page.
+const LOAD_MORE_DISTANCE = 600;   // pixels from the end of the list
+let nextPage = null;              // Hugging Face's bookmark for the next page; null = no more
+let isLoadingMore = false;
+let shownCount = 0;               // models in the list now
+let searchText = '';              // what the list shows: the words and the sort order
+let sortName = '';
+
 // showDownloads: switches to the Downloads tab (a version button in progress does that)
 export function setupDiscover({ showDownloads }) {
   showDownloadsTab = showDownloads;
@@ -35,6 +43,7 @@ export function setupDiscover({ showDownloads }) {
     if (event.key === 'Enter') { clearTimeout(typingTimer); search(); }
   };
   $('sort').onchange = search;
+  $('results').addEventListener('scroll', loadMoreIfNearEnd, { passive: true });
   onDownloadsChanged(updateVersionButtons);
   search();
   focusSearch();
@@ -46,27 +55,84 @@ export function focusSearch() {
 
 // ---------- The list on the left ----------
 
+// A new search: the first page of results
 async function search() {
   const number = ++searchNumber;
-  const query = $('query').value.trim();
-  const sortName = $('sort').selectedOptions[0].textContent.toLowerCase();
+  searchText = $('query').value.trim();
+  sortName = $('sort').selectedOptions[0].textContent.toLowerCase();
+  nextPage = null;
   $('resultsInfo').textContent = 'Searching…';
 
-  const answer = await callControl('/api/hub/search', { query, sort: $('sort').value }).catch((error) => ({ error: error.message }));
+  const answer = await askForPage(null);
   if (number !== searchNumber) return;   // a newer search has started
 
   const list = $('results');
   list.innerHTML = '';
+  list.scrollTop = 0;
+  shownCount = 0;
   if (answer.error) { $('resultsInfo').textContent = `Could not search: ${answer.error}`; return; }
   if (answer.results.length === 0) {
     $('resultsInfo').textContent = 'Nothing found. Hugging Face searches model names, so use English words like "qwen", "gemma" or "llama 3".';
     return;
   }
-  $('resultsInfo').textContent = query ? `${answer.results.length} models for "${query}", ${sortName} first` : `Popular models, ${sortName} first`;
 
-  for (const result of answer.results) list.appendChild(createResult(result));
+  addResults(answer);
   if (!chosenRepo || !answer.results.some((r) => r.repo === chosenRepo)) choose(answer.results[0]);
   else markChosen();
+  loadMoreIfNearEnd();   // a tall window may show the whole first page at once
+}
+
+// The next page, added to the end of the list
+async function loadMoreIfNearEnd() {
+  const list = $('results');
+  const distanceToEnd = list.scrollHeight - list.scrollTop - list.clientHeight;
+  if (!nextPage || isLoadingMore || distanceToEnd > LOAD_MORE_DISTANCE) return;
+
+  const number = searchNumber;
+  isLoadingMore = true;
+  showListEnd('Loading more…');
+  const answer = await askForPage(nextPage);
+  isLoadingMore = false;
+  if (number !== searchNumber) { loadMoreIfNearEnd(); return; }   // a new search replaced this list: serve that one
+  if (answer.error) { showListEnd(`Could not load more: ${answer.error}`); return; }
+
+  addResults(answer);
+  loadMoreIfNearEnd();   // still near the end (e.g. many results were already in the list)
+}
+
+function askForPage(bookmark) {
+  return callControl('/api/hub/search', { query: searchText, sort: $('sort').value, next: bookmark })
+    .catch((error) => ({ error: error.message }));
+}
+
+// Adds a page of results (skipping any already in the list) and updates the line above it
+function addResults(answer) {
+  const list = $('results');
+  nextPage = answer.next || null;
+  for (const result of answer.results) {
+    if (list.querySelector(`.mp-result[data-repo="${CSS.escape(result.repo)}"]`)) continue;
+    list.insertBefore(createResult(result), list.querySelector('.mp-list-end'));
+    shownCount++;
+  }
+  // "40+": Hugging Face does not say how many there are, only whether there are more
+  const count = `${shownCount}${nextPage ? '+' : ''} GGUF models`;
+  $('resultsInfo').textContent = searchText ? `${count} for "${searchText}", ${sortName} first` : `Popular models (${count}), ${sortName} first`;
+  $('resultsInfo').title = 'Only models in GGUF format are listed: llama.cpp cannot run the other formats. ' +
+    'That is why the Hugging Face website can show more results for the same words.';
+  showListEnd(nextPage ? '' : (shownCount > 0 ? `That is all: ${shownCount} GGUF models.` : ''));
+}
+
+// A short note under the last model ("Loading more…", "That is all"); empty text removes it
+function showListEnd(text) {
+  const list = $('results');
+  let note = list.querySelector('.mp-list-end');
+  if (!text) { if (note) note.remove(); return; }
+  if (!note) {
+    note = document.createElement('div');
+    note.className = 'hint mp-list-end';
+    list.appendChild(note);
+  }
+  note.textContent = text;
 }
 
 // One model in the list, e.g.

@@ -77,8 +77,9 @@ async function readPdf(file) {
     const text = content.items
       .map((piece) => piece.str + (piece.hasEOL ? '\n' : ''))
       .join('')
-      // Some PDFs store Chinese characters as look-alike "radical" symbols (⼆ instead of 二); fix those
-      .replace(/[⺀-⿟]/g, (symbol) => symbol.normalize('NFKC'));
+      // Some PDFs store Chinese characters as look-alike "radical" symbols
+      // (U+2F06 instead of U+4E8C, "two"); fix those
+      .replace(/[\u2e80-\u2fdf]/g, (symbol) => symbol.normalize('NFKC'));
     if (text.trim()) foundText = true;
     pages.push(`--- Page ${number} ---\n${text}`);
   }

@@ -26,7 +26,8 @@ const IMAGE_TOKENS = 1500;     // a rough guess of how much room one picture tak
 // and 1 token per 4 other characters. Good enough to decide when to summarize.
 export function estimateTokens(text) {
   if (!text) return 0;
-  const cjk = (text.match(/[　-鿿가-힯＀-￯]/g) || []).length;
+  // Chinese, Japanese and full-width symbols (U+3000-U+9FFF, U+FF00-U+FFEF), Korean (U+AC00-U+D7AF)
+  const cjk = (text.match(/[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/g) || []).length;
   return Math.ceil(cjk + (text.length - cjk) / 4);
 }
 

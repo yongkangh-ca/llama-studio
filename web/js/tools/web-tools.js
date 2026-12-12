@@ -129,9 +129,9 @@ async function searchWikipedia(query) {
 
 // Which Wikipedias to try, based on the writing in the question
 function wikipediaLanguages(query) {
-  if (/[぀-ヿ]/.test(query)) return ['ja', 'en'];   // Japanese kana
-  if (/[가-힯]/.test(query)) return ['ko', 'en'];   // Korean
-  if (/[一-鿿]/.test(query)) return ['zh', 'en'];   // Chinese characters
+  if (/[\u3040-\u30ff]/.test(query)) return ['ja', 'en'];   // Japanese kana
+  if (/[\uac00-\ud7af]/.test(query)) return ['ko', 'en'];   // Korean
+  if (/[\u4e00-\u9fff]/.test(query)) return ['zh', 'en'];   // Chinese characters
   return ['en'];
 }
 
