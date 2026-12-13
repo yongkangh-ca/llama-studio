@@ -25,12 +25,10 @@
 //
 //  Copies of the same files are in Llama Explore (keep them the same):
 //    api.js             talking to the control server and the model
-//    app-alive.js       telling the control server the app is open
 //    util.js, format.js, markdown.js   small helpers; Markdown -> safe HTML
 // =====================================================================
 
 import { state } from './state.js';
-import { keepAppAlive } from './app-alive.js';
 import { loadChats } from './chat-files.js';
 import { loadSettings, setupSettingsWindow } from './settings.js';
 import { loadModelList, checkStatus, startStatusChecks, setupModelPicker } from './model-picker.js';
@@ -52,10 +50,7 @@ setupEarlierMessages();
 setupContextMeter();
 setupExploreButton();
 
-// 2. Tell the control server this app is open (it stops when the window closes)
-keepAppAlive();
-
-// 3. Show your chats first, so they appear even if the control server has a problem
+// 2. Show your chats first, so they appear even if the control server has a problem
 state.chats = await loadChats();
 state.currentChat = state.chats[0] || null;
 if (state.currentChat) {
@@ -65,7 +60,7 @@ if (state.currentChat) {
   newChat();
 }
 
-// 4. Fill the model list and start checking the model's status
+// 3. Fill the model list and start checking the model's status
 try {
   await loadModelList();
 } catch {

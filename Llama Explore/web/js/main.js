@@ -15,21 +15,17 @@
 //
 //  The control server does the real work, in this app's server folder:
 //  HuggingFace.ps1, ModelDownloads.ps1, EngineUpdates.ps1. These files only
-//  show things and send clicks. api.js, app-alive.js, util.js, format.js and markdown.js are
+//  show things and send clicks. api.js, util.js, format.js and markdown.js are
 //  copies of the same files in Llama Chat (keep them the same).
 // =====================================================================
 
 import { $ } from './util.js';
 import { callControl } from './api.js';
 import { formatBytes } from './format.js';
-import { keepAppAlive } from './app-alive.js';
 import { setupDiscover, focusSearch } from './discover.js';
 import { keepDownloadsUpdated, onDownloadsChanged } from './downloads.js';
 import { setupLocalModels, showLocalModels } from './local-models.js';
 import { setupLlamaCpp, showLlamaCpp } from './llama-cpp.js';
-
-// Tell the control server this app is open (it stops when the window closes)
-keepAppAlive();
 
 for (const tab of document.querySelectorAll('.tab')) tab.onclick = () => showTab(tab.dataset.tab);
 

@@ -37,7 +37,7 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
   (`otherApps`). The code reads it; the code itself is the same where possible.
 - **Some files are in both apps, as copies** (`Server.ps1`, `Http.ps1`, `Settings.ps1`,
   `ModelFiles.ps1`, `Engine.ps1`, `Window.ps1`, `base.css`, `markdown.css`, `api.js`,
-  `app-alive.js`, `util.js`, `format.js`, `markdown.js`). Change both copies the same way and run
+  `util.js`, `format.js`, `markdown.js`). Change both copies the same way and run
   `.claude\skills\how-to-write-code\compare-copies.ps1`: it lists copies that differ.
 - **The pages do the chatting.** Llama Chat sends your messages straight to llama-server
   (port 8080, OpenAI-style `/v1/chat/completions`) and shows the answer as it streams in.
@@ -53,10 +53,11 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
   (the folder comes from `otherApps` in app.json). Each app has one window at most.
   Window.ps1 is always started through `conhost.exe --headless` (the `.bat` files, the desktop
   shortcuts, Open-OtherApp): PowerShell then gets no console window, so no terminal shows up.
-- **When the control server stops**: the page says hello every 5 seconds (`/api/hello`,
-  `web/js/app-alive.js`) and says when it closes (`/api/closing`). When the page is gone, the
-  server runs `whenClosing` (Llama Chat ejects the model; Llama Explore pauses downloads) and stops.
-  A page reload is not a close: the next hello within 4 seconds keeps it open.
+- **When the control server stops**: the window (Window.ps1, not the page) says hello every
+  5 seconds (`/api/hello`) and says when it closes (`/api/closing`). Not the page, because a
+  minimized page's timers are slowed down for so long that the server thought the app was closed.
+  When the window is gone, the server runs `whenClosing` (Llama Chat ejects the model; Llama
+  Explore pauses downloads) and stops.
 - **The two apps never call each other's server.** Llama Explore learns which model Llama Chat
   has loaded by looking at the running llama-server.exe (`Get-RunningModel` in `ModelFiles.ps1`),
   so it won't delete that model or the llama.cpp build in use. Llama Chat reloads its model list

@@ -220,9 +220,28 @@ $view.add_CoreWebView2InitializationCompleted({
 $view.Source = [Uri]$PageUrl
 $form.Controls.Add($view)
 
+# ---------- Saying "the app is open" ----------
+# The control server stops when nobody has said hello for 30 seconds (see
+# server\Server.ps1). The window says it every 5 seconds, not the page: in a
+# minimized window the page's timers are slowed down so much that it went
+# quiet for over 30 seconds, and the model was ejected.
+
+$helloClient = New-Object Net.WebClient
+$helloTimer = New-Object Windows.Forms.Timer
+$helloTimer.Interval = 5000
+$helloTimer.add_Tick({
+    if ($helloClient.IsBusy) { return }   # the last hello is still on its way
+    $helloClient.Headers['X-Llama-Studio'] = '1'
+    $helloClient.Headers['Content-Type'] = 'application/json'
+    try { $helloClient.UploadStringAsync([Uri]"$($ServerUrl)api/hello", 'POST', '{}') } catch {}
+})
+$helloTimer.Start()
+
 # ---------- Closing ----------
 
 $form.add_FormClosing({
+    $helloTimer.Stop()
+
     # Remember size and place for next time
     $bounds = if ($form.WindowState -eq 'Normal') { $form.Bounds } else { $form.RestoreBounds }
     $place = @{ x = $bounds.X; y = $bounds.Y; width = $bounds.Width; height = $bounds.Height; maximized = ($form.WindowState -eq 'Maximized') }

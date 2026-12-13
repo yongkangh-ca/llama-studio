@@ -57,10 +57,9 @@ try { $listener.Start() } catch { Write-Host "Port $ControlPort is in use (alrea
 Write-Host "$($App.title) running: http://127.0.0.1:$ControlPort/"
 
 # ---------- Is the app still open? ----------
-# The page says "hello" every 5 seconds (web/js/app-alive.js). When it has not
-# said hello for 30 seconds, the app is closed. When its window closes it says
-# so; it then counts as closed 4 seconds later, unless it says hello again
-# (that was only a page reload).
+# The app window says "hello" every 5 seconds (window\Window.ps1). When it has
+# not said hello for 30 seconds, the app is closed. When the window closes it
+# says so; the app then counts as closed 4 seconds later.
 
 $GoneAfter = 30        # seconds without hello
 $lastHello = $null     # last time the page said hello ($null: not yet)
