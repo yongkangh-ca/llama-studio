@@ -1,7 +1,7 @@
 # =====================================================================
 #  Engine: which llama.cpp runs the models  (loaded by Server.ps1; the same in both apps)
 #
-#  llama.cpp lives next to Llama Studio, in a folder such as
+#  llama.cpp lives in Llama Studio\bin, in a folder such as
 #  "llama-b13171-bin-win-cuda-13.5-x64": 13171 is the build number and
 #  "win-cuda-13.5-x64" is the kind (here: for NVIDIA graphics cards).
 #  The folder with the highest build number is used.
@@ -10,9 +10,9 @@
 #  and updates it (EngineUpdates.ps1). Both only look at the folders.
 # =====================================================================
 
-# Every llama.cpp folder next to Llama Studio, newest build first
+# Every llama.cpp folder in Llama Studio\bin, newest build first
 function Get-EngineFolders {
-    $found = foreach ($folder in Get-ChildItem $RootDir -Directory) {
+    $found = foreach ($folder in Get-ChildItem $EngineDir -Directory) {
         $unfinished = $folder.Name -like '*.partial'   # an update still unpacking or checking
         if (-not $unfinished -and $folder.Name -match '^llama-b(\d+)-bin-(win-.+)$' -and (Test-Path (Join-Path $folder.FullName 'llama-server.exe'))) {
             @{ build = [int]$Matches[1]; kind = $Matches[2]; folder = $folder.FullName }

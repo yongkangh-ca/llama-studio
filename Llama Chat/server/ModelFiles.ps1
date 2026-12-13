@@ -8,10 +8,10 @@
 
 # ---------- The models folder ----------
 
-# Always "models" next to Llama Studio (e.g. C:\Applications\llama\models), so
+# Always "models" inside Llama Studio (e.g. C:\Applications\llama\Llama Studio\models), so
 # both apps look in the same place without having to agree on a setting
 function Get-ModelsDir {
-    return (Join-Path $RootDir 'models')
+    return $ModelsDir
 }
 
 # ---------- The models in it ----------

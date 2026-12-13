@@ -26,10 +26,11 @@ Add-Type -AssemblyName System.Web   # for reading addresses with Chinese text in
 
 $AppDir    = Split-Path -Parent $PSScriptRoot     # e.g. ...\llama\Llama Studio\Llama Chat
 $StudioDir = Split-Path -Parent $AppDir           # ...\llama\Llama Studio
-$RootDir   = Split-Path -Parent $StudioDir        # ...\llama  (models and llama.cpp live here)
+$ModelsDir = Join-Path $StudioDir 'models'        # the models (.gguf), used by both apps
+$EngineDir = Join-Path $StudioDir 'bin'           # llama.cpp builds, e.g. bin\llama-b13171-bin-win-cuda-13.5-x64
 $WebDir    = Join-Path $AppDir 'web'              # the pages
 $DataDir   = Join-Path $AppDir 'data'             # this app's settings, logs, work in progress
-New-Item -ItemType Directory -Force $DataDir | Out-Null
+New-Item -ItemType Directory -Force $DataDir, $EngineDir | Out-Null
 
 $App = [IO.File]::ReadAllText((Join-Path $AppDir 'app.json')) | ConvertFrom-Json
 $ControlPort      = [int]$App.port

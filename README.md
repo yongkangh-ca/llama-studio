@@ -14,8 +14,8 @@ and where everything is.
 
 ## On a new computer
 
-1. Put the `Llama Studio` folder inside an empty folder, e.g. `C:\Applications\llama\Llama Studio`
-   (llama.cpp and the models will go next to it).
+1. Put the `Llama Studio` folder anywhere, e.g. `C:\Applications\llama\Llama Studio`
+   (llama.cpp goes into its `bin` folder and the models into its `models` folder).
 2. Double-click **Llama Chat.bat** in the `Llama Chat` folder. The first time, Llama Explore opens by itself on its **llama.cpp**
    tab: click **Install**. It picks the right build for your computer: for NVIDIA graphics cards the CUDA build
    that your driver supports (about 630 MB), for AMD or Intel Arc cards the Vulkan build, otherwise the
@@ -31,8 +31,8 @@ llama/
 │   │   └─ data/            your chats and Llama Chat's settings (created by the app)
 │   └─ Llama Explore/       Llama Explore: Llama Explore.bat, its background service, window and pages
 │       └─ data/            downloads and Llama Explore's settings (created by the app)
-├─ models/                  the models: models\<author>\<model>\*.gguf
-└─ llama-b<number>-bin-win-cuda-.../   llama.cpp, which runs the models
+    ├─ models/              the models: models\<author>\<model>\*.gguf
+    └─ bin/                 llama.cpp, which runs the models: bin\llama-b<number>-bin-win-...
 ```
 
 ## Chatting (Llama Chat)
@@ -74,7 +74,7 @@ New kinds of models often need a newer llama.cpp. The **llama.cpp** tab in Llama
 looks on GitHub for a newer one once a day, while Llama Explore is open (or with **Check now**). **Update** downloads it and checks
 it before using it (its checksum must match, it must start and see your graphics card). It is used from
 the next time you load a model. The build before it is kept: to go back, delete the newest
-`llama-b<number>-...` folder. Tick "Install new versions by itself" to skip the Update click
+`bin\llama-b<number>-...` folder. Tick "Install new versions by itself" to skip the Update click
 (about 230 MB, at most once a day).
 
 ## Your chats and settings

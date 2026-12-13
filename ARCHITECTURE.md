@@ -15,7 +15,7 @@ port, its own window, its own pages and its own data.
 - **Llama Explore** (`Llama Explore\`, port 8788): find, download and delete models; install and
   update llama.cpp.
 
-They share only two folders next to `Llama Studio`: `..\models` and `..\llama-b<build>-...`.
+They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama Studio`.
 
 ```
  Llama Chat\Llama Chat.bat ──► Llama Chat\window\Window.ps1        window: chat.html
@@ -139,8 +139,8 @@ Llama Studio/
         ├─ engine/            a llama.cpp update in progress: update.json, update.state.json
         └─ window.json
 
-..\models\<author>\<model>\   the models (.gguf), used by both apps
-..\llama-b<build>-bin-win-<kind>\   llama.cpp; the highest build number is used. Not in Git
+models\<author>\<model>\     the models (.gguf), used by both apps. Not in Git (too big)
+bin\llama-b<build>-bin-win-<kind>\   llama.cpp; the highest build number is used. Not in Git
                               (too big, and it changes daily): without one the apps still
                               start and Llama Explore offers to install it.
 ```
@@ -262,4 +262,4 @@ There are no automated tests. To check a change, run the app and use it. For scr
   windows. Start a test with `cmd /c "Llama Chat\Llama Chat.bat"`; it starts the control server too.
 - After changing a copied file, run `compare-copies.ps1`.
 - Server functions can be tried alone by dot-sourcing the server files in a separate
-  PowerShell with test folders for `$DataDir` and `$RootDir`.
+  PowerShell with test folders for `$DataDir`, `$ModelsDir` and `$EngineDir`.

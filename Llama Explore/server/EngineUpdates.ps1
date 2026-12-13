@@ -25,7 +25,7 @@ $EngineWorkDir   = Join-Path $DataDir 'engine'            # downloads in progres
 $EngineJobFile   = Join-Path $EngineWorkDir 'update.json'
 $EngineStateFile = Join-Path $EngineWorkDir 'update.state.json'
 New-Item -ItemType Directory -Force $EngineWorkDir | Out-Null
-$null = Get-ChildItem $RootDir -Directory -Filter 'llama-b*.partial' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue   # left by an update stopped halfway
+$null = Get-ChildItem $EngineDir -Directory -Filter 'llama-b*.partial' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue   # left by an update stopped halfway
 
 $Engine = @{
     Process = $null   # jobs\UpdateEngine.ps1, while it runs
@@ -231,7 +231,7 @@ function New-EngineJob {
     if (-not $latest) { throw 'Check for llama.cpp first.' }
     if ($current -and [int]$latest.build -le $current.build) { throw 'There is no newer llama.cpp. Check again first.' }
 
-    $target = Join-Path $RootDir "llama-b$($latest.build)-bin-$($latest.kind)"
+    $target = Join-Path $EngineDir "llama-b$($latest.build)-bin-$($latest.kind)"
     if (Test-Path -LiteralPath $target) { throw "This build is already there: $target" }
 
     # NVIDIA's CUDA files: copy them from the current build if it is the same CUDA
@@ -248,7 +248,7 @@ function New-EngineJob {
 
     # Room for the downloads plus the unpacked files
     $needed = ($files | Measure-Object size -Sum).Sum * 3.5
-    $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($RootDir))).AvailableFreeSpace
+    $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($EngineDir))).AvailableFreeSpace
     if ($needed -gt $free) { throw ('Not enough room on the drive: needs about {0:N1} GB, {1:N1} GB free.' -f ($needed / 1GB), ($free / 1GB)) }
 
     $job = @{
@@ -285,7 +285,7 @@ function Stop-EngineUpdate {
 # unpacking or checking. The new llama-server.exe may need a moment to let go.
 function Remove-UnfinishedEngines {
     if ($Engine.Process -and -not $Engine.Process.HasExited) { return }
-    foreach ($folder in Get-ChildItem $RootDir -Directory -Filter 'llama-b*.partial') {
+    foreach ($folder in Get-ChildItem $EngineDir -Directory -Filter 'llama-b*.partial') {
         for ($try = 0; $try -lt 25 -and (Test-Path -LiteralPath $folder.FullName); $try++) {
             try { Remove-Item -LiteralPath $folder.FullName -Recurse -Force -ErrorAction Stop } catch { Start-Sleep -Milliseconds 200 }
         }

@@ -108,6 +108,13 @@
   <form method="dialog">
     <h2>Settings</h2>
 
+    <h3>Models on this computer</h3>
+    <ul id="modelFileList" class="model-files"></ul>
+    <div class="model-files-row">
+      <span id="modelsFolder" class="hint"></span>
+      <button type="button" id="refreshModelsButton" title="Read the models folder again">Refresh</button>
+    </div>
+
     <h3>Model</h3>
     <div class="grid">
       <label>Context length <input id="contextSize" type="number" value="32768" step="1024"></label>

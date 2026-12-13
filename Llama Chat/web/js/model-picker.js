@@ -1,6 +1,7 @@
 // =====================================================================
 //  Models: the drop-down at the top right, the Load / Eject button,
-//  and the status dot (checked every 2 seconds)
+//  and the status dot (checked every 2 seconds). Also the list of models
+//  in the Settings window, with its Refresh button.
 //
 //  Each model can get a name of your own (the pencil button). It is only
 //  shown in this list; the file keeps its name. Saved in data\settings.json
@@ -13,7 +14,7 @@ import { callControl, getContextSize } from './api.js';
 import { showContextMeter } from './compaction.js';
 import { getSetting, setSetting } from './settings.js';
 
-// Fills the drop-down with the .gguf files in the models folder
+// Fills the drop-down, and the list in Settings, with the .gguf files in the models folder
 export async function loadModelList() {
   const result = await callControl('/api/models');
 
@@ -40,7 +41,47 @@ export async function loadModelList() {
   // Pick the model used last time, if it is still there
   if (getSetting('model')) select.value = getSetting('model');
   if (!select.value && select.options.length) select.selectedIndex = 0;
+  showModelFiles(result);
   showStatus();
+}
+
+// The list in the Settings window: one line per model, its name and size
+function showModelFiles(result) {
+  const list = $('modelFileList');
+  list.innerHTML = '';
+  for (const model of result.models) {
+    const line = document.createElement('li');
+    line.title = model.path;
+    const name = document.createElement('span');
+    name.textContent = displayName(model.name);
+    const size = document.createElement('span');
+    size.className = 'size';
+    size.textContent = `${model.size} GB`;
+    line.append(name, size);
+    list.appendChild(line);
+  }
+  if (result.models.length === 0) {
+    const line = document.createElement('li');
+    line.className = 'empty';
+    line.textContent = 'No models yet - download one in Llama Explore.';
+    list.appendChild(line);
+  }
+  $('modelsFolder').textContent = `${result.models.length} in ${result.dir}`;
+}
+
+// The Refresh button in Settings: read the models folder again
+async function refreshModels() {
+  const button = $('refreshModelsButton');
+  button.disabled = true;
+  button.textContent = 'Reading…';
+  try {
+    await loadModelList();
+  } catch (error) {
+    alert('Could not read the models folder: ' + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Refresh';
+  }
 }
 
 // File name of the model picked in the drop-down
@@ -112,6 +153,7 @@ export function setupModelPicker() {
   $('renameModelButton').innerHTML = ICONS.pencil;
   $('renameModelButton').onclick = renameSelectedModel;
   $('loadButton').onclick = loadOrEject;
+  $('refreshModelsButton').onclick = refreshModels;
 }
 
 // The button next to the drop-down: Load / Eject / Cancel

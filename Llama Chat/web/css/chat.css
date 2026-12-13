@@ -355,6 +355,18 @@ dialog label.check { display: flex; align-items: center; gap: 8px; color: var(--
 dialog .inline { display: flex; gap: 8px; }
 dialog .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 dialog .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* Settings: the models on this computer, and the Refresh button under them */
+.model-files {
+  list-style: none; margin: 0; padding: 4px 0;
+  max-height: 230px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.model-files li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 12px; font-size: 13px; }
+.model-files li .size { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.model-files li.empty { color: var(--muted); }
+.model-files-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.model-files-row .hint { flex: 1; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* "Allow this?" window: the exact text that would leave the computer */
 .permission-detail {
   background: var(--surface); border-radius: 8px; padding: 10px 12px; margin: 10px 0;
