@@ -193,12 +193,28 @@ can't do that itself: add an address in `Llama Chat/server/Routes.ps1` and a fun
   id, title, renamed,                 // renamed: the user chose the title (no automatic title)
   msgs: [
     { role: 'user', content, attachments: [{ type: 'image', dataUrl } | { type: 'file', name, text }] },
-    { role: 'assistant', content, reasoning, thinkSeconds, stat, tools: [{ name, args, result }] },
+    { role: 'assistant', content, reasoning, thinkSeconds, stat, tools: [{ name, args, result }],
+      timing },                       // stat: the text under the answer; timing: its numbers (below)
   ],
   summary: { text, upTo },            // auto-compact: messages before index upTo are summarized
   contextUsed: { tokens, messageCount, summaryUpTo },   // last measured size, for the meter
 }
 ```
+
+`timing` (made by `makeTiming` in conversation.js; answers from before 2026-12-13 have none), to
+compare models and speed-up files later:
+
+| Field | Meaning |
+|---|---|
+| `at` | When the answer finished, `"2026-12-13 10:05:12"` (this computer's time) |
+| `model`, `speedup` | File name of the model, and of the speed-up file (or null) |
+| `totalSeconds` | From sending the question to the end of the answer |
+| `firstTokenSeconds` | Until the first word (or thinking) appeared |
+| `tokens`, `tokensPerSecond` | Tokens written (thinking included), and how fast |
+| `readTokens`, `readTokensPerSecond` | Tokens of the question read, without those remembered from earlier messages |
+| `rounds` | Times the model was asked: more than 1 when it used tools (the numbers add up all rounds) |
+| `stopped` | You pressed Stop: token numbers are rough, reading numbers 0 |
+| `guessesRight` | Only with a speed-up file: percent of its guesses that were right |
 
 **settings.json** of Llama Chat: `page` (every field listed in `SETTING_IDS`, plus the last model
 used, and `modelNames`: your own names for models). Of Llama Explore: `engine` (`latest`: the newest llama.cpp build found on GitHub, `checkedAt`); `engineOptions` (`autoCheck`, `autoInstall`: the two choices on the llama.cpp tab).

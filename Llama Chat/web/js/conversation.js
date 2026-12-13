@@ -82,8 +82,21 @@ export async function replyTo(chat) {
   scrollToBottom();
   setSendButton('stop');
 
-  // Numbers for the info line under the answer
-  const progress = { startTime: performance.now(), answerStartTime: null, tokens: 0, speed: null, promptTokens: null };
+  // Numbers for the info line under the answer, and for reply.timing (see makeTiming).
+  // They add up over all rounds when the model uses tools.
+  const progress = {
+    startTime: performance.now(),
+    firstTokenTime: null,    // when the first word (or thinking, or tool request) arrived
+    answerStartTime: null,   // when the answer itself began (after thinking)
+    tokens: 0,               // tokens the model wrote
+    writeMs: 0,              // time it spent writing them
+    readTokens: 0,           // tokens of the question it read (not counting ones it remembered from before)
+    readMs: 0,               // time it spent reading them
+    guesses: 0,              // speed-up file: words it guessed
+    guessesRight: 0,         //   and how many of them were right
+    rounds: 0,               // how many times the model was asked (more than 1 when it uses tools)
+    promptTokens: null,      // the size of the whole chat for the model, for auto-compact
+  };
 
   try {
     // If the chat is getting too long for the model, summarize older messages first
@@ -114,8 +127,9 @@ export async function replyTo(chat) {
   if (reply.reasoning) {
     reply.thinkSeconds = Math.round(((progress.answerStartTime || endTime) - progress.startTime) / 1000);
   }
+  reply.timing = makeTiming(progress, endTime, state.stopController.signal.aborted);
   if (progress.tokens) {
-    const speed = progress.speed || progress.tokens / ((endTime - progress.startTime) / 1000);
+    const speed = reply.timing.tokensPerSecond || progress.tokens / ((endTime - progress.startTime) / 1000);
     reply.stat = `${progress.tokens} tokens · ${speed.toFixed(1)} tok/s`;
   }
   // Remember how much of the model's memory this chat now uses (for auto-compact)
@@ -131,6 +145,49 @@ export async function replyTo(chat) {
   setSendButton('send');
   showStatus();
   showContextMeter();
+}
+
+// The numbers saved with each answer in the chat file, to compare models and
+// speed-up files later. Example:
+//   { at: "2026-12-13 10:05:12", model: "x.gguf", speedup: null, totalSeconds: 3.2,
+//     firstTokenSeconds: 0.4, tokens: 78, tokensPerSecond: 45.6, readTokens: 120,
+//     readTokensPerSecond: 850.2, rounds: 1, stopped: false }
+// "guessesRight" (in percent) is added only when a speed-up file was used.
+// "stopped": you pressed Stop, so the token numbers are rough and the reading numbers are 0.
+function makeTiming(progress, endTime, stopped) {
+  const oneDecimal = (number) => Math.round(number * 10) / 10;
+  const timing = {
+    at: localTimeText(new Date()),
+    model: state.status.model || null,
+    speedup: state.status.draft || null,
+    totalSeconds: oneDecimal((endTime - progress.startTime) / 1000),
+    firstTokenSeconds: progress.firstTokenTime ? oneDecimal((progress.firstTokenTime - progress.startTime) / 1000) : null,
+    tokens: progress.tokens,
+    tokensPerSecond: writingSpeed(progress, endTime, oneDecimal),
+    readTokens: progress.readTokens,
+    readTokensPerSecond: progress.readMs ? oneDecimal(progress.readTokens / (progress.readMs / 1000)) : null,
+    rounds: progress.rounds,
+    stopped: stopped,
+  };
+  if (progress.guesses) timing.guessesRight = Math.round(progress.guessesRight / progress.guesses * 100);
+  return timing;
+}
+
+// Tokens written per second. Exact from llama-server's numbers; when you pressed
+// Stop there are none, so it is worked out from the time since the first word.
+function writingSpeed(progress, endTime, oneDecimal) {
+  if (progress.writeMs) return oneDecimal(progress.tokens / (progress.writeMs / 1000));
+  if (progress.tokens && progress.firstTokenTime) {
+    return oneDecimal(progress.tokens / ((endTime - progress.firstTokenTime) / 1000));
+  }
+  return null;
+}
+
+// "2026-12-13 10:05:12" in this computer's time zone
+function localTimeText(date) {
+  const two = (number) => String(number).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ` +
+         `${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
 }
 
 // The model may use tools several times before it gives its final answer:
@@ -193,38 +250,52 @@ async function askModel(messages, reply, progress, tools) {
   let pieces = 0;        // rough token count, if the server gives no exact one
   let timings = null;    // exact numbers from llama-server
 
-  await streamChat(request, state.stopController.signal, (data) => {
-    // "?." means: if the thing on the left is missing, give up quietly instead of failing
-    const delta = data.choices?.[0]?.delta || {};
+  try {
+    // Read the answer as it arrives, piece by piece
+    await streamChat(request, state.stopController.signal, (data) => {
+      // "?." means: if the thing on the left is missing, give up quietly instead of failing
+      const delta = data.choices?.[0]?.delta || {};
 
-    if (delta.reasoning_content) {
-      round.reasoning += delta.reasoning_content;
-      reply.reasoning += delta.reasoning_content;
-      pieces++;
-    }
-    if (delta.content) {
-      round.content += delta.content;
-      reply.content += delta.content;
-      pieces++;
-      if (!progress.answerStartTime) progress.answerStartTime = performance.now();
-    }
-    // A tool request also arrives in pieces: the name first, then its inputs bit by bit
-    for (const piece of delta.tool_calls || []) {
-      if (!round.toolCalls[piece.index]) {
-        round.toolCalls[piece.index] = { id: '', name: '', arguments: '' };
+      if (delta.reasoning_content) {
+        round.reasoning += delta.reasoning_content;
+        reply.reasoning += delta.reasoning_content;
+        pieces++;
       }
-      const call = round.toolCalls[piece.index];
-      if (piece.id) call.id = piece.id;
-      if (piece.function?.name) call.name += piece.function.name;
-      if (piece.function?.arguments) call.arguments += piece.function.arguments;
+      if (delta.content) {
+        round.content += delta.content;
+        reply.content += delta.content;
+        pieces++;
+        if (!progress.answerStartTime) progress.answerStartTime = performance.now();
+      }
+      // A tool request also arrives in pieces: the name first, then its inputs bit by bit
+      for (const piece of delta.tool_calls || []) {
+        if (!round.toolCalls[piece.index]) {
+          round.toolCalls[piece.index] = { id: '', name: '', arguments: '' };
+        }
+        const call = round.toolCalls[piece.index];
+        if (piece.id) call.id = piece.id;
+        if (piece.function?.name) call.name += piece.function.name;
+        if (piece.function?.arguments) call.arguments += piece.function.arguments;
+      }
+      if (data.timings) timings = data.timings;
+      const somethingCame = delta.reasoning_content || delta.content || delta.tool_calls;
+      if (somethingCame && !progress.firstTokenTime) progress.firstTokenTime = performance.now();
+      planRedraw();
+    });
+  } finally {
+    // Add up the numbers for the info line and reply.timing. "finally" also runs when
+    // you press Stop: then llama-server sends no exact numbers, and the pieces that
+    // came are counted instead.
+    progress.rounds++;
+    progress.tokens += timings?.predicted_n || pieces;
+    if (timings) {
+      progress.writeMs      += timings.predicted_ms || 0;
+      progress.readTokens   += timings.prompt_n || 0;
+      progress.readMs       += timings.prompt_ms || 0;
+      progress.guesses      += timings.draft_n || 0;
+      progress.guessesRight += timings.draft_n_accepted || 0;
     }
-    if (data.timings) timings = data.timings;
-    planRedraw();
-  });
-
-  // Add up the numbers for the info line
-  progress.tokens += timings?.predicted_n || pieces;
-  if (timings?.predicted_per_second) progress.speed = timings.predicted_per_second;
+  }
 
   round.toolCalls = round.toolCalls.filter(Boolean);
   round.toolCalls.forEach((call, i) => { if (!call.id) call.id = 'call_' + i; });
