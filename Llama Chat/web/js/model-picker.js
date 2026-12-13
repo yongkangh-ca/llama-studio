@@ -7,16 +7,15 @@
 //  as "modelNames": { "<author>\<model>\<file>.gguf": "My name" }.
 // =====================================================================
 
-import { $, ICONS } from '/shared/js/util.js';
+import { $, ICONS } from './util.js';
 import { state } from './state.js';
-import { callControl, getContextSize } from '/shared/js/api.js';
+import { callControl, getContextSize } from './api.js';
 import { showContextMeter } from './compaction.js';
 import { getSetting, setSetting } from './settings.js';
 
 // Fills the drop-down with the .gguf files in the models folder
 export async function loadModelList() {
   const result = await callControl('/api/models');
-  $('modelsDir').value = result.dir;
 
   const select = $('modelSelect');
   select.innerHTML = '';
@@ -30,8 +29,8 @@ export async function loadModelList() {
     select.appendChild(option);
   };
 
-  if (!result.exists) addOption('', '(models folder not found - see Settings)');
-  else if (result.models.length === 0) addOption('', '(no .gguf files found - see Settings)');
+  if (!result.exists) addOption('', `(no models folder yet: ${result.dir})`);
+  else if (result.models.length === 0) addOption('', '(no models yet - download one in Llama Explore)');
 
   for (const model of result.models) {
     // Your name for it, or the file name, e.g. "Qwen3-8B-Q4_K_M · 4.7 GB"

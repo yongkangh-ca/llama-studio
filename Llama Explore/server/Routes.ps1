@@ -4,11 +4,17 @@
 #  Each entry is an address and the code that answers it. The code can use
 #  what Server.ps1 read from the request: $context (to reply), $body (the JSON
 #  the page sent), $query (the part after "?") and $text (the body as text).
-#  Llama Chat asks some of these too (/api/downloads and /api/engine), to
-#  show news on its Explore button.
 # =====================================================================
 
-$ExploreRoutes = [ordered]@{
+$AppRoutes = [ordered]@{
+
+    # The models on this computer (ModelFiles.ps1). "inUse": the file Llama Chat runs now.
+    '/api/models' = {
+        $dir = Get-ModelsDir
+        $running = Get-RunningModel
+        Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = (Get-ModelList $dir)
+                              inUse = $(if ($running) { $running.path } else { $null }) }
+    }
 
     # Hugging Face (HuggingFace.ps1)
     '/api/hub/search'   = { Send-Json $context (Search-Hub $body.query $body.sort $body.next) }
@@ -25,7 +31,7 @@ $ExploreRoutes = [ordered]@{
     '/api/downloads/clear'  = { Remove-DownloadEntry ([string]$body.id); Send-Json $context @{ ok = $true } }
     '/api/models/delete'    = { Remove-LocalModel ([string]$body.path); Send-Json $context @{ ok = $true } }
 
-    # llama.cpp: which build, is there a newer one, installing it (EngineUpdates.ps1)
+    # llama.cpp: which build, is there a newer one, installing it (Engine.ps1, EngineUpdates.ps1)
     '/api/engine'         = { Send-Json $context (Get-EngineStatus) }
     '/api/engine/check'   = { Send-Json $context (Find-EngineUpdate) }
     '/api/engine/due'     = { Send-Json $context (Update-EngineWhenDue) }

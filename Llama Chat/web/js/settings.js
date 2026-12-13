@@ -3,9 +3,8 @@
 //  They are saved by the control server in data\settings.json.
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
-import { callControl } from '/shared/js/api.js';
-import { loadModelList } from './model-picker.js';
+import { $ } from './util.js';
+import { callControl } from './api.js';
 
 const SETTING_IDS = [
   'contextSize', 'gpuLayers', 'flashAttention',   // model (Settings window)
@@ -72,10 +71,5 @@ export function setupSettingsWindow() {
   // Clicking the dark area outside the window closes it
   dialog.onclick = (event) => {
     if (event.target === dialog) dialog.close();
-  };
-
-  $('applyDirButton').onclick = async () => {
-    await callControl('/api/modelsdir', { dir: $('modelsDir').value });
-    await loadModelList();
   };
 }

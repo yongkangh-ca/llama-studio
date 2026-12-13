@@ -3,9 +3,9 @@
 //  (thinking, tools used, the answer, speed)
 // =====================================================================
 
-import { $, ICONS, copyText } from '/shared/js/util.js';
+import { $, ICONS, copyText } from './util.js';
 import { state } from './state.js';
-import { renderMarkdown, decorateCodeBlocks } from '/shared/js/markdown.js';
+import { renderMarkdown, decorateCodeBlocks } from './markdown.js';
 import { createFileChip } from './attachments.js';
 import { describeTool } from './tools/registry.js';
 import { startEditing } from './editing.js';

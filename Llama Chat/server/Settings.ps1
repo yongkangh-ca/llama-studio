@@ -1,8 +1,8 @@
 # =====================================================================
-#  Settings: data\settings.json, used by both apps  (loaded by Server.ps1)
+#  Settings: the app's data\settings.json  (loaded by Server.ps1; the same in both apps)
 #
-#  One file holds everything: the models folder, Llama Chat's settings
-#  ("page"), and llama.cpp's update state and choices (Llama Explore).
+#  Llama Chat keeps its Settings window and toggles there ("page");
+#  Llama Explore keeps llama.cpp's update state and choices.
 # =====================================================================
 
 $SettingsFile = Join-Path $DataDir 'settings.json'

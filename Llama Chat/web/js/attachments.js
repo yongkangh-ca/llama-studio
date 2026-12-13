@@ -3,11 +3,11 @@
 //
 //  Pictures are sent to the model as images (needs a model that can see).
 //  PDF, Word and text files are turned into plain text first, and that
-//  text is put in front of your message. (Reading: shared/file-reader.js)
+//  text is put in front of your message. (Reading: file-reader.js)
 // =====================================================================
 
-import { $, ICONS } from '/shared/js/util.js';
-import { formatBytes } from '/shared/js/format.js';
+import { $, ICONS } from './util.js';
+import { formatBytes } from './format.js';
 import { readFile } from './file-reader.js';
 import { state } from './state.js';
 

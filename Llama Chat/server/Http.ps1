@@ -1,6 +1,6 @@
 # =====================================================================
 #  Http: reading requests and sending replies, and the security rules
-#  for both  (loaded by Server.ps1)
+#  for both  (loaded by Server.ps1; the same in both apps)
 # =====================================================================
 
 # Which file types the pages may load, and how to label them
@@ -53,20 +53,15 @@ function Send-Bytes($context, $bytes, $type) {
     $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
 }
 
-# Sends a file from one of the "web" folders. The address's first part says
-# which ($WebFolders in Server.ps1): /chat/css/chat.css is Llama Chat\web\css\chat.css.
-# Anything outside those folders is refused.
+# Sends a file from the "web" folder ("/" is the app's start page, from app.json).
+# Anything outside that folder is refused.
 function Send-WebFile($context, $urlPath) {
-    if ($urlPath -eq '/') { $context.Response.Redirect('/chat/chat.html'); return }
-    $relative = [Uri]::UnescapeDataString($urlPath).TrimStart('/')    # e.g. chat/css/chat.css
-    $folderName, $inFolder = $relative -split '/', 2
-    $webDir = $WebFolders[$folderName]
-    if (-not $webDir -or -not $inFolder) { $context.Response.StatusCode = 404; return }
-
-    $fullPath = [IO.Path]::GetFullPath((Join-Path $webDir $inFolder))
+    if ($urlPath -eq '/') { $urlPath = "/$StartPage" }
+    $relative = [Uri]::UnescapeDataString($urlPath).TrimStart('/')    # e.g. css/base.css
+    $fullPath = [IO.Path]::GetFullPath((Join-Path $WebDir $relative))
     $type     = $ContentTypes[[IO.Path]::GetExtension($fullPath).ToLower()]
 
-    $insideWebDir = $fullPath.StartsWith($webDir + '\', [StringComparison]::OrdinalIgnoreCase)
+    $insideWebDir = $fullPath.StartsWith($WebDir + '\', [StringComparison]::OrdinalIgnoreCase)
     if (-not $insideWebDir -or -not $type -or -not (Test-Path $fullPath -PathType Leaf)) {
         $context.Response.StatusCode = 404
         return
@@ -74,7 +69,7 @@ function Send-WebFile($context, $urlPath) {
 
     # Libraries in "vendor" never change, so the browser may keep them for a week.
     # Our own files are checked every time, so changes show up straight away.
-    $cache = if ($relative -like 'shared/vendor/*') { 'max-age=604800' } else { 'no-cache' }
+    $cache = if ($relative -like 'vendor/*') { 'max-age=604800' } else { 'no-cache' }
     $context.Response.Headers.Add('Cache-Control', $cache)
 
     $policy = Get-SecurityPolicy $relative $type
@@ -87,11 +82,11 @@ function Send-WebFile($context, $urlPath) {
 function Get-SecurityPolicy($relative, $type) {
     # The calculator's sandbox may only compute: no network requests, no other
     # scripts (see Llama Chat/web/js/tools/calculator-worker.js)
-    if ($relative -eq 'chat/js/tools/calculator-worker.js') {
+    if ($relative -eq 'js/tools/calculator-worker.js') {
         return "default-src 'none'; script-src 'unsafe-eval'"
     }
     # Our pages may load things only from this app and talk only to this app and
-    # the model. So nothing in a model's answer or a model card (a picture, a
+    # (Llama Chat) the model. So nothing in a model's answer or a model card (a picture, a
     # style...) can quietly send your data to a web site. Web pages for the
     # tools are downloaded by this server (WebPages.ps1).
     if ($type -like 'text/html*') {
@@ -101,7 +96,7 @@ function Get-SecurityPolicy($relative, $type) {
             "style-src 'self' 'unsafe-inline'"
             "img-src 'self' data: blob:"
             "font-src 'self' data:"
-            "connect-src 'self' http://127.0.0.1:$ModelPort"
+            "connect-src 'self'" + (@($PageMayConnectTo | ForEach-Object { " $_" }) -join '')   # Llama Chat: also the model (app.json)
             "worker-src 'self' blob:"
             "object-src 'none'"
             "frame-src 'none'"

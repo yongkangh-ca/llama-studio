@@ -55,7 +55,7 @@ function Save-ChatFile($name, $oldFile, $chatText) {
     # Write to a temporary file first, then swap it in, so a crash never leaves half a chat
     $path = Join-Path $ChatsDir $file
     $temporary = "$path.tmp"
-    [IO.File]::WriteAllText($temporary, $chatText, $Utf8)   # $Utf8 is in Shared\server\Settings.ps1
+    [IO.File]::WriteAllText($temporary, $chatText, $Utf8)   # $Utf8 is in Settings.ps1
     if (Test-Path $path) { [IO.File]::Replace($temporary, $path, [NullString]::Value) } else { [IO.File]::Move($temporary, $path) }
 
     if ($oldFile -and $file -ne $oldFile) { Remove-ChatFile $oldFile }

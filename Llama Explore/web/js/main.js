@@ -15,21 +15,21 @@
 //
 //  The control server does the real work, in this app's server folder:
 //  HuggingFace.ps1, ModelDownloads.ps1, EngineUpdates.ps1. These files only
-//  show things and send clicks. Used by both apps: Shared/web/js (/shared/js/...).
+//  show things and send clicks. api.js, app-alive.js, util.js, format.js and markdown.js are
+//  copies of the same files in Llama Chat (keep them the same).
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
-import { callControl } from '/shared/js/api.js';
-import { formatBytes } from '/shared/js/format.js';
-import { keepAppAlive } from '/shared/js/app-alive.js';
+import { $ } from './util.js';
+import { callControl } from './api.js';
+import { formatBytes } from './format.js';
+import { keepAppAlive } from './app-alive.js';
 import { setupDiscover, focusSearch } from './discover.js';
 import { keepDownloadsUpdated, onDownloadsChanged } from './downloads.js';
 import { setupLocalModels, showLocalModels } from './local-models.js';
 import { setupLlamaCpp, showLlamaCpp } from './llama-cpp.js';
-import { tellChatWindow } from './common.js';
 
-// Tell the control server this app is open (it stops when both apps are closed)
-keepAppAlive('explore');
+// Tell the control server this app is open (it stops when the window closes)
+keepAppAlive();
 
 for (const tab of document.querySelectorAll('.tab')) tab.onclick = () => showTab(tab.dataset.tab);
 
@@ -37,11 +37,10 @@ setupDiscover({ showDownloads: () => showTab('downloadsTab') });
 setupLocalModels({ onDeleted: showHardware });   // more free space now
 setupLlamaCpp({ showEngineTab: () => showTab('engineTab') });
 
-// When a download finishes: tell Llama Chat, and show it on "On this computer"
+// When a download finishes, show it on "On this computer" (Llama Chat finds it by
+// itself: it reads the models folder again when you go back to its window)
 onDownloadsChanged((downloads, finishedNow) => {
-  if (!finishedNow) return;
-  tellChatWindow('downloaded');
-  if (!$('localTab').hidden) showLocalModels();
+  if (finishedNow && !$('localTab').hidden) showLocalModels();
 });
 
 showHardware();

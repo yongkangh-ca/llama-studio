@@ -2,9 +2,8 @@
 //  The "On this computer" tab: the models you have, with Delete
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
-import { callControl } from '/shared/js/api.js';
-import { tellChatWindow } from './common.js';
+import { $ } from './util.js';
+import { callControl } from './api.js';
 
 let afterDelete = () => {};
 
@@ -15,10 +14,7 @@ export function setupLocalModels({ onDeleted }) {
 
 export async function showLocalModels() {
   const table = $('local');
-  const [result, status] = await Promise.all([
-    callControl('/api/models'),
-    callControl('/api/status').catch(() => ({})),
-  ]);
+  const result = await callControl('/api/models');   // result.inUse: the model Llama Chat runs now
   $('localFolder').textContent = `Models folder: ${result.dir}`;
   table.innerHTML = '';
   if (result.models.length === 0) {
@@ -26,14 +22,15 @@ export async function showLocalModels() {
     return;
   }
   table.innerHTML = '<thead><tr><th>Model</th><th>Folder</th><th>Size</th><th></th></tr></thead><tbody></tbody>';
-  for (const model of result.models) table.tBodies[0].appendChild(createModelRow(model, status));
+  for (const model of result.models) table.tBodies[0].appendChild(createModelRow(model, result.inUse));
 }
 
 // One model: name, folder, size, and Delete (or "Loaded" if it is running)
-function createModelRow(model, status) {
+// inUse: the full path of the model Llama Chat runs now (or null)
+function createModelRow(model, inUse) {
   const parts = model.name.split('\\');
   const fileName = parts.pop();
-  const isLoaded = status.running && status.model === fileName;
+  const isLoaded = !!inUse && inUse.toLowerCase() === model.path.toLowerCase();
   const row = document.createElement('tr');
   row.innerHTML = '<td class="mp-local-name"></td><td class="hint"></td><td class="mp-size"></td><td class="mp-action"><button type="button"></button></td>';
   row.cells[0].textContent = fileName.replace(/\.gguf$/i, '').replace(/-00001-of-\d{5}$/, '');
@@ -49,7 +46,6 @@ function createModelRow(model, status) {
     if (!confirm(`Delete "${fileName}" (${model.size} GB) for good?\n\nThis frees the space and cannot be undone.`)) return;
     const answer = await callControl('/api/models/delete', { path: model.path }).catch((error) => ({ error: error.message }));
     if (answer.error) alert(answer.error);
-    tellChatWindow('deleted');
     showLocalModels();
     afterDelete();
   };

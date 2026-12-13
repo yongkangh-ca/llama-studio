@@ -2,7 +2,7 @@
 #  EngineUpdates: installing and updating llama.cpp, for Llama Explore's
 #  llama.cpp tab  (loaded by Server.ps1)
 #
-#  Which build is installed and used is in Shared\server\Engine.ps1.
+#  Which build is installed and used is in Engine.ps1.
 #
 #  Updating: llama.cpp publishes new builds on GitHub, often several a day.
 #  We look for the newest build of the same kind, download it in the
@@ -16,8 +16,8 @@
 #  way, from the llama.cpp tab in Llama Explore. Until then Llama Chat runs,
 #  but cannot load models.
 #
-#  Both apps ask "/api/engine/due" when they start and every hour after that
-#  (Update-EngineWhenDue): GitHub is asked at most once a day.
+#  Llama Explore asks "/api/engine/due" when it starts and every hour after
+#  that (Update-EngineWhenDue): GitHub is asked at most once a day.
 # =====================================================================
 
 $EngineReleases  = 'https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30'
@@ -33,7 +33,7 @@ $Engine = @{
 }
 
 # ---------- The installed builds ----------
-# (Find-Engine and Get-EngineFolders are in Shared\server\Engine.ps1)
+# (Find-Engine and Get-EngineFolders are in Engine.ps1)
 
 # The kind to install on a computer that has no build yet:
 #   NVIDIA card   the newest CUDA version its driver supports (fastest)
@@ -58,7 +58,8 @@ function Get-FirstEngineKind {
 
 # Keeps the newest two builds and deletes the others (never one a model is running from)
 function Remove-OldEngines {
-    $inUse = if ($Model.Process -and -not $Model.Process.HasExited) { $Model.Engine } else { $null }
+    $running = Get-RunningModel   # ModelFiles.ps1: is Llama Chat running a model now?
+    $inUse = if ($running) { $running.engineFolder } else { $null }
     foreach ($old in (Get-EngineFolders | Select-Object -Skip 2)) {
         if ($old.folder -eq $inUse) { continue }
         try { Remove-Item -LiteralPath $old.folder -Recurse -Force -ErrorAction Stop } catch {}
@@ -96,16 +97,10 @@ function Find-EngineUpdate {
 
 # ---------- Looking by itself ----------
 
-# The two choices in the llama.cpp tab. Earlier versions kept them with the
-# chat page's settings (engineAutoCheck, engineAutoInstall): those are used
-# until the choices are changed for the first time.
+# The two choices in the llama.cpp tab, from data\settings.json ("engineOptions")
 function Get-EngineOptions {
-    $settings = Read-Settings
     $options = @{ autoCheck = $true; autoInstall = $false }
-    $older = $settings.page
-    if ($older -and $null -ne $older.engineAutoCheck)   { $options.autoCheck   = [bool]$older.engineAutoCheck }
-    if ($older -and $null -ne $older.engineAutoInstall) { $options.autoInstall = [bool]$older.engineAutoInstall }
-    $saved = $settings.engineOptions
+    $saved = (Read-Settings).engineOptions
     if ($saved -and $null -ne $saved.autoCheck)   { $options.autoCheck   = [bool]$saved.autoCheck }
     if ($saved -and $null -ne $saved.autoInstall) { $options.autoInstall = [bool]$saved.autoInstall }
     return $options
@@ -198,7 +193,7 @@ function Get-EngineStatus {
     $current = Find-Engine
     $saved   = (Read-Settings).engine
     $latest  = if ($saved) { $saved.latest } else { $null }
-    $running = $Model.Process -and -not $Model.Process.HasExited
+    $running = Get-RunningModel   # the model Llama Chat runs now, if any (ModelFiles.ps1)
     $needsRuntime = $latest -and $latest.runtime -and (-not $current -or $latest.kind -ne $current.kind)
     return @{
         current   = $(if ($current) { @{ build = $current.build; kind = $current.kind } } else { $null })
@@ -207,7 +202,7 @@ function Get-EngineStatus {
         newer     = [bool]($latest -and (-not $current -or [int]$latest.build -gt $current.build))
         checkedAt = $(if ($saved) { $saved.checkedAt } else { $null })
         error     = $Engine.Error
-        modelUses = $(if ($running -and $Model.Engine) { [int]((Split-Path $Model.Engine -Leaf) -replace '^llama-b(\d+)-.*$', '$1') } else { $null })
+        modelUses = $(if ($running) { [int]((Split-Path $running.engineFolder -Leaf) -replace '^llama-b(\d+)-.*$', '$1') } else { $null })
         update    = Get-EngineUpdateProgress
         options   = Get-EngineOptions
     }

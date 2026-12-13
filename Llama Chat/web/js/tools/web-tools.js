@@ -5,8 +5,8 @@
 //  server downloads for it (server/WebPages.ps1).
 // =====================================================================
 
-import { limitText } from '/shared/js/util.js';
-import { downloadPage } from '/shared/js/api.js';
+import { limitText } from '../util.js';
+import { downloadPage } from '../api.js';
 
 const MAX_PAGE_CHARS = 12000;   // longer web pages are cut off
 

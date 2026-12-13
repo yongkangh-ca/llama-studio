@@ -6,10 +6,10 @@
 //  against that list (server/Files.ps1), whatever the model asks for.
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
-import { formatBytes } from '/shared/js/format.js';
+import { $ } from '../util.js';
+import { formatBytes } from '../format.js';
 import { readFile } from '../file-reader.js';
-import { controlFetch } from '/shared/js/api.js';
+import { controlFetch } from '../api.js';
 
 const PART_CHARS = 20000;   // long files are handed over in parts of this size
 

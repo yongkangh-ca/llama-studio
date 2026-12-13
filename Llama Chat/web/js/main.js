@@ -18,18 +18,19 @@
 //    attachments.js     files and pictures you add to a message
 //    model-picker.js    the model list at the top, Load / Eject, status dot
 //    settings.js        the Settings window and the toggles under the message box
-//    explore-button.js  the Explore button: opens Llama Explore, shows download
-//                       progress and llama.cpp news on it
+//    explore-button.js  the Explore button: opens Llama Explore
 //
 //    file-reader.js     reading an attached file: text or picture (PDF, Word, text, images)
 //    tools/             the tools the model can use (start with registry.js)
 //
-//  Used by both apps, in Shared/web/js (imported as /shared/js/...):
-//    api.js (control server and model), app-alive.js, util.js, format.js, markdown.js
+//  Copies of the same files are in Llama Explore (keep them the same):
+//    api.js             talking to the control server and the model
+//    app-alive.js       telling the control server the app is open
+//    util.js, format.js, markdown.js   small helpers; Markdown -> safe HTML
 // =====================================================================
 
 import { state } from './state.js';
-import { keepAppAlive } from '/shared/js/app-alive.js';
+import { keepAppAlive } from './app-alive.js';
 import { loadChats } from './chat-files.js';
 import { loadSettings, setupSettingsWindow } from './settings.js';
 import { loadModelList, checkStatus, startStatusChecks, setupModelPicker } from './model-picker.js';
@@ -51,8 +52,8 @@ setupEarlierMessages();
 setupContextMeter();
 setupExploreButton();
 
-// 2. Tell the control server this app is open (it stops when both apps are closed)
-keepAppAlive('chat');
+// 2. Tell the control server this app is open (it stops when the window closes)
+keepAppAlive();
 
 // 3. Show your chats first, so they appear even if the control server has a problem
 state.chats = await loadChats();

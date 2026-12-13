@@ -6,7 +6,7 @@
 //  that can only compute: no network, no files, no access to this app.
 // =====================================================================
 
-import { limitText } from '/shared/js/util.js';
+import { limitText } from '../util.js';
 
 const TIME_LIMIT = 10000;         // stop code that runs longer than 10 seconds
 const MAX_RESULT_CHARS = 8000;

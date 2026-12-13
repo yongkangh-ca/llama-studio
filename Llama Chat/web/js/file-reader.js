@@ -9,7 +9,7 @@
 //  The PDF and Word readers are big, so they load only when first needed.
 // =====================================================================
 
-import { limitText, loadScript } from '/shared/js/util.js';
+import { limitText, loadScript } from './util.js';
 
 const MAX_FILE_CHARS = 100000;   // longer files are cut off (the model's memory is limited)
 const MAX_IMAGE_SIZE = 1600;     // pictures are shrunk to at most this many pixels wide/high
@@ -60,12 +60,12 @@ async function shrinkImage(file) {
 
 // Gets the text out of every page of a PDF (using the pdf.js library)
 async function readPdf(file) {
-  await loadScript('/shared/vendor/pdf.min.js');
-  pdfjsLib.GlobalWorkerOptions.workerSrc = '/shared/vendor/pdf.worker.min.js';
+  await loadScript('/vendor/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.js';
 
   const pdf = await pdfjsLib.getDocument({
     data: await file.arrayBuffer(),
-    cMapUrl: '/shared/vendor/cmaps/',   // needed for Chinese, Japanese and Korean text
+    cMapUrl: '/vendor/cmaps/',   // needed for Chinese, Japanese and Korean text
     cMapPacked: true,
   }).promise;
 
@@ -92,7 +92,7 @@ async function readPdf(file) {
 
 // Gets the text out of a Word file (using the mammoth library)
 async function readWord(file) {
-  await loadScript('/shared/vendor/mammoth.browser.min.js');
+  await loadScript('/vendor/mammoth.browser.min.js');
   const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
   return result.value;
 }

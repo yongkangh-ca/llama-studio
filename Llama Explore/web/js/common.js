@@ -2,13 +2,6 @@
 //  Small pieces used by more than one tab of Llama Explore
 // =====================================================================
 
-// Tells Llama Chat that models were downloaded or deleted, so it
-// refreshes its model picker (chat/explore-button.js listens)
-const chatWindow = new BroadcastChannel('llama-studio-models');
-export function tellChatWindow(what) {
-  chatWindow.postMessage(what);
-}
-
 // A little label, e.g. "Vision", "35B parameters", "Recommended"
 export function chip(text, className = '', title = '') {
   const element = document.createElement('span');

@@ -12,9 +12,9 @@
 //  by itself, with an Install button.
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
-import { callControl } from '/shared/js/api.js';
-import { formatBytes, timeAgo } from '/shared/js/format.js';
+import { $ } from './util.js';
+import { callControl } from './api.js';
+import { formatBytes, timeAgo } from './format.js';
 
 const HOUR = 60 * 60 * 1000;
 let watching = false;   // true while the page checks the update every second

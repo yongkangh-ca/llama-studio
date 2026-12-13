@@ -6,7 +6,7 @@
 //  The control server reads and writes those files for us.
 // =====================================================================
 
-import { callControl, controlFetch } from '/shared/js/api.js';
+import { callControl, controlFetch } from './api.js';
 
 const fileNames = new Map();   // chat -> the name of its file
 const lastTask = new Map();    // chat -> its newest save or delete, so they happen in order

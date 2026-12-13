@@ -3,13 +3,14 @@
 #
 #  Starts llama-server.exe with the chosen model (port 8080), tells whether
 #  it is ready, and stops it. One model at a time: loading another stops the
-#  one before. The list of models is in Shared\server\ModelFiles.ps1.
+#  one before. The list of models is in ModelFiles.ps1.
 # =====================================================================
 
-# Which llama.cpp runs the models is decided in Shared\server\Engine.ps1, each time a model
+# Which llama.cpp runs the models is decided in Engine.ps1, each time a model
 # is loaded (so a new build is used as soon as it is installed). On a new
 # computer there is none until it is installed in Llama Explore.
 
+$ModelPort   = 8080                                  # llama-server.exe listens here (web/js/api.js uses it too)
 $LogFile     = Join-Path $DataDir 'server.log'       # llama-server's messages (shown if loading fails)
 $OutFile      = Join-Path $DataDir 'server.out.log'
 

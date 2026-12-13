@@ -9,9 +9,9 @@
 //  Your old messages stay on screen; only what the model sees changes.
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
+import { $ } from './util.js';
 import { state } from './state.js';
-import { streamChat } from '/shared/js/api.js';
+import { streamChat } from './api.js';
 import { saveChat } from './chat-files.js';
 import { splitThinking, planRedraw, showMessages } from './messages.js';
 

@@ -1,44 +1,33 @@
 # =====================================================================
-#  Llama Studio - the app windows
+#  The app window   (the same in both apps)
 #
-#  Llama Studio is two apps that share one control server:
-#    -App chat      Llama Chat:    load a model and chat   (Llama Chat\web\chat.html)
-#    -App explore   Llama Explore: find, download and delete models,
-#                                  install llama.cpp       (Llama Explore\web\explore.html)
-#  "Llama Chat\Llama Chat.bat" and "Llama Explore\Llama Explore.bat" start this script.
+#  The app's .bat file starts this. It starts the app's control server
+#  (server\Server.ps1) if it is not running yet, then shows the app's page
+#  in a plain window. What is different for each app (name, icon, port,
+#  page) is in its app.json.
 #
-#  It starts the control server if it is not running yet, then shows the app's
-#  page in a plain window. It uses WebView2, the web page engine that comes with
-#  Windows 11. This is not the Edge browser: no tabs, no translate pop-ups, no
-#  shopping or wallet extras, and its data folder stays small.
-#
-#  The three files in "webview2" come from Microsoft's WebView2 SDK
-#  (NuGet package Microsoft.Web.WebView2). They let PowerShell use it.
+#  It uses WebView2, the web page engine that comes with Windows 11. This
+#  is not the Edge browser: no tabs, no translate pop-ups, no shopping or
+#  wallet extras, and its data folder stays small. The three files in
+#  "webview2" come from Microsoft's WebView2 SDK (NuGet package
+#  Microsoft.Web.WebView2). They let PowerShell use it.
 #
 #  Links to web sites open in your normal browser, not in this window.
-#  The control server stops by itself when both apps are closed.
+#  A page can open another app of Llama Studio with window.open('/open-app/<name>'):
+#  "otherApps" in app.json says where that app's folder is.
 # =====================================================================
-
-param(
-    [ValidateSet('chat', 'explore')]
-    [string]$App = 'chat'
-)
 
 $ErrorActionPreference = 'Stop'
 
-$StudioDir  = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)   # ...\llama\Llama Studio
+$AppDir     = Split-Path -Parent $PSScriptRoot    # e.g. ...\Llama Studio\Llama Chat
 $LibDir     = Join-Path $PSScriptRoot 'webview2'
-$DataDir    = Join-Path $StudioDir 'data'
-$ServerUrl  = 'http://127.0.0.1:8787/'
+$DataDir    = Join-Path $AppDir 'data'
+New-Item -ItemType Directory -Force $DataDir | Out-Null
 
-# What makes the two apps different
-$AppInfo = @{
-    chat    = @{ title = 'Llama Chat';    page = 'chat/chat.html';       id = 'LlamaStudio.Chat';    icon = 'Llama Chat\llama.ico' }
-    explore = @{ title = 'Llama Explore'; page = 'explore/explore.html'; id = 'LlamaStudio.Explore'; icon = 'Llama Explore\explore.ico' }   # the llama with a magnifying glass
-}[$App]
-$PageUrl    = $ServerUrl + $AppInfo.page
-$WindowFile = Join-Path $DataDir "window-$App.json"    # remembers the window's size and place
-
+$App        = [IO.File]::ReadAllText((Join-Path $AppDir 'app.json')) | ConvertFrom-Json
+$ServerUrl  = "http://127.0.0.1:$($App.port)/"
+$PageUrl    = $ServerUrl + $App.startPage
+$WindowFile = Join-Path $DataDir 'window.json'    # remembers the window's size and place
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Path (Join-Path $LibDir 'Microsoft.Web.WebView2.Core.dll')
 Add-Type -Path (Join-Path $LibDir 'Microsoft.Web.WebView2.WinForms.dll')
@@ -79,9 +68,9 @@ public static IntPtr FindAppWindow(string title) {
 # If this app is already open, bring that window to the front instead.
 
 $createdNew = $false
-$oneWindowLock = New-Object Threading.Mutex($true, "LlamaStudioWindow-$App", [ref]$createdNew)
+$oneWindowLock = New-Object Threading.Mutex($true, "LlamaStudioWindow-$($App.windowId)", [ref]$createdNew)
 if (-not $createdNew) {
-    $existing = [LlamaStudio.Native]::FindAppWindow($AppInfo.title)
+    $existing = [LlamaStudio.Native]::FindAppWindow($App.title)
     if ($existing -ne [IntPtr]::Zero) {
         [LlamaStudio.Native]::ShowWindow($existing, 5) | Out-Null    # 5 = show, also if it was hidden
         [LlamaStudio.Native]::ShowWindow($existing, 9) | Out-Null    # 9 = restore if minimized
@@ -91,22 +80,22 @@ if (-not $createdNew) {
 }
 
 # ---------- The control server ----------
-# Started by whichever app opens first. Wait until it answers (at most about 15 seconds).
+# Start it if it is not running yet, and wait until it answers (at most about 15 seconds).
 
 function Test-ServerAnswers {
-    try { Invoke-WebRequest "$($ServerUrl)shared/css/base.css" -UseBasicParsing -TimeoutSec 2 | Out-Null; return $true }
+    try { Invoke-WebRequest "$($ServerUrl)css/base.css" -UseBasicParsing -TimeoutSec 2 | Out-Null; return $true }
     catch { return $false }
 }
 
 if (-not (Test-ServerAnswers)) {
     Start-Process powershell -WindowStyle Hidden -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $StudioDir 'Shared\server\Server.ps1')`"")
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $AppDir 'server\Server.ps1')`"")
     for ($try = 0; $try -lt 30 -and -not (Test-ServerAnswers); $try++) { Start-Sleep -Milliseconds 500 }
 }
 
 # Sharp text on high-resolution screens, and the app's own taskbar button (not PowerShell's)
 [LlamaStudio.Native]::SetProcessDPIAware() | Out-Null
-[LlamaStudio.Native]::SetCurrentProcessExplicitAppUserModelID($AppInfo.id) | Out-Null
+[LlamaStudio.Native]::SetCurrentProcessExplicitAppUserModelID($App.windowId) | Out-Null
 [Windows.Forms.Application]::EnableVisualStyles()
 
 # Does Windows use dark mode for apps?
@@ -118,21 +107,16 @@ $background = if ($darkMode) { [Drawing.Color]::FromArgb(0x17, 0x17, 0x1b) } els
 # ---------- The window ----------
 
 $form = New-Object Windows.Forms.Form
-$form.Text = $AppInfo.title
-$form.Icon = New-Object Drawing.Icon (Join-Path $StudioDir $AppInfo.icon)
+$form.Text = $App.title
+$form.Icon = New-Object Drawing.Icon (Join-Path $AppDir $App.icon)
 $form.BackColor = $background
 $form.StartPosition = 'Manual'
 
-# Size and place: as last time, or 1280 x 820 (scaled for the screen) in the middle.
-# Llama Explore starts a little lower and to the right, so both windows can be seen.
-# (Before the split there was one window.json: Llama Chat starts from it.)
-$oldWindowFile = Join-Path $DataDir 'window.json'
-if ($App -eq 'chat' -and -not (Test-Path $WindowFile) -and (Test-Path $oldWindowFile)) { $WindowFile = $oldWindowFile }
+# Size and place: as last time, or 1280 x 820 (scaled for the screen) in the middle
 $scale = $form.DeviceDpi / 96
 $form.MinimumSize = New-Object Drawing.Size([int](640 * $scale), [int](480 * $scale))
 $saved = $null
 if (Test-Path $WindowFile) { try { $saved = [IO.File]::ReadAllText($WindowFile) | ConvertFrom-Json } catch {} }
-$WindowFile = Join-Path $DataDir "window-$App.json"    # always save to the app's own file
 $savedBounds = if ($saved) { New-Object Drawing.Rectangle($saved.x, $saved.y, $saved.width, $saved.height) }
 $onScreen = $savedBounds -and [Windows.Forms.Screen]::AllScreens.Where({ $_.WorkingArea.IntersectsWith($savedBounds) }).Count -gt 0
 if ($onScreen) {
@@ -140,11 +124,10 @@ if ($onScreen) {
     if ($saved.maximized) { $form.WindowState = 'Maximized' }
 } else {
     $area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-    $shift = if ($App -eq 'explore') { [int](32 * $scale) } else { 0 }
-    $width  = [Math]::Min([int](1280 * $scale), $area.Width - $shift)
-    $height = [Math]::Min([int](820 * $scale), $area.Height - $shift)
-    $left = [int]($area.X + ($area.Width - $width) / 2) + $shift
-    $top  = [int]($area.Y + ($area.Height - $height) / 2) + $shift
+    $width  = [Math]::Min([int](1280 * $scale), $area.Width)
+    $height = [Math]::Min([int](820 * $scale), $area.Height)
+    $left = [int]($area.X + ($area.Width - $width) / 2)
+    $top  = [int]($area.Y + ($area.Height - $height) / 2)
     $form.Bounds = New-Object Drawing.Rectangle($left, $top, $width, $height)
 }
 
@@ -161,26 +144,32 @@ function Open-InBrowser($address) {
     if ($address -match '^https?://') { Start-Process $address }
 }
 
-# Opens the other app (this script again, with the other -App). If it is open
-# already, that copy only brings its window to the front.
+# Opens another app of Llama Studio: its own window\Window.ps1, in the folder
+# "otherApps" in app.json names. If it is open already, that copy only brings
+# its window to the front.
 # Not "Start-Process -WindowStyle Hidden": Windows would apply that to the first
 # window the new process shows, so the app window itself would stay invisible.
 # PowerShell's own "-WindowStyle Hidden" hides only its console.
-function Open-OtherApp($otherApp) {
+function Open-OtherApp($name) {
+    $folder = $App.otherApps.$name
+    $script = if ($folder) { Join-Path (Join-Path $AppDir $folder) 'window\Window.ps1' }
+    if (-not $script -or -not (Test-Path $script)) {
+        [Windows.Forms.MessageBox]::Show("Could not find the app ""$name"" next to $($App.title).", $App.title) | Out-Null
+        return
+    }
     Start-Process powershell -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"", '-App', $otherApp)
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$script`"")
 }
 
 $view = New-Object Microsoft.Web.WebView2.WinForms.WebView2
 $view.Dock = 'Fill'
 $view.DefaultBackgroundColor = $background
 $view.CreationProperties = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
-# The page engine's own working files live next to the engine (Shared\window\webview-data),
-# so the app's "data" folder holds only your chats and settings. Both apps use
-# the same folder and the same options, so they share one page engine.
+# The page engine's own working files live next to the engine (window\webview-data),
+# so the app's "data" folder holds only what the app itself saves.
 $view.CreationProperties.UserDataFolder = Join-Path $PSScriptRoot 'webview-data'
 
-# Keep that folder small. Chats and settings are saved by the control server,
+# Keep that folder small. Everything worth keeping is saved by the control server,
 # so the page engine doesn't need to keep anything on disk:
 #   - private mode: cache and history stay in memory and are gone when the window closes
 #   - no component downloads: ad-block lists, speech recognition and the like are not
@@ -192,7 +181,7 @@ $view.CreationProperties.AdditionalBrowserArguments = '--disable-component-updat
 $view.add_CoreWebView2InitializationCompleted({
     param($sender, $result)
     if (-not $result.IsSuccess) {
-        [Windows.Forms.MessageBox]::Show("The page engine (WebView2) could not start:`n`n$($result.InitializationException.Message)", $AppInfo.title) | Out-Null
+        [Windows.Forms.MessageBox]::Show("The page engine (WebView2) could not start:`n`n$($result.InitializationException.Message)", $App.title) | Out-Null
         $form.Close()
         return
     }
@@ -204,13 +193,12 @@ $view.add_CoreWebView2InitializationCompleted({
     $engine.Settings.IsPasswordAutosaveEnabled = $false
     $engine.Settings.IsSwipeNavigationEnabled  = $false
 
-    # New windows: a page of the other app opens that app (Llama Chat's Explore
+    # New windows: "/open-app/<name>" opens another app (Llama Chat's Explore
     # button); everything else (links to web sites) opens in the normal browser
     $engine.add_NewWindowRequested({
         param($sender, $request)
         $request.Handled = $true
-        if ($request.Uri -eq "$($ServerUrl)explore/explore.html") { Open-OtherApp 'explore' }
-        elseif ($request.Uri -eq "$($ServerUrl)chat/chat.html") { Open-OtherApp 'chat' }
+        if ($request.Uri -match ('^' + [regex]::Escape($ServerUrl) + 'open-app/(\w+)$')) { Open-OtherApp $Matches[1] }
         else { Open-InBrowser $request.Uri }
     })
     # The page asks to close its window
@@ -235,11 +223,11 @@ $form.add_FormClosing({
     $place = @{ x = $bounds.X; y = $bounds.Y; width = $bounds.Width; height = $bounds.Height; maximized = ($form.WindowState -eq 'Maximized') }
     try { [IO.File]::WriteAllText($WindowFile, ($place | ConvertTo-Json)) } catch {}
 
-    # Tell the control server this app is closed. It stops when both apps are
-    # closed (closing Llama Chat also ejects the model).
+    # Tell the control server the app is closed: it then stops (Llama Chat's also
+    # ejects the model)
     try {
         Invoke-WebRequest "$($ServerUrl)api/closing" -Method Post -Headers @{ 'X-Llama-Studio' = '1' } `
-            -Body (@{ app = $App } | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 3 | Out-Null
+            -UseBasicParsing -TimeoutSec 3 | Out-Null
     } catch {}
 })
 

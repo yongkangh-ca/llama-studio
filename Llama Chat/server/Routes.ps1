@@ -6,7 +6,13 @@
 #  the page sent), $query (the part after "?") and $text (the body as text).
 # =====================================================================
 
-$ChatRoutes = [ordered]@{
+$AppRoutes = [ordered]@{
+
+    # The models on this computer (ModelFiles.ps1)
+    '/api/models' = {
+        $dir = Get-ModelsDir
+        Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = (Get-ModelList $dir) }
+    }
 
     # The model: load, eject, status (ModelRunner.ps1)
     '/api/status' = { Send-Json $context (Get-ModelStatus) }
@@ -26,7 +32,7 @@ $ChatRoutes = [ordered]@{
     '/api/chats/delete' = { Remove-ChatFile $body.file; Send-Json $context @{ ok = $true } }
     '/api/chats/folder' = { Start-Process explorer.exe $ChatsDir; Send-Json $context @{ ok = $true } }
 
-    # The Settings window and the toggles. With a body: save them. (Shared\server\Settings.ps1)
+    # The Settings window and the toggles. With a body: save them. (Settings.ps1)
     '/api/pagesettings' = {
         if ($body) { Save-Setting 'page' $body }
         $saved = (Read-Settings).page

@@ -7,9 +7,9 @@
 //  e.g. the version buttons on the Discover tab show "Downloading 45%".
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
-import { callControl } from '/shared/js/api.js';
-import { formatBytes } from '/shared/js/format.js';
+import { $ } from './util.js';
+import { callControl } from './api.js';
+import { formatBytes } from './format.js';
 import { note, quantName } from './common.js';
 
 let downloads = [];       // the latest list from the server

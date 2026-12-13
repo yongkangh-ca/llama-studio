@@ -8,10 +8,10 @@
 //  Searching: server/HuggingFace.ps1. Downloading: downloads.js.
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
-import { callControl } from '/shared/js/api.js';
-import { formatBytes, shortNumber, contextText, timeAgo } from '/shared/js/format.js';
-import { renderMarkdown, decorateCodeBlocks } from '/shared/js/markdown.js';
+import { $ } from './util.js';
+import { callControl } from './api.js';
+import { formatBytes, shortNumber, contextText, timeAgo } from './format.js';
+import { renderMarkdown, decorateCodeBlocks } from './markdown.js';
 import { getDownloads, refreshDownloads, onDownloadsChanged } from './downloads.js';
 import { chip, note, quantName } from './common.js';
 

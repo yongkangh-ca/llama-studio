@@ -5,8 +5,9 @@ Run local AI models with llama.cpp, on Windows. Llama Studio is two apps:
 - **Llama Chat** (`Llama Chat\Llama Chat.bat`): load a model and chat with it.
 - **Llama Explore** (`Llama Explore\Llama Explore.bat`): find, download and delete models, and install llama.cpp.
 
-Each opens on its own, and Llama Chat's **Explore models** button opens Llama Explore. They share
-one background service, which stops when both are closed. Closing Llama Chat also ejects the model.
+They are two separate apps: each has its own folder, its own background service and its own data.
+They only share the `models` folder and llama.cpp. Llama Chat's **Explore models** button opens
+Llama Explore. Closing Llama Chat also ejects the model.
 
 To change the code, start with [ARCHITECTURE.md](ARCHITECTURE.md): it explains how the app is built
 and where everything is.
@@ -26,10 +27,10 @@ and where everything is.
 ```
 llama/
 ├─ Llama Studio/            this app
-│   ├─ Llama Chat/          Llama Chat: Llama Chat.bat, its pages and its part of the background service
-│   ├─ Llama Explore/       Llama Explore: Llama Explore.bat, its pages and its part of the background service
-│   ├─ Shared/              what both use: the background service's core, the app window, shared pages
-│   └─ data/                your chats and settings (created by the app)
+│   ├─ Llama Chat/          Llama Chat: Llama Chat.bat, its background service, window and pages
+│   │   └─ data/            your chats and Llama Chat's settings (created by the app)
+│   └─ Llama Explore/       Llama Explore: Llama Explore.bat, its background service, window and pages
+│       └─ data/            downloads and Llama Explore's settings (created by the app)
 ├─ models/                  the models: models\<author>\<model>\*.gguf
 └─ llama-b<number>-bin-win-cuda-.../   llama.cpp, which runs the models
 ```
@@ -54,23 +55,23 @@ Long chats are summarized automatically when they no longer fit the model's memo
 
 ## Getting models (Llama Explore)
 
-Open **Llama Explore.bat** (in the `Llama Explore` folder), or click **Explore models** in Llama Chat's sidebar. The button also shows
-download progress, and "New" when a newer llama.cpp is out.
+Open **Llama Explore.bat** (in the `Llama Explore` folder), or click **Explore models** in Llama Chat's sidebar.
+When you come back to Llama Chat, its model list shows the models you downloaded.
 
 - **Discover**: popular models, or search Hugging Face (English model names, e.g. "qwen"). Each model
   shows its size and what it can do (Vision, Tools, Thinking). Pick one to see its versions: size,
   quality, and whether it fits your graphics card ("Best for your PC" picks the biggest one that fits).
-- **Downloads**: run in the background while either app is open, can be paused, and continue where
-  they stopped (also after closing both apps). Models made of several parts, and the vision file of models that can see pictures,
+- **Downloads**: run in the background while Llama Explore is open, can be paused, and continue where
+  they stopped (also after closing it). Models made of several parts, and the vision file of models that can see pictures,
   are downloaded with them.
-- **On this computer**: delete models you no longer need.
+- **On this computer**: delete models you no longer need (not the one loaded in Llama Chat).
 
 Models that need a Hugging Face login (a few official ones) can't be downloaded yet.
 
 ## Updating llama.cpp
 
 New kinds of models often need a newer llama.cpp. The **llama.cpp** tab in Llama Explore shows the build you have and
-looks on GitHub for a newer one once a day, while either app is open (or with **Check now**). **Update** downloads it and checks
+looks on GitHub for a newer one once a day, while Llama Explore is open (or with **Check now**). **Update** downloads it and checks
 it before using it (its checksum must match, it must start and see your graphics card). It is used from
 the next time you load a model. The build before it is kept: to go back, delete the newest
 `llama-b<number>-...` folder. Tick "Install new versions by itself" to skip the Update click
@@ -78,11 +79,11 @@ the next time you load a model. The build before it is kept: to go back, delete 
 
 ## Your chats and settings
 
-Each chat is one file in `data\chats`; the **Chat files** button opens that folder.
+Each chat is one file in `Llama Chat\data\chats`; the **Chat files** button opens that folder.
 Deleting a chat in the app moves its file to the Recycle Bin.
-Settings are in `data\settings.json`.
+Settings are in `Llama Chat\data\settings.json` and `Llama Explore\data\settings.json`.
 
-To back up everything, close both apps and copy `data\chats` and `data\settings.json`.
+To back up everything, close both apps and copy the `data` folders of `Llama Chat` and `Llama Explore`.
 
 ## Safety
 
@@ -100,7 +101,7 @@ Details: "Security" in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Antivirus
 
-Windows Defender may block `Shared\server\Server.ps1` as "malicious content". That is a false alarm
+Windows Defender may block `Llama Chat\server\Server.ps1` or `Llama Explore\server\Server.ps1` as "malicious content". That is a false alarm
 (a hidden PowerShell script that listens on a port looks like some malware to it).
 If that happens, add this folder to Defender's exclusions:
 Windows Security > Virus & threat protection > Manage settings > Exclusions.

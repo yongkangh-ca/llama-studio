@@ -2,10 +2,10 @@
 //  The chat list on the left: new, open, rename, delete
 // =====================================================================
 
-import { $, ICONS } from '/shared/js/util.js';
+import { $, ICONS } from './util.js';
 import { state } from './state.js';
 import { saveChat, forgetChat } from './chat-files.js';
-import { callControl } from '/shared/js/api.js';
+import { callControl } from './api.js';
 import { showMessages } from './messages.js';
 
 export function setupChatList() {

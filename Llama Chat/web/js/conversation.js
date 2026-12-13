@@ -7,9 +7,9 @@
 //                   (also used after you edit a message, see editing.js)
 // =====================================================================
 
-import { $, ICONS } from '/shared/js/util.js';
+import { $, ICONS } from './util.js';
 import { state } from './state.js';
-import { streamChat } from '/shared/js/api.js';
+import { streamChat } from './api.js';
 import { saveChat } from './chat-files.js';
 import { newChat, showChatList } from './chat-list.js';
 import { showPendingFiles } from './attachments.js';

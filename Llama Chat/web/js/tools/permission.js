@@ -7,7 +7,7 @@
 //  or page, this window shows exactly what would be sent and waits for you.
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
+import { $ } from '../util.js';
 
 // Shows the question and the exact text; resolves to true for "Allow"
 export function askPermission(question, detail) {

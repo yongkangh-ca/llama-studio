@@ -11,16 +11,16 @@
 
 <!-- Helper libraries, stored locally in the "vendor" folder so the app works offline.
      (The PDF and Word readers are loaded later, only when you attach such a file.) -->
-<link rel="stylesheet" href="/shared/vendor/katex.min.css">
-<link rel="stylesheet" href="/shared/vendor/hl-light.min.css" media="(prefers-color-scheme: light)">
-<link rel="stylesheet" href="/shared/vendor/hl-dark.min.css" media="(prefers-color-scheme: dark)">
-<script src="/shared/vendor/marked.min.js"></script>     <!-- turns Markdown into HTML -->
-<script src="/shared/vendor/purify.min.js"></script>     <!-- removes unsafe HTML -->
-<script src="/shared/vendor/katex.min.js"></script>      <!-- draws math formulas -->
-<script src="/shared/vendor/highlight.min.js"></script>  <!-- colors code -->
+<link rel="stylesheet" href="vendor/katex.min.css">
+<link rel="stylesheet" href="vendor/hl-light.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="vendor/hl-dark.min.css" media="(prefers-color-scheme: dark)">
+<script src="vendor/marked.min.js"></script>     <!-- turns Markdown into HTML -->
+<script src="vendor/purify.min.js"></script>     <!-- removes unsafe HTML -->
+<script src="vendor/katex.min.js"></script>      <!-- draws math formulas -->
+<script src="vendor/highlight.min.js"></script>  <!-- colors code -->
 
-<link rel="stylesheet" href="/shared/css/base.css">
-<link rel="stylesheet" href="/shared/css/markdown.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/markdown.css">
 <link rel="stylesheet" href="css/chat.css">
 
 <!-- Llama Chat: starts in js/main.js -->
@@ -36,10 +36,10 @@
   </button>
   <div class="section-label">Chats</div>
   <nav id="chatList"></nav>
-  <!-- Opens the other app, Llama Explore (explore.html) -->
+  <!-- Opens the other app, Llama Explore (js/explore-button.js) -->
   <button id="exploreButton" class="ghost wide" title="Open Llama Explore: find, download and delete models, install llama.cpp">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
-    Explore models <span id="exploreBadge" class="badge" hidden></span>
+    Explore models
   </button>
   <button id="chatsFolderButton" class="ghost wide" title="Each chat is one file in data\chats">
     <svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
@@ -109,9 +109,6 @@
     <h2>Settings</h2>
 
     <h3>Model</h3>
-    <label>Models folder
-      <span class="inline"><input id="modelsDir"><button type="button" id="applyDirButton">Apply</button></span>
-    </label>
     <div class="grid">
       <label>Context length <input id="contextSize" type="number" value="32768" step="1024"></label>
       <label>GPU layers <input id="gpuLayers" type="number" placeholder="auto"></label>

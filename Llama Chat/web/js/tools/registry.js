@@ -17,7 +17,7 @@
 //  To add a tool, write one like that and put it in the list below.
 // =====================================================================
 
-import { $ } from '/shared/js/util.js';
+import { $ } from '../util.js';
 import { calculatorTool } from './calculator.js';
 import { webTools } from './web-tools.js';
 import { fileTools, readableFolders } from './file-tools.js';
