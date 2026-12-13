@@ -51,6 +51,8 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
   and sends web links to your normal browser. Llama Chat's Explore button opens
   `/open-app/explore`: the window sees that address and starts Llama Explore's own Window.ps1
   (the folder comes from `otherApps` in app.json). Each app has one window at most.
+  Window.ps1 is always started through `conhost.exe --headless` (the `.bat` files, the desktop
+  shortcuts, Open-OtherApp): PowerShell then gets no console window, so no terminal shows up.
 - **When the control server stops**: the page says hello every 5 seconds (`/api/hello`,
   `web/js/app-alive.js`) and says when it closes (`/api/closing`). When the page is gone, the
   server runs `whenClosing` (Llama Chat ejects the model; Llama Explore pauses downloads) and stops.

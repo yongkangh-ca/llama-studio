@@ -37,6 +37,7 @@ Add-Type -Path (Join-Path $LibDir 'Microsoft.Web.WebView2.WinForms.dll')
 Add-Type -Namespace LlamaStudio -Name Native -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int processId);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
 [DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);
 [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
@@ -147,9 +148,10 @@ function Open-InBrowser($address) {
 # Opens another app of Llama Studio: its own window\Window.ps1, in the folder
 # "otherApps" in app.json names. If it is open already, that copy only brings
 # its window to the front.
-# Not "Start-Process -WindowStyle Hidden": Windows would apply that to the first
+# Started through "conhost --headless" (see the app's .bat file): PowerShell then
+# gets no console window at all, so no terminal flashes up. Not
+# "Start-Process -WindowStyle Hidden": Windows would apply that to the first
 # window the new process shows, so the app window itself would stay invisible.
-# PowerShell's own "-WindowStyle Hidden" hides only its console.
 function Open-OtherApp($name) {
     $folder = $App.otherApps.$name
     $script = if ($folder) { Join-Path (Join-Path $AppDir $folder) 'window\Window.ps1' }
@@ -157,8 +159,11 @@ function Open-OtherApp($name) {
         [Windows.Forms.MessageBox]::Show("Could not find the app ""$name"" next to $($App.title).", $App.title) | Out-Null
         return
     }
-    Start-Process powershell -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$script`"")
+    # The new window may come to the front (Windows only lets the window in front,
+    # here this one, pass that on; -1 = to any process)
+    [LlamaStudio.Native]::AllowSetForegroundWindow(-1) | Out-Null
+    Start-Process conhost.exe -ArgumentList @('--headless', 'powershell.exe',
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$script`"")
 }
 
 $view = New-Object Microsoft.Web.WebView2.WinForms.WebView2
@@ -230,6 +235,10 @@ $form.add_FormClosing({
             -UseBasicParsing -TimeoutSec 3 | Out-Null
     } catch {}
 })
+
+# Come to the front when the window first shows: started without a console
+# window, Windows does not do that by itself
+$form.Add_Shown({ $form.Activate() })
 
 [Windows.Forms.Application]::Run($form)
 $view.Dispose()
