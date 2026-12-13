@@ -5,8 +5,8 @@
 #  it is ready, and stops it. One model at a time: loading another stops the
 #  one before. The list of models is in ModelFiles.ps1.
 #
-#  Speed-up (speculative decoding): a small helper file (from models\helpers,
-#  downloaded in Llama Explore) guesses the next few words, and the big model
+#  Speed-up (speculative decoding): a small helper file (from
+#  models\<author>\helper\<model>, downloaded in Llama Explore) guesses the next few words, and the big model
 #  checks them all at once. Same answers, but faster when the guesses are right.
 # =====================================================================
 
@@ -30,7 +30,7 @@ $Model = @{
 
 # ---------- Starting and stopping ----------
 
-# $draftPath: a speed-up helper file in models\helpers, or empty for none
+# $draftPath: a speed-up helper file in a helper folder, or empty for none
 function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $draftPath) {
     $engine = Get-Engine   # with none installed: a message that says where to install it
     $specType = $null
@@ -67,12 +67,13 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $dra
 }
 
 # The kind of speed-up helper, from its file name, as llama-server's --spec-type
-# calls it. Refuses files that are not a speed-up helper in models\helpers.
+# calls it. Refuses files that are not in a helper folder (models\<author>\helper\<model>).
 function Get-SpeedupType($draftPath) {
-    $helpersDir = [IO.Path]::GetFullPath((Get-HelpersDir)).TrimEnd('\') + '\'
+    $modelsDir = [IO.Path]::GetFullPath((Get-ModelsDir)).TrimEnd('\')
     $full = [IO.Path]::GetFullPath([string]$draftPath)
-    if (-not $full.StartsWith($helpersDir, [StringComparison]::OrdinalIgnoreCase) -or $full -notlike '*.gguf' -or -not (Test-Path -LiteralPath $full)) {
-        throw 'The speed-up file must be a helper file in the models\helpers folder.'
+    $inModels = $full.StartsWith($modelsDir + '\', [StringComparison]::OrdinalIgnoreCase)
+    if (-not $inModels -or -not (Test-InHelperFolder $full $modelsDir) -or $full -notlike '*.gguf' -or -not (Test-Path -LiteralPath $full)) {
+        throw 'The speed-up file must be a helper file in a helper folder: models\<author>\helper\<model>.'
     }
     $name = Split-Path $full -Leaf
     if ($name -match '(?i)dflash2') { return 'draft-dflash2' }

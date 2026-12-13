@@ -1,6 +1,6 @@
 // =====================================================================
 //  The "On this computer" tab: the models you have, with Delete, and below
-//  them the helper files (in models\helpers)
+//  them the helper files (in models\<author>\helper\<model>)
 // =====================================================================
 
 import { $ } from './util.js';
@@ -30,7 +30,7 @@ export async function showLocalModels() {
   // Helper files: under their own heading, in the same table
   if (helpers.length) {
     const heading = document.createElement('tr');
-    heading.innerHTML = '<th colspan="4" class="mp-local-heading">Helper files (models\\helpers): not models to chat with</th>';
+    heading.innerHTML = '<th colspan="4" class="mp-local-heading">Helper files (in the helper folder of each author): not models to chat with</th>';
     table.tBodies[0].appendChild(heading);
     for (const helper of helpers) table.tBodies[0].appendChild(createModelRow(helper, null));
   }

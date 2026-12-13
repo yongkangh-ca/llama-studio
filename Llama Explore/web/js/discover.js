@@ -306,18 +306,19 @@ function showVersions(box, repo, versions) {
 
 // What each kind of helper file is for (kinds from Get-HelperKind in ModelFiles.ps1)
 const HELPER_KINDS = {
-  speedup: 'Makes the model answer faster (speculative decoding): choose it in Llama Chat, Settings > Speed-up file',
+  speedup: 'Makes the model answer faster (speculative decoding): choose it in Llama Chat, next to the model at the top',
   engram: 'An extra table the model can swap in (llama.cpp --ple)',
   imatrix: 'Data used to make the versions; not needed for chatting',
 };
 
-// Files that are not a model to chat with. They are downloaded into models\helpers.
-// Llama Chat can use the speed-up ones (Settings > Speed-up file).
+// Files that are not a model to chat with. They are downloaded into the author's
+// helper folder, models\<author>\helper\<model>. Llama Chat offers the speed-up ones
+// next to the model (model-picker.js).
 function showHelpers(section, repo, helpers) {
   section.hidden = helpers.length === 0;
   if (section.hidden) return;
   section.querySelector('.mp-helpers-hint').textContent =
-    `${helpers.length} · saved in models\\helpers, not models to chat with. Speed-up files can be used in Llama Chat's Settings.`;
+    `${helpers.length} · saved in models\\${repo.split('/')[0]}\\helper, not models to chat with. Llama Chat offers speed-up files next to the model.`;
 
   const table = document.createElement('table');
   table.className = 'mp-table';

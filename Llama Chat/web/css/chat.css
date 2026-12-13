@@ -82,6 +82,7 @@
 .model-box select { width: 300px; padding: 6px 10px; }
 .model-box .icon-button { visibility: visible; }   /* rename: always shown, unlike in the chat list */
 .model-box input.model-name { width: 300px; padding: 6px 10px; }   /* the select while renaming */
+.model-box select.speedup { width: 220px; }                          /* speed-up file, next to the model */
 
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.ready   { background: var(--ok); }
@@ -350,8 +351,7 @@ dialog form { padding: 22px 24px; }
 dialog h2 { margin: 0 0 4px; font-size: 19px; }
 dialog h3 { margin: 18px 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 dialog label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
-dialog label > input, dialog label > textarea, dialog label > select, dialog .inline { margin-top: 4px; color: var(--text); }
-dialog label > select { display: block; width: 100%; }
+dialog label > input, dialog label > textarea, dialog .inline { margin-top: 4px; color: var(--text); }
 dialog label.check { display: flex; align-items: center; gap: 8px; color: var(--text); }
 dialog .inline { display: flex; gap: 8px; }
 dialog .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -379,4 +379,5 @@ dialog .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; mar
 @media (max-width: 760px) {
   #sidebar { display: none; }
   .model-box select, .model-box input.model-name { width: 170px; }
+  .model-box select.speedup { width: 120px; }
 }

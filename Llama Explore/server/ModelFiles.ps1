@@ -16,31 +16,47 @@ function Get-ModelsDir {
 
 # ---------- The models in it ----------
 
-# Helper files (see Test-HelperFile) are downloaded into their own folder,
-# models\helpers\<author>\<model>, so they never mix with the models
-function Get-HelpersDir($dir = (Get-ModelsDir)) {
-    return (Join-Path $dir 'helpers')
+# Helper files (see Test-HelperFile) are downloaded into the author's folder, in
+# models\<author>\helper\<model>: next to that author's models, never mixed with them.
+# <model> is the model's folder, so each helper file stays with its own model.
+$HelperFolderName = 'helper'
+
+# Where the helper files of a model folder go, e.g. models\unsloth\helper\Qwen4-35B-A3B-GGUF
+function Get-HelperFolderOf($dir, $author, $model) {
+    return (Join-Path (Join-Path (Join-Path $dir $author) $HelperFolderName) $model)
+}
+
+# $true for a file in a helper folder: models\<author>\helper\<model>\...
+function Test-InHelperFolder($fullPath, $dir) {
+    $inside = $fullPath.Substring($dir.TrimEnd('\').Length).TrimStart('\') -split '\\'
+    return $inside.Count -ge 4 -and $inside[1] -eq $HelperFolderName
 }
 
 # Lists .gguf files, skipping vision add-ons (mmproj), extra parts of split models,
-# and helper files that cannot run alone (also everything in the helpers folder)
+# and helper files that cannot run alone (also everything in the helper folders)
 function Get-ModelList($dir) {
     if (-not (Test-Path $dir)) { return @() }
-    $helpersDir = (Get-HelpersDir $dir) + '\'
     $files = Get-ChildItem $dir -Recurse -Filter *.gguf -File | Where-Object {
         $isVisionAddon = $_.Name -match 'mmproj'
-        $isHelper      = (Test-HelperFile $_.Name) -or $_.FullName.StartsWith($helpersDir, [StringComparison]::OrdinalIgnoreCase)
+        $isHelper      = (Test-HelperFile $_.Name) -or (Test-InHelperFolder $_.FullName $dir)
         -not $isVisionAddon -and -not (Test-ExtraPart $_.Name) -and -not $isHelper
     }
     return @(Get-FileSizes $files $dir)
 }
 
-# The helper files in the helpers folder, listed like models (Llama Explore shows them)
+# The files in the helper folders, listed like models, with the author and model
+# folder they belong to (Llama Explore lists them; Llama Chat offers the speed-up ones)
 function Get-HelperList($dir) {
-    $helpersDir = Get-HelpersDir $dir
-    if (-not (Test-Path $helpersDir)) { return @() }
-    $files = Get-ChildItem $helpersDir -Recurse -Filter *.gguf -File | Where-Object { -not (Test-ExtraPart $_.Name) }
-    return @(Get-FileSizes $files $helpersDir | ForEach-Object { $_.kind = Get-HelperKind $_.name; $_ })
+    if (-not (Test-Path $dir)) { return @() }
+    $files = Get-ChildItem $dir -Recurse -Filter *.gguf -File |
+             Where-Object { (Test-InHelperFolder $_.FullName $dir) -and -not (Test-ExtraPart $_.Name) }
+    return @(Get-FileSizes $files $dir | ForEach-Object {
+        $parts = $_.name -split '\\'   # <author>\helper\<model>\<file>
+        $_.author = $parts[0]
+        $_.model  = $parts[2]
+        $_.kind   = Get-HelperKind $_.name
+        $_
+    })
 }
 
 # "-00002-of-00003": the second part of a model split into several files
@@ -82,7 +98,7 @@ function Get-RunningModel {
 #   - "engram" tables: extra parts some models can swap in (llama.cpp --ple). The
 #     model files already contain one; alone they cannot run (no tokenizer, 1 tensor).
 # Llama Explore lists them apart from a model's versions, and downloads them
-# into the helpers folder.
+# into the helper folder (see above).
 function Test-HelperFile($path) {
     return $path -match '(?i)(^|/|\\)(mtp|dflash|draft|engram)[^/\\]*(/|\\|-|_|\.gguf$)|(^|/|\\)imatrix[^/\\]*\.gguf$|-engram-(BF16|F16|F32|Q\d|IQ\d)'
 }

@@ -1,8 +1,8 @@
 // =====================================================================
 //  Models: the drop-down at the top right, the Load / Eject button,
 //  and the status dot (checked every 2 seconds). Also the list of models
-//  in the Settings window, with its Refresh button, and the speed-up file
-//  chosen for each model (speculative decoding, see ModelRunner.ps1).
+//  in the Settings window, with its Refresh button. Next to the model: the
+//  speed-up file chosen for it (speculative decoding, see ModelRunner.ps1).
 //
 //  Each model can get a name of your own (the pencil button). It is only
 //  shown in this list; the file keeps its name. Saved in data\settings.json
@@ -51,34 +51,48 @@ export async function loadModelList() {
 
 // ---------- Speed-up file (speculative decoding) ----------
 
-let helperFiles = [];   // the helper files in models\helpers, from the last /api/models
+let helperFiles = [];   // the files in the helper folders, from the last /api/models
 
-// The speed-up files downloaded for the model picked in the drop-down. Helper files
-// are in models\helpers\<author>\<model>, the model in models\<author>\<model>.
+// The speed-up files downloaded for the model picked in the drop-down.
+// The model is in models\<author>\<model>, its helper files in models\<author>\helper\<model>.
 function speedupFilesForSelectedModel() {
   const option = $('modelSelect').selectedOptions[0];
   const parts = option && option.dataset.name ? option.dataset.name.split('\\') : [];
   if (parts.length < 3) return [];
-  const folder = (parts[0] + '\\' + parts[1] + '\\').toLowerCase();
-  return helperFiles.filter((h) => h.kind === 'speedup' && h.name.toLowerCase().startsWith(folder));
+  const [author, model] = parts.map((p) => p.toLowerCase());
+  return helperFiles.filter((h) => h.kind === 'speedup' && h.author.toLowerCase() === author && h.model.toLowerCase() === model);
 }
 
-// Fills the "Speed-up file" drop-down in Settings for the model picked now.
-// The choice is saved per model: "speedups": { "<model name>": "<helper path>" }
+// The speed-up drop-down next to the model: shown only when the picked model has
+// speed-up files. The choice is saved per model: "speedups": { "<model name>": "<helper path>" }
 function showSpeedupChoices() {
   const select = $('speedupSelect');
   const files = speedupFilesForSelectedModel();
+  select.hidden = files.length === 0;
   select.innerHTML = '';
-  const addOption = (value, label) => {
+  const addOption = (value, label, title) => {
     const option = document.createElement('option');
     option.value = value;
     option.textContent = label;
+    option.title = title;
     select.appendChild(option);
   };
-  addOption('', files.length ? 'Off' : 'Off (no speed-up file downloaded for this model)');
-  for (const file of files) addOption(file.path, `${file.name.split('\\').pop().replace(/\.gguf$/i, '')} · ${formatBytes(file.bytes)}`);
-  select.disabled = files.length === 0;
+  addOption('', 'No speed-up', 'Load the model alone');
+  for (const file of files) {
+    const name = file.name.split('\\').pop().replace(/\.gguf$/i, '');
+    addOption(file.path, `Speed-up: ${shortSpeedupName(name)}`,
+      `${name} (${formatBytes(file.bytes)}): guesses the next words, the model checks them. Same answers, often faster.`);
+  }
   select.value = chosenSpeedupFile();
+  select.title = select.selectedOptions[0] ? select.selectedOptions[0].title : '';
+}
+
+// "dflash-Qwen4-35B-A3B-Q4_K_M" -> "dflash Q4_K_M": the kind and the version, short
+// enough for the drop-down (the whole name is in its tooltip)
+function shortSpeedupName(name) {
+  const kind = (name.match(/dflash2|dflash|mtp|draft/i) || [''])[0].toLowerCase();
+  const version = (name.match(/(?:UD-)?(?:I?Q\d[A-Z0-9_]*|MXFP4|BF16|F16|F32)$/i) || [''])[0];
+  return (kind || version) ? `${kind} ${version}`.trim() : name;
 }
 
 // The speed-up file chosen for the model picked now ('' = none, or no longer there)
@@ -88,15 +102,23 @@ function chosenSpeedupFile() {
   return speedupFilesForSelectedModel().some((f) => f.path === chosen) ? chosen : '';
 }
 
-function saveSpeedupChoice() {
+// A new choice is saved. If this model is loaded (or loading), it is loaded again
+// with the new choice: llama-server takes the speed-up file only when it starts.
+async function changeSpeedup() {
   const option = $('modelSelect').selectedOptions[0];
   if (!option || !option.dataset.name) return;
   const speedups = { ...(getSetting('speedups') || {}) };
   if ($('speedupSelect').value) speedups[option.dataset.name] = $('speedupSelect').value;
   else delete speedups[option.dataset.name];
   setSetting('speedups', speedups);
-}
+  showSpeedupChoices();
 
+  const { status } = state;
+  if (status.running && selectedModelFile() === status.model) {
+    await callControl('/api/unload', {});
+    await loadSelectedModel();
+  }
+}
 // The list in the Settings window: one line per model, its name and size
 function showModelFiles(result) {
   const list = $('modelFileList');
@@ -203,7 +225,7 @@ export function setupModelPicker() {
     showSpeedupChoices();
     showStatus();
   };
-  $('speedupSelect').onchange = saveSpeedupChoice;
+  $('speedupSelect').onchange = changeSpeedup;
   $('renameModelButton').innerHTML = ICONS.pencil;
   $('renameModelButton').onclick = renameSelectedModel;
   $('loadButton').onclick = loadOrEject;
@@ -218,19 +240,25 @@ async function loadOrEject() {
 
   if (selectedIsLoaded || stillLoading) {
     await callControl('/api/unload', {});
+    checkStatus();
   } else {
-    const model = $('modelSelect').value;
-    if (!model) return alert('Pick a model first.');
-    setSetting('model', model);
-    const result = await callControl('/api/load', {
-      model: model,
-      ctx: Number($('contextSize').value),
-      ngl: $('gpuLayers').value,
-      flashAttn: $('flashAttention').checked,
-      draft: chosenSpeedupFile(),   // speed-up file, '' for none
-    });
-    if (result.error) alert(result.error);
+    await loadSelectedModel();
   }
+}
+
+// Loads the model picked in the drop-down, with the Settings and its speed-up file
+async function loadSelectedModel() {
+  const model = $('modelSelect').value;
+  if (!model) return alert('Pick a model first.');
+  setSetting('model', model);
+  const result = await callControl('/api/load', {
+    model: model,
+    ctx: Number($('contextSize').value),
+    ngl: $('gpuLayers').value,
+    flashAttn: $('flashAttention').checked,
+    draft: chosenSpeedupFile(),   // speed-up file, '' for none
+  });
+  if (result.error) alert(result.error);
   checkStatus();
 }
 

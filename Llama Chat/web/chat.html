@@ -61,6 +61,8 @@
       <span id="statusDot" class="dot"></span>
       <select id="modelSelect" title="Model"></select>
       <button id="renameModelButton" class="icon-button" type="button" title="Give this model your own name (the file keeps its name)"></button>
+      <!-- Shown only when the model has speed-up files (model-picker.js) -->
+      <select id="speedupSelect" class="speedup" hidden></select>
       <button id="loadButton" class="primary">Load</button>
     </div>
   </header>
@@ -121,9 +123,6 @@
       <label>GPU layers <input id="gpuLayers" type="number" placeholder="auto"></label>
     </div>
     <label class="check"><input type="checkbox" id="flashAttention" checked> Flash Attention</label>
-    <label>Speed-up file (for the model picked at the top) <select id="speedupSelect"></select></label>
-    <p class="hint">A helper file (MTP, dflash) guesses the next words and the model checks them all at once:
-      the same answers, often faster. Download one in Llama Explore, under <b>Helper files</b> on the model's page.</p>
     <p class="hint">Model settings apply the next time you load a model.
       Web pages and files take a lot of room: if the model says the text is too long, raise the context length.</p>
 

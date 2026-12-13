@@ -212,9 +212,9 @@ function Get-ModelFolder($repo) {
     return (Join-Path (Join-Path (Get-ModelsDir) $author) $name)
 }
 
-# Where a model's helper files go: <models folder>\helpers\<author>\<model>
+# Where a model's helper files go: <models folder>\<author>\helper\<model> (ModelFiles.ps1)
 function Get-HelperFolder($repo) {
     $author, $name = $repo -split '/'
-    return (Join-Path (Join-Path (Get-HelpersDir) $author) $name)
+    return (Get-HelperFolderOf (Get-ModelsDir) $author $name)
 }
 

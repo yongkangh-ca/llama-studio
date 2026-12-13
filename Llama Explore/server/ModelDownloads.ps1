@@ -19,7 +19,7 @@ $Downloads = @{
 # ---------- Downloading ----------
 
 # Starts downloading one version of a model (all its parts, plus the vision file if there is one),
-# or one helper file (into the helpers folder, without the vision file)
+# or one helper file (into the author's helper folder, without the vision file)
 function Start-HubDownload($repo, $versionName, [string[]]$paths) {
     Assert-RepoName $repo
     foreach ($path in $paths) {
