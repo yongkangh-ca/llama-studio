@@ -1,0 +1,172 @@
+# Llama Code: design (draft)
+
+A third app in Llama Studio. It runs a model for coding helpers in VS Code (Cline), and shows
+on one page what the model, the coding helper and the computer are doing.
+
+Status: draft for the user to read. Nothing is built yet.
+
+---
+
+## 1. Why
+
+Llama Chat is made for people who chat. A coding helper such as Cline needs other things:
+
+- **A big context.** Cline sends its instructions, the files it read and all earlier steps every
+  time. In the trial (2026-12-13) one small task used 7,500 tokens, two tasks 11,800. A real
+  project needs much more. Llama Chat starts with 32,768.
+- **The model must stay loaded** while VS Code works, not only while a chat window is open.
+- **You want to see what happens:** is the model working, how full is the context, how fast is
+  it, how much memory is left, what is Cline doing right now.
+
+The trial showed that this works: Cline with Qwen4-35B-A3B found and fixed a bug and added a
+small feature, 3 to 21 seconds per step. It also showed the limits: memory (once only 330 MB
+was left) and small mistakes that Cline sometimes catches itself.
+
+## 2. What it is, and what it is not
+
+**It is:** the place to run the coding model, a dashboard, and a helper that sets up Cline.
+
+**It is not an editor.** VS Code and Cline do the coding: reading and changing files, running
+commands, asking before each step, going back to a checkpoint. Building our own editor would be
+many times more work than Llama Chat and Llama Explore together, and still be far behind. An
+agent that can write files and run commands also needs years of testing to be safe.
+
+## 3. The app
+
+Like the other two apps (see ARCHITECTURE.md): its own folder `Llama Code` with `app.json`,
+`server`, `window`, `web` and `data`. It works alone.
+
+| | |
+|---|---|
+| Window title | Llama Code |
+| Control server port | 8789 |
+| Model port | 8080, the same as Llama Chat (so Cline's settings never change) |
+| Start | `Llama Code.bat` and a desktop shortcut (hidden console, like the others) |
+| When closing | eject the model it started (same heartbeat as the other apps, so a minimized window is fine) |
+
+Shared files are copied in, as today (`compare-copies.ps1` checks them): `Server.ps1`,
+`Http.ps1`, `Settings.ps1`, `ModelFiles.ps1`, `Engine.ps1`, `Window.ps1`, the base CSS and JS
+files. **New shared file:** `ModelRunner.ps1` moves from "Chat only" to "shared", so both apps
+start llama-server the same way (speed-up files included: MTP made code about 21% faster).
+
+## 4. The page
+
+One page, four parts.
+
+### 4.1 Model
+
+- Pick a model (the same list as Llama Chat), context length (default 131,072), GPU layers
+  ("auto"), speed-up file (if the model has one).
+- Load / Eject, and the state: loading, ready, working, stopped by a crash (with the log).
+- A hint before loading: the model file size compared with free memory. In the trial, a 31.8 GB
+  model on a 31.6 GB computer left almost nothing for VS Code.
+
+### 4.2 Dashboard
+
+Updated every 2 seconds while the window is open.
+
+| Shows | Comes from |
+|---|---|
+| Working or idle, and on which step (reading the question or writing) | llama-server `/slots` (`is_processing`) |
+| **Context used**: tokens now / context length, as a bar | `/slots` (`n_prompt_tokens`, `n_ctx`) |
+| Writing speed and reading speed of the last answers | llama-server log (`print_timing` lines) |
+| How much was taken from the cache (not read again) | log (`f_keep`, tokens read per step) |
+| Graphics memory used / total | `nvidia-smi` |
+| llama-server memory, and **free memory** on the computer | Windows (`Available MBytes`) |
+| A warning when free memory is low (yellow under 3 GB, red under 1 GB) | the numbers above |
+| History: the last 50 requests with time, tokens read, tokens written, seconds | log, kept in `data\requests.json` |
+
+Llama Code adds `--metrics` when it starts llama-server, so later versions can also use the
+`/metrics` numbers (today they answer 501 without it).
+
+### 4.3 Cline
+
+Cline keeps everything in files under `C:\Users\<you>\.cline\data` (found on 2026-12-13,
+Cline 4.1.28):
+
+| File | What is in it |
+|---|---|
+| `globalState.json` | which provider plan mode and act mode use, the model, the context window, the welcome page, telemetry |
+| `settings\providers.json` | address, key and model of each provider |
+| `settings\global-settings.json` | `telemetryOptOut` |
+| `sessions\<id>\<id>.json` | one task: title, status, model, tokens in/out, tokens from the cache |
+| `sessions\<id>\<id>.messages.json` | the steps: what Cline said, which tools it used, on which files |
+
+The Cline part shows:
+
+- **Installed?** Version of the Cline extension in VS Code.
+- **Set up for the local model?** Provider, address `http://127.0.0.1:8080/v1`, model name,
+  and whether its context window matches the loaded model. A red line for each thing that is wrong.
+- **Privacy:** telemetry off in all three places (`telemetrySetting`, `telemetryOptOut`, the
+  environment variable `CLINE_TELEMETRY_DISABLED`).
+- **Set up Cline** button: does what was done by hand in the trial. Copies the files to a
+  backup folder first, then writes the local model and turns telemetry off. Asks before writing,
+  and says that VS Code must reload its window.
+- **Tasks:** the current Cline task (title, status, steps so far, tools used, files changed,
+  tokens) and the last 10 tasks. Read only.
+
+`secrets.json` is never shown: Llama Code only checks that a key is there.
+
+### 4.4 Connection
+
+The address and model name for any other tool (Continue, Qwen Code, Aider), with Copy buttons.
+
+## 5. Sharing the model with Llama Chat
+
+There is one graphics card and one model port. The rule:
+
+- **Whoever loads first owns the model.** Before loading, each app looks for a running
+  llama-server (`Get-RunningModel`, already in ModelFiles.ps1).
+- If another app owns it, Load is not possible. The page says which model runs and that the
+  other app must eject it first. No app ever stops a llama-server it did not start.
+- **Both can use it.** Llama Chat could chat with a model Llama Code loaded, and Cline can use a
+  model Llama Chat loaded (that is how the trial ran). To know who started it, the owner app
+  writes a small file `bin\running-model.json` (app, model, port, process id), and removes it
+  when it ejects.
+
+This needs a small change in Llama Chat too: today it would start a second llama-server, which
+fails because the port is taken.
+
+## 6. Data
+
+`Llama Code\data\` (not in Git, like the other apps): `settings.json` (model, context, speed-up,
+warnings on or off), `server.log` (llama-server's messages), `requests.json` (the history).
+
+## 7. Security and privacy
+
+- The control server listens on 127.0.0.1 only and needs the `X-Llama-Studio` header, like the
+  other apps (`Http.ps1`).
+- llama-server listens on 127.0.0.1 only: other computers cannot use the model.
+- Llama Code writes outside its folder only with the Set up Cline button, after asking, and
+  always with a backup.
+- It never sends anything to the internet.
+
+## 8. Later (not in the first version)
+
+1. **A door in the middle:** Cline talks to Llama Code (port 8790), and Llama Code passes each
+   request on to llama-server. Then every request can be listed with the tool that sent it, its
+   size, its time and the tools the model called. Harder: the answer comes word by word and must
+   be passed on at once.
+2. **Who VS Code talks to:** list the internet addresses VS Code connects to, to check privacy.
+3. **Start Cline tasks from Llama Code**, with the Cline command-line tool (needs Node.js).
+4. **Keep the model loaded with the window closed** (a tray icon).
+
+## 9. Questions for the user
+
+1. When the Llama Code window closes, should the model stop (like Llama Chat), or keep running?
+2. Default model for coding: IQ4_XS (10 of 10 in the test, fastest, less memory) or IQ3_XXS
+   (least memory)?
+3. Is the name "Llama Code" right?
+
+## 10. Steps to build
+
+1. Move `ModelRunner.ps1` to the shared files; add `--metrics`; add the "who owns the model" file
+   and check, and use it in Llama Chat. Test: Chat still works alone; Chat refuses to load while
+   another app owns the model.
+2. Make the `Llama Code` folder from the shared files: window, server, empty page, launcher,
+   shortcut, icon.
+3. Model part (4.1). Test: load, eject, crash message, close the window.
+4. Dashboard (4.2). Test with Cline doing a task in the trial project (`C:\Applications\llama\cline-trial`).
+5. Cline part (4.3). Test the button on a copy of the Cline folder first (`CLINE_DIR` points
+   Cline and our code to another folder), then for real.
+6. Connection part (4.4), README, ARCHITECTURE, ROADMAP.
