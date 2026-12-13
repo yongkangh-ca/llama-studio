@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!-- translate="no" + the "notranslate" line: chats are in many languages, so the browser
+     should never offer to translate this page -->
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Llama Chat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%99%3C/text%3E%3C/svg%3E">
+
+<!-- Helper libraries, stored locally in the "vendor" folder so the app works offline.
+     (The PDF and Word readers are loaded later, only when you attach such a file.) -->
+<link rel="stylesheet" href="/shared/vendor/katex.min.css">
+<link rel="stylesheet" href="/shared/vendor/hl-light.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="/shared/vendor/hl-dark.min.css" media="(prefers-color-scheme: dark)">
+<script src="/shared/vendor/marked.min.js"></script>     <!-- turns Markdown into HTML -->
+<script src="/shared/vendor/purify.min.js"></script>     <!-- removes unsafe HTML -->
+<script src="/shared/vendor/katex.min.js"></script>      <!-- draws math formulas -->
+<script src="/shared/vendor/highlight.min.js"></script>  <!-- colors code -->
+
+<link rel="stylesheet" href="/shared/css/base.css">
+<link rel="stylesheet" href="/shared/css/markdown.css">
+<link rel="stylesheet" href="css/chat.css">
+
+<!-- Llama Chat: starts in js/main.js -->
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+<!-- ============ Left side: list of chats ============ -->
+<aside id="sidebar">
+  <div class="brand">🦙 Llama Chat</div>
+  <button id="newChatButton" class="new-chat">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> New chat
+  </button>
+  <div class="section-label">Chats</div>
+  <nav id="chatList"></nav>
+  <!-- Opens the other app, Llama Explore (explore.html) -->
+  <button id="exploreButton" class="ghost wide" title="Open Llama Explore: find, download and delete models, install llama.cpp">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+    Explore models <span id="exploreBadge" class="badge" hidden></span>
+  </button>
+  <button id="chatsFolderButton" class="ghost wide" title="Each chat is one file in data\chats">
+    <svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    Chat files
+  </button>
+  <button id="settingsButton" class="ghost wide">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    Settings
+  </button>
+</aside>
+
+<!-- ============ Right side: the conversation ============ -->
+<main id="main">
+
+  <!-- Top bar: chat title + model picker -->
+  <header id="topbar">
+    <div id="chatTitle" title="Click to rename"></div>
+    <div class="model-box">
+      <span id="statusDot" class="dot"></span>
+      <select id="modelSelect" title="Model"></select>
+      <button id="renameModelButton" class="icon-button" type="button" title="Give this model your own name (the file keeps its name)"></button>
+      <button id="loadButton" class="primary">Load</button>
+    </div>
+  </header>
+
+  <!-- Shown only when the model fails to load -->
+  <pre id="errorLog" hidden></pre>
+
+  <!-- Messages go here -->
+  <section id="messages"></section>
+
+  <!-- Message box at the bottom -->
+  <footer id="composer">
+    <div class="composer-box" id="composerBox">
+      <!-- Files and pictures waiting to be sent -->
+      <div id="attachments" class="attachments" hidden></div>
+      <!-- writingsuggestions="false": no browser writing helpers in the message box -->
+      <textarea id="input" rows="1" writingsuggestions="false" placeholder="Message the model…  (Enter to send, Shift+Enter for a new line, paste or drop files)"></textarea>
+      <div class="composer-row">
+        <button id="attachButton" class="round" title="Add files: images, PDF, Word, text">
+          <svg viewBox="0 0 24 24"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+        </button>
+        <input type="file" id="fileInput" multiple hidden>
+        <label class="toggle" title="Let the model think before answering (models that support it)">
+          <input type="checkbox" id="thinkingToggle" checked><span>Thinking</span>
+        </label>
+        <label class="toggle" title="Let the model search the web and open web pages">
+          <input type="checkbox" id="toolsToggle" checked><span>Web</span>
+        </label>
+        <label class="toggle" title="Let the model look into the folders you allow in Settings, and read files there (it cannot change anything)">
+          <input type="checkbox" id="filesToggle"><span>Files</span>
+        </label>
+        <span id="statusText" class="hint"></span>
+        <!-- How full the model's memory is, e.g. "12.3k / 32.8k" (click to summarize now) -->
+        <button id="contextMeter" class="meter" hidden></button>
+        <button id="sendButton" class="send" title="Send">
+          <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<!-- ============ Settings window ============ -->
+<dialog id="settingsDialog">
+  <form method="dialog">
+    <h2>Settings</h2>
+
+    <h3>Model</h3>
+    <label>Models folder
+      <span class="inline"><input id="modelsDir"><button type="button" id="applyDirButton">Apply</button></span>
+    </label>
+    <div class="grid">
+      <label>Context length <input id="contextSize" type="number" value="32768" step="1024"></label>
+      <label>GPU layers <input id="gpuLayers" type="number" placeholder="auto"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="flashAttention" checked> Flash Attention</label>
+    <p class="hint">Model settings apply the next time you load a model.
+      Web pages and files take a lot of room: if the model says the text is too long, raise the context length.</p>
+
+    <h3>Chat</h3>
+    <label>System prompt <textarea id="systemPrompt" rows="3" placeholder="e.g. You are a helpful assistant."></textarea></label>
+    <div class="grid">
+      <label>Temperature <input id="temperature" type="number" value="0.7" step="0.1" min="0" max="2"></label>
+      <label>Max tokens (-1 = no limit) <input id="maxTokens" type="number" value="-1"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="expandThinking"> Show thinking expanded by default</label>
+
+    <h3>Files</h3>
+    <label>Folders the model may read (one per line)
+      <textarea id="readableFolders" rows="3" placeholder="e.g. C:\Users\you\Documents\Notes"></textarea>
+    </label>
+    <p class="hint">With <b>Files</b> turned on under the message box, the model can look into these folders
+      (and every folder inside them) and read text, code, PDF and Word files there. It cannot change, move or delete anything.</p>
+
+    <div class="dialog-buttons"><button class="primary">Done</button></div>
+  </form>
+</dialog>
+
+<!-- ============ "Allow this?" window (js/tools/permission.js) ============ -->
+<dialog id="permissionDialog">
+  <form method="dialog">
+    <h2>Allow this?</h2>
+    <p id="permissionQuestion"></p>
+    <pre id="permissionDetail" class="permission-detail"></pre>
+    <p class="hint">Files is on, so the model may have read your files. Check that nothing private is in the text above.</p>
+    <div class="dialog-buttons">
+      <button value="block">Block</button>
+      <button value="allow" class="primary">Allow</button>
+    </div>
+  </form>
+</dialog>
+
+</body>
+</html>

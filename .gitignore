@@ -2,7 +2,7 @@
 data/
 
 # WebView2 browser profile (cache, cookies, local storage)
-window/webview-data/
+Shared/window/webview-data/
 
 # Models and llama.cpp builds live outside this folder, but never commit them here
 *.gguf

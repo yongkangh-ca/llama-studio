@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- Llama Explore: find models on Hugging Face, download them, delete them,
+     and install llama.cpp. An app of its own (also opened by the Explore button
+     in Llama Chat); run by js/. -->
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Llama Explore</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%99%3C/text%3E%3C/svg%3E">
+
+<!-- For showing model cards (they are written in Markdown) -->
+<link rel="stylesheet" href="/shared/vendor/katex.min.css">
+<link rel="stylesheet" href="/shared/vendor/hl-light.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="/shared/vendor/hl-dark.min.css" media="(prefers-color-scheme: dark)">
+<script src="/shared/vendor/marked.min.js"></script>
+<script src="/shared/vendor/purify.min.js"></script>
+<script src="/shared/vendor/katex.min.js"></script>
+<script src="/shared/vendor/highlight.min.js"></script>
+
+<link rel="stylesheet" href="/shared/css/base.css">
+<link rel="stylesheet" href="/shared/css/markdown.css">
+<link rel="stylesheet" href="css/explore.css">
+
+<!-- Llama Explore: starts in js/main.js -->
+<script type="module" src="js/main.js"></script>
+</head>
+<body class="models-page">
+
+<!-- ============ Top: tabs and this PC ============ -->
+<header class="mp-top">
+  <div class="brand">🦙 Llama Explore</div>
+  <nav class="tabs">
+    <button type="button" class="tab active" data-tab="discoverTab">Discover</button>
+    <button type="button" class="tab" data-tab="downloadsTab">Downloads <span id="downloadsBadge" class="badge" hidden></span></button>
+    <button type="button" class="tab" data-tab="localTab">On this computer</button>
+    <button type="button" class="tab" data-tab="engineTab">llama.cpp <span id="engineBadge" class="badge" hidden></span></button>
+  </nav>
+  <span id="hardware" class="hint"></span>
+</header>
+
+<!-- ============ Discover: list on the left, the chosen model on the right ============ -->
+<section id="discoverTab" class="mp-discover">
+  <aside class="mp-list">
+    <div class="mp-search">
+      <input id="query" type="search" placeholder="Search: qwen, gemma, llama…" title="Search Hugging Face (model names in English)">
+      <select id="sort" title="Order">
+        <option value="downloads">Most downloaded</option>
+        <option value="trending">Trending</option>
+        <option value="likes">Most liked</option>
+        <option value="updated">Recently updated</option>
+      </select>
+    </div>
+    <div id="resultsInfo" class="hint mp-results-info"></div>
+    <div id="results" class="mp-results"></div>
+  </aside>
+
+  <article id="details" class="mp-details">
+    <div class="mp-empty">Pick a model on the left to see its versions and its model card.</div>
+  </article>
+</section>
+
+<!-- ============ Downloads ============ -->
+<section id="downloadsTab" class="mp-page" hidden>
+  <div class="mp-page-inner">
+    <h2>Downloads</h2>
+    <p class="hint">Downloads run in the background while Llama Explore or Llama Chat is open. After closing both, they continue where they stopped next time.</p>
+    <div id="downloads"></div>
+  </div>
+</section>
+
+<!-- ============ Models on this computer ============ -->
+<section id="localTab" class="mp-page" hidden>
+  <div class="mp-page-inner">
+    <h2>On this computer</h2>
+    <p id="localFolder" class="hint"></p>
+    <table class="mp-table" id="local"></table>
+  </div>
+</section>
+
+<!-- ============ llama.cpp (js/llama-cpp.js) ============ -->
+<section id="engineTab" class="mp-page" hidden>
+  <div class="mp-page-inner">
+    <h2>llama.cpp</h2>
+    <p class="hint">llama.cpp is the engine that runs the models in Llama Chat. A new version is used the next time
+      you load a model. The version before it is kept, in case the new one has a problem.</p>
+    <div class="engine">
+      <div class="engine-row">
+        <span id="engineVersion"></span>
+        <span id="engineButtons" class="download-buttons"></span>
+        <button type="button" id="engineCheckButton">Check now</button>
+      </div>
+      <div id="engineBar" class="bar" hidden><div></div></div>
+      <p id="engineStatus" class="hint"></p>
+    </div>
+    <label class="check"><input type="checkbox" id="engineAutoCheck"> Look for a new version once a day</label>
+    <label class="check"><input type="checkbox" id="engineAutoInstall"> Install new versions by itself</label>
+  </div>
+</section>
+
+</body>
+</html>

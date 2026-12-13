@@ -8,21 +8,23 @@ For what the app does and how to use it, see [README.md](README.md).
 Three kinds of programs run together. Nothing needs installing: everything uses what comes
 with Windows 11 (PowerShell 5.1, WebView2, curl) plus llama.cpp.
 
-Llama Studio is two apps that share one control server:
+Llama Studio is two apps that share one control server. Each app has its own folder with
+everything that is only its own; what both use is in `Shared`:
 
-- **Llama Chat**: load a model and chat with it (`web\chat.html`, `web\js\chat\`).
-- **Llama Explore**: find, download and delete models; install and update llama.cpp
-  (`web\explore.html`, `web\js\explore\`).
+- **Llama Chat** (`Llama Chat\`): load a model and chat with it.
+- **Llama Explore** (`Llama Explore\`): find, download and delete models; install and update llama.cpp.
+- **Shared** (`Shared\`): the control server's core, the app window, and pages' common parts.
 
 ```
- Llama Chat.bat     ──► window\Window.ps1 -App chat       a window showing web\chat.html
- Llama Explore.bat  ──► window\Window.ps1 -App explore    a window showing web\explore.html
-                          │ starts it if it is not running yet
-                          ▼
-                        server\Server.ps1          control server, http://127.0.0.1:8787
-                          │  serves web\ (the pages) and answers /api/... requests
-                          │  starts and stops ──► llama-server.exe   the model, http://127.0.0.1:8080
-                          │  starts in the background ──► server\jobs\*.ps1  (downloads, updates)
+ Llama Chat\Llama Chat.bat       ──► Shared\window\Window.ps1 -App chat      window: /chat/chat.html
+ Llama Explore\Llama Explore.bat ──► Shared\window\Window.ps1 -App explore   window: /explore/explore.html
+                                       │ starts it if it is not running yet
+                                       ▼
+                                     Shared\server\Server.ps1     control server, http://127.0.0.1:8787
+                                       │  loads each app's server files and Routes.ps1
+                                       │  serves the pages and answers /api/... requests
+                                       │  starts and stops ──► llama-server.exe   the model, port 8080
+                                       │  starts in the background ──► Llama Explore\server\jobs\*.ps1
 ```
 
 - **The pages do the chatting.** Llama Chat sends your messages straight to llama-server
@@ -30,11 +32,19 @@ Llama Studio is two apps that share one control server:
   Tools the model asks for (web search, reading files...) run in the page.
 - **The control server does what a page can't**: start llama-server, read and write files
   (chats, settings, the model's files), fetch web pages, download models, update llama.cpp.
+  It is one PowerShell process: `Server.ps1` loads the server files of `Shared`, `Llama Chat` and
+  `Llama Explore`, so a function in one can call a function in another.
+- **Addresses**: each app lists its own `/api/...` addresses and the code that answers them in its
+  `server\Routes.ps1` (`$ChatRoutes`, `$ExploreRoutes`); the few both use are in `Server.ps1`
+  ("Shared addresses"). An address may be listed only once.
+- **Page addresses** start with the folder they come from: `/chat/...` is `Llama Chat\web\...`,
+  `/explore/...` is `Llama Explore\web\...`, `/shared/...` is `Shared\web\...` (`$WebFolders` in
+  `Server.ps1`, `Send-WebFile` in `Http.ps1`). Pages import shared code as `/shared/js/api.js`.
 - **Window.ps1** is only a frame: it starts the control server if needed, shows one app's page,
   and sends web links to your normal browser. Llama Chat's Explore button asks it to open
   Llama Explore (a second Window.ps1). Each app has one window at most (a lock per app).
 - **When the control server stops**: each page says hello every 5 seconds (`/api/hello`,
-  `web/js/shared/app-alive.js`) and says when it closes (`/api/closing`). When Llama Chat is gone,
+  `Shared/web/js/app-alive.js`) and says when it closes (`/api/closing`). When Llama Chat is gone,
   the model is ejected; when both apps are gone, the server stops ("Which apps are open" in
   `Server.ps1`). A page reload is not a close: the next hello within 4 seconds keeps it open.
 - **The two apps talk** through the server (both read the same downloads and models), and
@@ -45,71 +55,80 @@ Llama Studio is two apps that share one control server:
 
 ```
 Llama Studio/
-├─ Llama Chat.bat            starts Llama Chat (window\Window.ps1 -App chat)
-├─ Llama Explore.bat         starts Llama Explore (window\Window.ps1 -App explore)
-├─ README.md                  for people who use the app
+├─ README.md                  for people who use the apps
 ├─ ARCHITECTURE.md            this file
 ├─ CLAUDE.md                  working rules for AI assistants
-├─ llama.ico
 │
-├─ server/                    the control server (PowerShell 5.1). Start with Server.ps1.
-│   ├─ Server.ps1             start-up, the request loop, and the Routes table: every address
-│   │                         the pages use and the function that answers it
-│   ├─ Http.ps1               reading requests, sending replies, security rules (who may call
-│   │                         /api/, Content-Security-Policy)
-│   ├─ Storage.ps1            chats (data\chats\*.json) and settings (data\settings.json)
-│   ├─ ModelRunner.ps1        the models on disk; starting/stopping llama-server.exe; status
-│   ├─ Engine.ps1             which llama.cpp build runs the models; looking for and
-│   │                         installing newer builds from GitHub; the first install
-│   │                         on a new computer (kind chosen from the graphics card)
-│   ├─ HuggingFace.ps1        searching Hugging Face: models, versions, model cards, fit for this PC
-│   ├─ ModelDownloads.ps1     model downloads (start, pause, resume, cancel, list); deleting models
-│   ├─ WebPages.ps1           fetching web pages for the model's web tools (public sites only)
-│   ├─ Files.ps1              reading files for the model, only in the folders allowed in Settings
-│   │                         (Llama Chat)
-│   └─ jobs/                  scripts that run as their own hidden PowerShell process
-│       ├─ DownloadModel.ps1  downloads one model's files with curl (resumable)
-│       └─ UpdateEngine.ps1   downloads, checks and installs llama.cpp (newer or first build)
+├─ Llama Chat/                load a model and chat with it
+│   ├─ Llama Chat.bat         starts it (Shared\window\Window.ps1 -App chat)
+│   ├─ llama.ico              its icon
+│   ├─ server/
+│   │   ├─ Routes.ps1         its addresses (/api/...) and the function that answers each
+│   │   ├─ Chats.ps1          chats: one file each in data\chats
+│   │   ├─ ModelRunner.ps1    starting/stopping llama-server.exe; status
+│   │   ├─ WebPages.ps1       fetching web pages for the model's web tools (public sites only)
+│   │   └─ Files.ps1          reading files for the model, only in the folders allowed in Settings
+│   └─ web/                   served as /chat/...
+│       ├─ chat.html          the page ("/" leads here)
+│       ├─ css/chat.css
+│       └─ js/                start with main.js, which lists every file
+│           ├─ file-reader.js an attached file -> text or picture (PDF, Word, text, images)
+│           └─ tools/         the tools the model can use. Start with registry.js.
+│               ├─ registry.js    which tools exist and when they are offered
+│               ├─ calculator.js  (+ calculator-worker.js, the sandbox)
+│               ├─ web-tools.js   web_search, open_webpage
+│               ├─ file-tools.js  list_folder, read_file
+│               └─ permission.js  the "Allow this?" window
 │
-├─ window/
-│   ├─ Window.ps1             one app window (-App chat or explore; WinForms + WebView2);
-│   │                         starts the control server if it is not running
-│   ├─ webview2/              Microsoft's WebView2 SDK files (NuGet Microsoft.Web.WebView2)
-│   └─ webview-data/          WebView2's working files (private mode: nothing of yours)
+├─ Llama Explore/             find, download and delete models; install llama.cpp
+│   ├─ Llama Explore.bat      starts it (Shared\window\Window.ps1 -App explore)
+│   ├─ explore.ico            its icon (the llama with a magnifying glass)
+│   ├─ server/
+│   │   ├─ Routes.ps1         its addresses (/api/...) and the function that answers each
+│   │   ├─ HuggingFace.ps1    searching Hugging Face: models, versions, model cards, fit for this PC
+│   │   ├─ ModelDownloads.ps1 model downloads (start, pause, resume, cancel, list); deleting models
+│   │   ├─ EngineUpdates.ps1  looking for and installing newer llama.cpp builds from GitHub; the
+│   │   │                     first install on a new computer (kind chosen from the graphics card)
+│   │   └─ jobs/              scripts that run as their own hidden PowerShell process
+│   │       ├─ DownloadModel.ps1  downloads one model's files with curl (resumable)
+│   │       └─ UpdateEngine.ps1   downloads, checks and installs llama.cpp (newer or first build)
+│   └─ web/                   served as /explore/...
+│       ├─ explore.html
+│       ├─ css/explore.css
+│       └─ js/                start with main.js
+│           ├─ discover.js    model list, chosen model, versions, model card
+│           ├─ downloads.js   Downloads tab (+ progress on version buttons)
+│           ├─ local-models.js  "On this computer" tab
+│           ├─ llama-cpp.js   llama.cpp tab: the version in use, install, update
+│           └─ common.js      small pieces shared by the tabs
 │
-├─ web/                       the pages, served by the control server
-│   ├─ chat.html              Llama Chat (also served at "/")
-│   ├─ explore.html           Llama Explore
-│   ├─ css/
-│   │   ├─ base.css           colors (light and dark), text, buttons, inputs: both apps
-│   │   ├─ markdown.css       formatted text: answers and model cards
-│   │   ├─ chat.css           Llama Chat
-│   │   └─ explore.css        Llama Explore
-│   ├─ js/
-│   │   ├─ shared/            used by both apps
-│   │   │   ├─ api.js         talking to the control server (controlFetch, callControl) and the model
-│   │   │   ├─ app-alive.js   telling the control server the app is open (hello, closing)
-│   │   │   ├─ util.js        $(id), icons, copy, limitText, loadScript
-│   │   │   ├─ format.js      sizes, numbers, dates as short text
-│   │   │   ├─ markdown.js    Markdown + math + code -> safe HTML
-│   │   │   └─ file-reader.js file -> text or picture (PDF, Word, text, images)
-│   │   ├─ chat/              Llama Chat. Start with main.js, which lists every file.
-│   │   ├─ tools/             the tools the model can use. Start with registry.js.
-│   │   │   ├─ registry.js    which tools exist and when they are offered
-│   │   │   ├─ calculator.js (+ calculator-worker.js, the sandbox)
-│   │   │   ├─ web-tools.js   web_search, open_webpage
-│   │   │   ├─ file-tools.js  list_folder, read_file
-│   │   │   └─ permission.js  the "Allow this?" window
-│   │   └─ explore/           Llama Explore. Start with main.js.
-│   │       ├─ discover.js    model list, chosen model, versions, model card
-│   │       ├─ downloads.js   Downloads tab (+ progress on version buttons)
-│   │       ├─ local-models.js  "On this computer" tab
-│   │       ├─ llama-cpp.js   llama.cpp tab: the version in use, install, update
-│   │       └─ common.js      small pieces shared by the tabs
-│   └─ vendor/                ready-made libraries, never edited: marked, DOMPurify, KaTeX,
+├─ Shared/                    used by both apps
+│   ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
+│   │   ├─ Server.ps1         start-up, which apps are open, the shared addresses, the request loop
+│   │   ├─ Http.ps1           reading requests, sending replies, security rules (who may call
+│   │   │                     /api/, Content-Security-Policy, which files may be served)
+│   │   ├─ Settings.ps1       data\settings.json
+│   │   ├─ ModelFiles.ps1     the models folder and the models in it
+│   │   └─ Engine.ps1         which llama.cpp build is installed and used
+│   ├─ window/
+│   │   ├─ Window.ps1         one app window (-App chat or explore; WinForms + WebView2);
+│   │   │                     starts the control server if it is not running
+│   │   ├─ webview2/          Microsoft's WebView2 SDK files (NuGet Microsoft.Web.WebView2)
+│   │   └─ webview-data/      WebView2's working files (private mode: nothing of yours)
+│   └─ web/                   served as /shared/...
+│       ├─ css/
+│       │   ├─ base.css       colors (light and dark), text, buttons, inputs
+│       │   └─ markdown.css   formatted text: answers and model cards
+│       ├─ js/
+│       │   ├─ api.js         talking to the control server (controlFetch, callControl) and the model
+│       │   ├─ app-alive.js   telling the control server the app is open (hello, closing)
+│       │   ├─ util.js        $(id), icons, copy, limitText, loadScript
+│       │   ├─ format.js      sizes, numbers, dates as short text
+│       │   └─ markdown.js    Markdown + math + code -> safe HTML
+│       └─ vendor/            ready-made libraries, never edited: marked, DOMPurify, KaTeX,
 │                             highlight.js, pdf.js, mammoth
 │
-└─ data/                      created by the app; everything of yours is here
+└─ data/                      created by the apps; everything of yours is here
     ├─ chats/                 one file per chat: "<yyyy-MM-dd> <title>.json"
     ├─ settings.json          modelsDir, page (Llama Chat's Settings window and toggles), engine,
     │                         engineOptions
@@ -121,30 +140,29 @@ Llama Studio/
 
 ..\models\<author>\<model>\   the models (.gguf); the folder can be changed in Llama Chat's Settings
 ..\llama-b<build>-bin-win-<kind>\   llama.cpp; the highest build number is used. Not in Git
-                              (too big, and it changes daily): without one the app still
-                              starts and Llama Explore offers to install it.
+                              (too big, and it changes daily): without one the apps still
+                              start and Llama Explore offers to install it.
 ```
 
 ## Where to change things
 
 | To change...                                  | look in                                                   |
 |-----------------------------------------------|-----------------------------------------------------------|
-| what an address like `/api/...` does          | `server/Server.ps1` (Routes), then the function it calls  |
-| how llama-server is started (flags)           | `Start-Model` in `server/ModelRunner.ps1`                 |
-| what is sent to the model, reading the answer | `web/js/chat/conversation.js`                             |
-| how messages look                             | `web/js/chat/messages.js`, `web/css/chat.css`             |
-| add a tool for the model                      | a new file in `web/js/tools/`, then add it in `registry.js` (see below) |
-| auto-compact (summarizing long chats)         | `web/js/chat/compaction.js`                               |
-| a setting in the Settings window              | `web/chat.html` (the field) + `SETTING_IDS` in `web/js/chat/settings.js` |
-| colors                                        | the variables at the top of `web/css/base.css`            |
-| Hugging Face search and model facts           | `server/HuggingFace.ps1`, `web/js/explore/discover.js` |
-| how downloads work                            | `server/ModelDownloads.ps1`, `server/jobs/DownloadModel.ps1` |
-| llama.cpp updates                             | `server/Engine.ps1`, `server/jobs/UpdateEngine.ps1`, `web/js/explore/llama-cpp.js` |
-| what may be loaded or called (security)       | `server/Http.ps1`                                         |
-
+| what an address like `/api/...` does          | the app's `server/Routes.ps1`, then the function it calls |
+| how llama-server is started (flags)           | `Start-Model` in `Llama Chat/server/ModelRunner.ps1`      |
+| what is sent to the model, reading the answer | `Llama Chat/web/js/conversation.js`                       |
+| how messages look                             | `Llama Chat/web/js/messages.js`, `Llama Chat/web/css/chat.css` |
+| add a tool for the model                      | a new file in `Llama Chat/web/js/tools/`, then add it in `registry.js` (see below) |
+| auto-compact (summarizing long chats)         | `Llama Chat/web/js/compaction.js`                         |
+| a setting in the Settings window              | `Llama Chat/web/chat.html` (the field) + `SETTING_IDS` in `Llama Chat/web/js/settings.js` |
+| colors                                        | the variables at the top of `Shared/web/css/base.css`     |
+| Hugging Face search and model facts           | `Llama Explore/server/HuggingFace.ps1`, `Llama Explore/web/js/discover.js` |
+| how downloads work                            | `Llama Explore/server/ModelDownloads.ps1`, `Llama Explore/server/jobs/DownloadModel.ps1` |
+| llama.cpp updates                             | `Llama Explore/server/EngineUpdates.ps1`, `.../jobs/UpdateEngine.ps1`, `Llama Explore/web/js/llama-cpp.js` |
+| what may be loaded or called (security)       | `Shared/server/Http.ps1`                                  |
 ### Adding a tool
 
-A tool is an object with three parts (see `web/js/tools/calculator.js`):
+A tool is an object with three parts (see `Llama Chat/web/js/tools/calculator.js`):
 
 ```js
 {
@@ -155,7 +173,7 @@ A tool is an object with three parts (see `web/js/tools/calculator.js`):
 ```
 
 Add it to `availableTools()` in `registry.js`. If it needs to read or fetch something, the page
-can't do that itself: add an address in `server/Server.ps1` and a function in a server file.
+can't do that itself: add an address in `Llama Chat/server/Routes.ps1` and a function in a file in `Llama Chat/server`.
 
 ## The data files
 
@@ -187,16 +205,16 @@ send your data somewhere. The defenses, and where they are:
 - **Content-Security-Policy on every page** (`Get-SecurityPolicy` in `Http.ps1`): pages may
   load only from this app and connect only to this app and llama-server.
 - **Pictures in Markdown** load only if stored inside the text (`data:`); others become links
-  (`keepPicturesFromLoading` in `web/js/shared/markdown.js`). Links in model cards are made
+  (`keepPicturesFromLoading` in `Shared/web/js/markdown.js`). Links in model cards are made
   into full https addresses, so they open in the browser, never in the app.
 - **Web + Files both on**: each web tool asks first and shows exactly what it would send
-  (`web/js/tools/permission.js`).
+  (`Llama Chat/web/js/tools/permission.js`).
 - **The calculator** runs in a Web Worker whose own policy blocks every network request
   (`calculator-worker.js`, policy in `Http.ps1`), with a 10 second limit.
 - **Files**: the server checks every path against the allowed folders, refuses links
-  (junctions, symlinks) and never writes (`server/Files.ps1`).
+  (junctions, symlinks) and never writes (`Llama Chat/server/Files.ps1`).
 - **Web pages**: only public sites, never this computer or the home network; every redirect
-  is checked (`server/WebPages.ps1`).
+  is checked (`Llama Chat/server/WebPages.ps1`).
 - **Downloads and updates** only from huggingface.co and GitHub; names and paths are checked;
   llama.cpp updates must match GitHub's checksum and pass a test run before use.
 
@@ -210,7 +228,7 @@ send your data somewhere. The defenses, and where they are:
   `model-picker.js` is the model list at the top of Llama Chat. "Hub" in function and address
   names means the Hugging Face Hub.
 - **No build step, no packages.** The pages are plain ES modules loaded by the browser; the
-  server is plain Windows PowerShell 5.1. Libraries live in `web/vendor/`.
+  server is plain Windows PowerShell 5.1. Libraries live in `Shared/web/vendor/`.
 - **Files are written whole and safely**: chats are written to a temporary file and then swapped
   in (`Save-ChatFile`), so a crash never leaves half a chat.
 - **Talk honestly to other sites**: Hugging Face, GitHub and Wikipedia get the real User-Agent
@@ -235,8 +253,8 @@ send your data somewhere. The defenses, and where they are:
 There are no automated tests. To check a change, run the app and use it. For scripted checks:
 
 - Set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334` before starting
-  `window\Window.ps1`; the pages can then be driven over the Chrome DevTools Protocol.
+  `Shared\window\Window.ps1`; the pages can then be driven over the Chrome DevTools Protocol.
 - Each app has one window at most (a lock per app): close both apps before starting test windows.
-  Start a test with `window\Window.ps1 -App chat`; it starts the control server too.
+  Start a test with `Shared\window\Window.ps1 -App chat` (with Start-Process, but without its `-WindowStyle Hidden`: that would hide the app window); it starts the control server too.
 - Server functions can be tried alone by dot-sourcing the server files in a separate
   PowerShell with test folders for `$DataDir` and `$RootDir`.

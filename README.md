@@ -2,8 +2,8 @@
 
 Run local AI models with llama.cpp, on Windows. Llama Studio is two apps:
 
-- **Llama Chat** (`Llama Chat.bat`): load a model and chat with it.
-- **Llama Explore** (`Llama Explore.bat`): find, download and delete models, and install llama.cpp.
+- **Llama Chat** (`Llama Chat\Llama Chat.bat`): load a model and chat with it.
+- **Llama Explore** (`Llama Explore\Llama Explore.bat`): find, download and delete models, and install llama.cpp.
 
 Each opens on its own, and Llama Chat's **Explore models** button opens Llama Explore. They share
 one background service, which stops when both are closed. Closing Llama Chat also ejects the model.
@@ -15,7 +15,7 @@ and where everything is.
 
 1. Put the `Llama Studio` folder inside an empty folder, e.g. `C:\Applications\llama\Llama Studio`
    (llama.cpp and the models will go next to it).
-2. Double-click **Llama Chat.bat**. The first time, Llama Explore opens by itself on its **llama.cpp**
+2. Double-click **Llama Chat.bat** in the `Llama Chat` folder. The first time, Llama Explore opens by itself on its **llama.cpp**
    tab: click **Install**. It picks the right build for your computer: for NVIDIA graphics cards the CUDA build
    that your driver supports (about 630 MB), for AMD or Intel Arc cards the Vulkan build, otherwise the
    processor-only build. It is checked before use, like an update.
@@ -26,11 +26,9 @@ and where everything is.
 ```
 llama/
 ├─ Llama Studio/            this app
-│   ├─ Llama Chat.bat       starts Llama Chat
-│   ├─ Llama Explore.bat    starts Llama Explore
-│   ├─ server/              the background service (PowerShell)
-│   ├─ window/              the app windows (WebView2)
-│   ├─ web/                 the pages you see (HTML, CSS, JavaScript)
+│   ├─ Llama Chat/          Llama Chat: Llama Chat.bat, its pages and its part of the background service
+│   ├─ Llama Explore/       Llama Explore: Llama Explore.bat, its pages and its part of the background service
+│   ├─ Shared/              what both use: the background service's core, the app window, shared pages
 │   └─ data/                your chats and settings (created by the app)
 ├─ models/                  the models: models\<author>\<model>\*.gguf
 └─ llama-b<number>-bin-win-cuda-.../   llama.cpp, which runs the models
@@ -56,7 +54,7 @@ Long chats are summarized automatically when they no longer fit the model's memo
 
 ## Getting models (Llama Explore)
 
-Open **Llama Explore.bat**, or click **Explore models** in Llama Chat's sidebar. The button also shows
+Open **Llama Explore.bat** (in the `Llama Explore` folder), or click **Explore models** in Llama Chat's sidebar. The button also shows
 download progress, and "New" when a newer llama.cpp is out.
 
 - **Discover**: popular models, or search Hugging Face (English model names, e.g. "qwen"). Each model
@@ -102,7 +100,7 @@ Details: "Security" in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Antivirus
 
-Windows Defender may block `server\Server.ps1` as "malicious content". That is a false alarm
+Windows Defender may block `Shared\server\Server.ps1` as "malicious content". That is a false alarm
 (a hidden PowerShell script that listens on a port looks like some malware to it).
 If that happens, add this folder to Defender's exclusions:
 Windows Security > Virus & threat protection > Manage settings > Exclusions.
