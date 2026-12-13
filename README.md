@@ -55,7 +55,9 @@ Long chats are summarized automatically when they no longer fit the model's memo
 
 **Faster answers:** some models have a speed-up helper file (MTP, dflash). Download it in Llama
 Explore (**Helper files** on the model's page). Then Llama Chat shows a **Speed-up** choice next to
-the model at the top: pick the file (a loaded model is loaded again with it). The answers stay the same; in a test they came about 25% faster.
+the model at the top: pick the file (a loaded model is loaded again with it). The answers stay the same, only faster. Pick MTP if the model has one: in a test it was
+about 20% faster for code, but Chinese text was about 8% slower (dflash: much slower). For chats
+in Chinese, **No speed-up** may be faster.
 
 ## Getting models (Llama Explore)
 

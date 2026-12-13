@@ -53,8 +53,14 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $dra
                   Sort-Object Length | Select-Object -First 1
     if ($visionFile) { $arguments += @('--mmproj', "`"$($visionFile.FullName)`"") }
 
-    # Speed-up helper file: -md is the file, --spec-type the kind of helper it is
-    if ($specType) { $arguments += @('-md', "`"$draftPath`"", '--spec-type', $specType) }
+    # Speed-up helper file: -md is the file, --spec-type the kind of helper it is.
+    # --spec-draft-n-max 1: the helper guesses only 1 word at a time (the default is 3).
+    # When part of the model is in normal memory, checking many guesses is slow,
+    # and for Chinese text most guesses are wrong. With 3 guesses Chinese answers
+    # were 23% slower than with no speed-up; with 1 guess they are 6% faster.
+    if ($specType) {
+        $arguments += @('-md', "`"$draftPath`"", '--spec-type', $specType, '--spec-draft-n-max', '1')
+    }
 
     $Model.Process = Start-Process -FilePath (Join-Path $engine.folder 'llama-server.exe') -ArgumentList $arguments `
         -WorkingDirectory $engine.folder -WindowStyle Hidden -PassThru `
