@@ -1,9 +1,13 @@
 // =====================================================================
 //  Models: the drop-down at the top right, the Load / Eject button,
 //  and the status dot (checked every 2 seconds)
+//
+//  Each model can get a name of your own (the pencil button). It is only
+//  shown in this list; the file keeps its name. Saved in data\settings.json
+//  as "modelNames": { "<author>\<model>\<file>.gguf": "My name" }.
 // =====================================================================
 
-import { $ } from '../shared/util.js';
+import { $, ICONS } from '../shared/util.js';
 import { state } from './state.js';
 import { callControl, getContextSize } from '../shared/api.js';
 import { showContextMeter } from './compaction.js';
@@ -17,11 +21,12 @@ export async function loadModelList() {
   const select = $('modelSelect');
   select.innerHTML = '';
 
-  const addOption = (value, label) => {
+  const addOption = (value, label, pathInModelsFolder = '') => {
     const option = document.createElement('option');
     option.value = value;
     option.textContent = label;
     option.title = value;
+    option.dataset.name = pathInModelsFolder;
     select.appendChild(option);
   };
 
@@ -29,9 +34,8 @@ export async function loadModelList() {
   else if (result.models.length === 0) addOption('', '(no .gguf files found - see Settings)');
 
   for (const model of result.models) {
-    // Show just the file name, e.g. "Qwen3-8B-Q4_K_M · 4.7 GB"
-    const fileName = model.name.split('\\').pop().replace(/\.gguf$/i, '');
-    addOption(model.path, `${fileName} · ${model.size} GB`);
+    // Your name for it, or the file name, e.g. "Qwen3-8B-Q4_K_M · 4.7 GB"
+    addOption(model.path, `${displayName(model.name)} · ${model.size} GB`, model.name);
   }
 
   // Pick the model used last time, if it is still there
@@ -45,11 +49,69 @@ function selectedModelFile() {
   return $('modelSelect').value.split('\\').pop();
 }
 
+// ---------- Your own names ----------
+
+// pathInModelsFolder is e.g. "unsloth\Qwen4-35B-A3B-GGUF\Qwen4-35B-A3B-UD-Q4_K_S-00001-of-00002.gguf"
+function displayName(pathInModelsFolder) {
+  const ownName = (getSetting('modelNames') || {})[pathInModelsFolder];
+  if (ownName) return ownName;
+  // The file name without ".gguf" and without "-00001-of-00002" (a model in several parts)
+  return pathInModelsFolder.split('\\').pop().replace(/\.gguf$/i, '').replace(/-00001-of-\d{5}$/, '');
+}
+
+// The pencil button: the drop-down turns into a text box with the model's name.
+// Enter or clicking away saves it; Escape cancels; an empty name goes back to the file name.
+function renameSelectedModel() {
+  const select = $('modelSelect');
+  const option = select.selectedOptions[0];
+  if (!option || !option.dataset.name || select.hidden) return;
+  const pathInModelsFolder = option.dataset.name;
+
+  const box = document.createElement('input');
+  box.className = 'model-name';
+  box.value = displayName(pathInModelsFolder);
+  box.placeholder = 'Empty = the file name';
+  box.title = option.value;
+  select.hidden = true;
+  select.after(box);
+  box.focus();
+  box.select();
+
+  let finished = false;
+  const finish = (keepChanges) => {
+    if (finished) return;
+    finished = true;
+    if (keepChanges) {
+      const names = { ...(getSetting('modelNames') || {}) };
+      const newName = box.value.trim();
+      if (newName) names[pathInModelsFolder] = newName;
+      else delete names[pathInModelsFolder];
+      setSetting('modelNames', names);
+    }
+    box.remove();
+    select.hidden = false;
+    if (keepChanges) loadModelList();
+  };
+  box.onkeydown = (event) => {
+    if (event.key === 'Enter') finish(true);
+    if (event.key === 'Escape') finish(false);
+  };
+  box.onblur = () => finish(true);
+}
+
+// The name shown for a model file name (used for the status dot's tooltip)
+function displayNameOfFile(fileName) {
+  const option = [...$('modelSelect').options].find((o) => o.value.split('\\').pop() === fileName);
+  return option && option.dataset.name ? displayName(option.dataset.name) : fileName;
+}
+
 export function setupModelPicker() {
   $('modelSelect').onchange = () => {
     setSetting('model', $('modelSelect').value);
     showStatus();
   };
+  $('renameModelButton').innerHTML = ICONS.pencil;
+  $('renameModelButton').onclick = renameSelectedModel;
   $('loadButton').onclick = loadOrEject;
 }
 
@@ -76,7 +138,7 @@ async function loadOrEject() {
   checkStatus();
 }
 
-// Checks every 2 seconds. This also tells the control server the window is still open.
+// Checks every 2 seconds
 export function startStatusChecks() {
   setInterval(checkStatus, 2000);
 }
@@ -120,10 +182,10 @@ export function showStatus() {
 
   if (status.offline) {
     dot.className = 'dot error';
-    hint = 'Lost connection to Llama Studio. Please restart the app.';
+    hint = 'Lost connection to the control server. Please restart Llama Chat.';
   } else if (status.noEngine) {
     dot.className = 'dot error';
-    hint = 'llama.cpp is not installed yet: install it in Settings.';
+    hint = 'llama.cpp is not installed yet: install it in Llama Explore.';
   } else if (status.crashed) {
     dot.className = 'dot error';
     hint = 'The model failed to load. See the log above.';
@@ -149,7 +211,7 @@ export function showStatus() {
   }
 
   dot.title = status.model
-    ? status.model + (status.vision ? ' (can see images)' : '')
+    ? displayNameOfFile(status.model) + (status.vision ? ' (can see images)' : '')
     : 'No model loaded';
   $('statusText').textContent = hint;
   $('sendButton').disabled = !status.ready && !state.stopController;

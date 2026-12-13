@@ -1,5 +1,5 @@
 /* =====================================================================
-   The Models window (models.html, js/models-window/)
+   Llama Explore (explore.html, js/explore/)
    Colors and buttons come from base.css, model cards use markdown.css.
    ===================================================================== */
 
@@ -107,6 +107,19 @@ body.models-page { flex-direction: column; }
 .mp-page-inner h2 { margin: 0 0 4px; }
 .mp-page-inner > .hint { margin: 0 0 16px; }
 
+.mp-page-inner h3 { margin: 22px 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
 .download { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
 .download-top { display: flex; align-items: center; gap: 10px; }
 .download-top .repo { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- llama.cpp page ---------- */
+
+.engine { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.engine-row { display: flex; align-items: center; gap: 10px; }
+.engine-row #engineVersion { flex: 1; font-weight: 600; }
+.engine-row > button { padding: 3px 10px; font-size: 12.5px; }
+.engine .hint { margin: 4px 0 0; }
+.engine .hint:empty { display: none; }
+.engine a { color: var(--accent); }
+.check { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }

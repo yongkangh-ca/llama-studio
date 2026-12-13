@@ -1,57 +1,57 @@
 // =====================================================================
-//  llama.cpp updates: the "llama.cpp" part of the Settings window
+//  The llama.cpp tab: which version runs the models, and updating it
 //
 //  The control server does the real work (server/Engine.ps1 and
 //  server/jobs/UpdateEngine.ps1): it asks GitHub for the newest build, downloads it in the
 //  background, checks it and puts it next to the old one. This file shows
-//  where that is, and looks for a new version once a day by itself.
+//  where that is. Looking once a day, and installing by itself if you want
+//  that, is also done by the control server (Update-EngineWhenDue), so it
+//  happens with only Llama Chat open too.
 //
-//  On a new computer llama.cpp is not installed yet: then Settings opens
-//  by itself when the app starts, with an Install button.
+//  On a new computer llama.cpp is not installed yet: then this tab opens
+//  by itself, with an Install button.
 // =====================================================================
 
 import { $ } from '../shared/util.js';
 import { callControl } from '../shared/api.js';
 import { formatBytes, timeAgo } from '../shared/format.js';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 let watching = false;   // true while the page checks the update every second
 
-export function setupEngineUpdates() {
+// showEngineTab: switches to this tab (on a new computer, at the start)
+export async function setupLlamaCpp({ showEngineTab }) {
   $('engineCheckButton').onclick = () => check();
-  // Show the latest state whenever the Settings window opens
-  $('settingsButton').addEventListener('click', () => refresh().catch(() => {}));
-  // Turning on "install by itself" while a new version is waiting starts it now
-  $('engineAutoInstall').addEventListener('change', () => refresh().then(installIfWanted).catch(() => {}));
-
-  checkWhenDue(true);
-  setInterval(checkWhenDue, 60 * 60 * 1000);   // the app may stay open for days
-}
-
-// Looks for a new version if the last look was more than a day ago
-async function checkWhenDue(starting = false) {
-  try {
-    let status = await refresh();
-    if (!status.current) {
-      // Nothing installed yet: ask GitHub what to install, and show it
-      if (!status.update && !status.latest) status = await check();
-      if (starting) $('settingsButton').click();
-    } else {
-      const lastCheck = status.checkedAt ? Date.parse(status.checkedAt) : 0;
-      if ($('engineAutoCheck').checked && Date.now() - lastCheck > DAY) status = await check();
-    }
-    await installIfWanted(status);
-  } catch {
-    // The control server is not answering: try again in an hour
+  for (const id of ['engineAutoCheck', 'engineAutoInstall']) {
+    $(id).onchange = () => saveOptions().catch(() => {});
   }
+
+  setInterval(() => lookWhenDue().catch(() => {}), HOUR);   // the app may stay open for days
+  try {
+    const status = await lookWhenDue();
+    if (!status.current) showEngineTab();
+  } catch { /* the control server is not answering */ }
 }
 
-async function installIfWanted(status) {
-  if (!$('engineAutoInstall').checked) return;
-  const update = status.update;
-  const waiting = status.newer && !update;               // a new version, not started yet
-  const stopped = update && update.state === 'paused';   // e.g. the app was closed while downloading
-  if (waiting || stopped) await act('update');
+// Shows the latest state (when the tab is opened)
+export function showLlamaCpp() {
+  refresh().catch(() => {});
+}
+
+// Asks GitHub if the last look was more than a day ago; installs by itself if wanted
+async function lookWhenDue() {
+  const status = await callControl('/api/engine/due');
+  show(status);
+  return status;
+}
+
+// Turning on "install by itself" while a new version is waiting starts it now
+async function saveOptions() {
+  await callControl('/api/engine/options', {
+    autoCheck: $('engineAutoCheck').checked,
+    autoInstall: $('engineAutoInstall').checked,
+  });
+  await lookWhenDue();
 }
 
 async function check() {
@@ -98,6 +98,10 @@ function watch() {
 
 function show(status) {
   const { current, latest, update } = status;
+  if (status.options) {
+    $('engineAutoCheck').checked = status.options.autoCheck;
+    $('engineAutoInstall').checked = status.options.autoInstall;
+  }
   $('engineVersion').textContent = current ? `Build ${current.build} · ${describeKind(current.kind)}` : 'Not installed';
   $('engineVersion').title = current ? current.kind : '';
 
@@ -105,7 +109,7 @@ function show(status) {
   buttons.innerHTML = '';
   const addButton = (label, action, primary = false) => {
     const button = document.createElement('button');
-    button.type = 'button';            // inside the Settings form: must not close the window
+    button.type = 'button';
     button.textContent = label;
     if (primary) button.className = 'primary';
     button.onclick = () => { button.disabled = true; act(action).then(() => action === 'update' && watch()); };
@@ -118,7 +122,7 @@ function show(status) {
 
   const statusLine = $('engineStatus');
   statusLine.textContent = '';
-  const badge = $('settingsBadge');
+  const badge = $('engineBadge');
   badge.hidden = true;
 
   if (update) {
@@ -165,12 +169,12 @@ function show(status) {
     badge.hidden = false;
     badge.textContent = '!';
     if (latest) {
-      statusLine.append(`Llama Studio needs llama.cpp to run models. Build ${latest.build} for ` +
+      statusLine.append(`Llama Chat needs llama.cpp to run models. Build ${latest.build} for ` +
         `${describeKind(latest.kind)} is ready to install (${formatBytes(latest.size)} to download). `);
       statusLine.append(link('About this build', latest.page));
       addButton('Install', 'update', true);
     } else {
-      statusLine.textContent = status.error || 'Llama Studio needs llama.cpp to run models. Click "Check now" to find it.';
+      statusLine.textContent = status.error || 'Llama Chat needs llama.cpp to run models. Click "Check now" to find it.';
     }
   } else if (status.error) {
     statusLine.textContent = status.error;

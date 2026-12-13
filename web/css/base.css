@@ -1,6 +1,6 @@
 /* =====================================================================
    Llama Studio - shared look: colors, text, buttons, inputs, labels
-   Used by both windows (index.html and models.html).
+   Used by both apps (chat.html and explore.html).
    Colors are defined once as "variables" below. Light mode is the default;
    dark mode swaps the colors automatically when Windows is in dark mode.
    ===================================================================== */

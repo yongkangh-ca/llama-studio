@@ -9,7 +9,7 @@
 
 # Which llama.cpp runs the models is decided in Engine.ps1, each time a model
 # is loaded (so a new build is used as soon as it is installed). On a new
-# computer there is none until it is installed from Settings.
+# computer there is none until it is installed in Llama Explore.
 
 $LogFile     = Join-Path $DataDir 'server.log'       # llama-server's messages (shown if loading fails)
 $OutFile      = Join-Path $DataDir 'server.out.log'
@@ -41,7 +41,8 @@ function Get-ModelList($dir) {
     $files = Get-ChildItem $dir -Recurse -Filter *.gguf -File | Where-Object {
         $isVisionAddon = $_.Name -match 'mmproj'
         $isExtraPart   = ($_.Name -match '-(\d+)-of-\d+') -and ([int]$Matches[1] -gt 1)
-        -not $isVisionAddon -and -not $isExtraPart
+        $isHelper      = Test-HelperFile $_.Name   # draft or engram files cannot run alone (HuggingFace.ps1)
+        -not $isVisionAddon -and -not $isExtraPart -and -not $isHelper
     }
     return @($files | ForEach-Object {
         # A split model's size is all its parts together

@@ -44,7 +44,7 @@ try {
             $problem = if (Test-Path $errors) { ([IO.File]::ReadAllText($errors)).Trim() } else { '' }
             Remove-Item $errors -ErrorAction SilentlyContinue
             if ($curl.ExitCode -ne 0) {
-                if ($problem -match '401|403') { $problem = 'This model needs a Hugging Face login, which Llama Studio does not support yet.' }
+                if ($problem -match '401|403') { $problem = 'This model needs a Hugging Face login, which this app does not support yet.' }
                 throw "Download failed (curl error $($curl.ExitCode)): $problem"
             }
         }

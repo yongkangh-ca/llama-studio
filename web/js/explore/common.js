@@ -1,9 +1,9 @@
 // =====================================================================
-//  Small pieces used by more than one tab of the Models window
+//  Small pieces used by more than one tab of Llama Explore
 // =====================================================================
 
-// Tells the chat window that models were downloaded or deleted, so it
-// refreshes its model picker (chat/models-button.js listens)
+// Tells Llama Chat that models were downloaded or deleted, so it
+// refreshes its model picker (chat/explore-button.js listens)
 const chatWindow = new BroadcastChannel('llama-studio-models');
 export function tellChatWindow(what) {
   chatWindow.postMessage(what);

@@ -55,7 +55,7 @@ function Send-Bytes($context, $bytes, $type) {
 
 # Sends a file from the "web" folder. Anything outside that folder is refused.
 function Send-WebFile($context, $urlPath) {
-    if ($urlPath -eq '/') { $urlPath = '/index.html' }
+    if ($urlPath -eq '/') { $urlPath = '/chat.html' }
     $relative = [Uri]::UnescapeDataString($urlPath).TrimStart('/')
     $fullPath = [IO.Path]::GetFullPath((Join-Path $WebDir $relative))
     $type     = $ContentTypes[[IO.Path]::GetExtension($fullPath).ToLower()]

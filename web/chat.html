@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Llama Studio</title>
+<title>Llama Chat</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%99%3C/text%3E%3C/svg%3E">
 
 <!-- Helper libraries, stored locally in the "vendor" folder so the app works offline.
@@ -23,23 +23,23 @@
 <link rel="stylesheet" href="css/markdown.css">
 <link rel="stylesheet" href="css/chat.css">
 
-<!-- The chat window itself: starts in js/chat/main.js -->
+<!-- Llama Chat: starts in js/chat/main.js -->
 <script type="module" src="js/chat/main.js"></script>
 </head>
 <body>
 
 <!-- ============ Left side: list of chats ============ -->
 <aside id="sidebar">
-  <div class="brand">🦙 Llama Studio</div>
+  <div class="brand">🦙 Llama Chat</div>
   <button id="newChatButton" class="new-chat">
     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> New chat
   </button>
   <div class="section-label">Chats</div>
   <nav id="chatList"></nav>
-  <!-- Opens the Models window (models.html) -->
-  <button id="hubButton" class="ghost wide" title="Find and download models from Hugging Face, or delete models">
-    <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-    Models <span id="hubBadge" class="badge" hidden></span>
+  <!-- Opens the other app, Llama Explore (explore.html) -->
+  <button id="exploreButton" class="ghost wide" title="Open Llama Explore: find, download and delete models, install llama.cpp">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+    Explore models <span id="exploreBadge" class="badge" hidden></span>
   </button>
   <button id="chatsFolderButton" class="ghost wide" title="Each chat is one file in data\chats">
     <svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
@@ -47,7 +47,7 @@
   </button>
   <button id="settingsButton" class="ghost wide">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-    Settings <span id="settingsBadge" class="badge" hidden></span>
+    Settings
   </button>
 </aside>
 
@@ -60,6 +60,7 @@
     <div class="model-box">
       <span id="statusDot" class="dot"></span>
       <select id="modelSelect" title="Model"></select>
+      <button id="renameModelButton" class="icon-button" type="button" title="Give this model your own name (the file keeps its name)"></button>
       <button id="loadButton" class="primary">Load</button>
     </div>
   </header>
@@ -133,22 +134,6 @@
     </label>
     <p class="hint">With <b>Files</b> turned on under the message box, the model can look into these folders
       (and every folder inside them) and read text, code, PDF and Word files there. It cannot change, move or delete anything.</p>
-
-    <!-- js/chat/engine-updates.js -->
-    <h3>llama.cpp</h3>
-    <div class="engine">
-      <div class="engine-row">
-        <span id="engineVersion"></span>
-        <span id="engineButtons" class="download-buttons"></span>
-        <button type="button" id="engineCheckButton">Check now</button>
-      </div>
-      <div id="engineBar" class="bar" hidden><div></div></div>
-      <p id="engineStatus" class="hint"></p>
-    </div>
-    <label class="check"><input type="checkbox" id="engineAutoCheck" checked> Look for a new version when Llama Studio starts (once a day)</label>
-    <label class="check"><input type="checkbox" id="engineAutoInstall"> Install new versions by itself</label>
-    <p class="hint">llama.cpp is the engine that runs the models. A new version is used the next time you load a model.
-      The version before it is kept, in case the new one has a problem.</p>
 
     <div class="dialog-buttons"><button class="primary">Done</button></div>
   </form>

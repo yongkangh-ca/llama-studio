@@ -1,42 +1,47 @@
 // =====================================================================
-//  The Models window (models.html) - start here
+//  Llama Explore (explore.html) - start here
 //
 //  Find models on Hugging Face, download them, delete models you no
-//  longer need. Each tab has its own file:
+//  longer need, and install llama.cpp, the engine that runs them.
+//  Chatting with a model is the other app: Llama Chat (chat.html, js/chat/).
+//  Each tab has its own file:
 //
 //    discover.js       Discover: the model list, the chosen model, its
 //                      versions (size, quality, fits this PC?) and model card
 //    downloads.js      Downloads: progress, pause, continue, cancel
 //    local-models.js   On this computer: your models, with Delete
+//    llama-cpp.js      llama.cpp: which version runs the models; installing and updating it
 //    common.js         small pieces used by more than one tab
 //
-//  The control server does the real work (server/HuggingFace.ps1 and
-//  server/ModelDownloads.ps1). These files only show things and send clicks.
+//  The control server does the real work (server/HuggingFace.ps1,
+//  server/ModelDownloads.ps1, server/Engine.ps1). These files only show
+//  things and send clicks.
 // =====================================================================
 
 import { $ } from '../shared/util.js';
 import { callControl } from '../shared/api.js';
 import { formatBytes } from '../shared/format.js';
+import { keepAppAlive } from '../shared/app-alive.js';
 import { setupDiscover, focusSearch } from './discover.js';
 import { keepDownloadsUpdated, onDownloadsChanged } from './downloads.js';
 import { setupLocalModels, showLocalModels } from './local-models.js';
+import { setupLlamaCpp, showLlamaCpp } from './llama-cpp.js';
 import { tellChatWindow } from './common.js';
+
+// Tell the control server this app is open (it stops when both apps are closed)
+keepAppAlive('explore');
 
 for (const tab of document.querySelectorAll('.tab')) tab.onclick = () => showTab(tab.dataset.tab);
 
 setupDiscover({ showDownloads: () => showTab('downloadsTab') });
 setupLocalModels({ onDeleted: showHardware });   // more free space now
+setupLlamaCpp({ showEngineTab: () => showTab('engineTab') });
 
-// When a download finishes: tell the chat window, and show it on "On this computer"
+// When a download finishes: tell Llama Chat, and show it on "On this computer"
 onDownloadsChanged((downloads, finishedNow) => {
   if (!finishedNow) return;
   tellChatWindow('downloaded');
   if (!$('localTab').hidden) showLocalModels();
-});
-
-// Esc closes this window
-addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !event.target.matches('input')) window.close();
 });
 
 showHardware();
@@ -48,6 +53,7 @@ function showTab(id) {
     $(tab.dataset.tab).hidden = tab.dataset.tab !== id;
   }
   if (id === 'localTab') showLocalModels();
+  if (id === 'engineTab') showLlamaCpp();
   if (id === 'discoverTab') focusSearch();
 }
 

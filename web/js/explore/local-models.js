@@ -44,7 +44,7 @@ function createModelRow(model, status) {
   const button = row.querySelector('button');
   button.textContent = isLoaded ? 'Loaded' : 'Delete';
   button.disabled = isLoaded;
-  button.title = isLoaded ? 'Eject the model in the chat window first' : 'Delete this model from the computer';
+  button.title = isLoaded ? 'Eject the model in Llama Chat first' : 'Delete this model from the computer';
   button.onclick = async () => {
     if (!confirm(`Delete "${fileName}" (${model.size} GB) for good?\n\nThis frees the space and cannot be undone.`)) return;
     const answer = await callControl('/api/models/delete', { path: model.path }).catch((error) => ({ error: error.message }));

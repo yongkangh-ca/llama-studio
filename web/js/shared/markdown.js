@@ -2,7 +2,7 @@
 //  Turning the model's Markdown text into HTML:
 //  headings, lists, tables, code (colored) and math formulas
 //
-//  Libraries used (loaded in index.html):
+//  Libraries used (loaded in chat.html and explore.html):
 //    marked     Markdown -> HTML
 //    DOMPurify  removes anything unsafe from the HTML
 //    katex      draws math formulas

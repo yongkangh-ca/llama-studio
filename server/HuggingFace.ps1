@@ -181,10 +181,13 @@ function Get-HubVersions($repo) {
     return @{ repo = $repo; info = $info; versions = $versions; vision = $(if ($vision) { $vision.path } else { $null }) }
 }
 
-# Files that are not a model to chat with: small "draft" models that help a big one
-# answer faster (MTP, dflash), and "imatrix" files used to make versions
+# Files that are not a model to chat with:
+#   - small "draft" models that help a big one answer faster (MTP, dflash)
+#   - "imatrix" files, used to make versions
+#   - "engram" tables: extra parts some models can swap in (llama.cpp --ple). The
+#     model files already contain one; alone they cannot run (no tokenizer, 1 tensor).
 function Test-HelperFile($path) {
-    return $path -match '(?i)(^|/)(mtp|dflash|draft)[^/]*(/|-|_|\.gguf$)|(^|/)imatrix[^/]*\.gguf$'
+    return $path -match '(?i)(^|/)(mtp|dflash|draft|engram)[^/]*(/|-|_|\.gguf$)|(^|/)imatrix[^/]*\.gguf$|-engram-(BF16|F16|F32|Q\d|IQ\d)'
 }
 
 # Models that can see pictures have a separate "mmproj" file. Pick F16 (good and small).

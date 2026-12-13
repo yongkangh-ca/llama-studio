@@ -1,5 +1,9 @@
 // =====================================================================
-//  The chat window (index.html) - start here
+//  Llama Chat (chat.html) - start here
+//
+//  Loading a model and chatting with it. Finding, downloading and deleting
+//  models, and installing llama.cpp, is the other app: Llama Explore
+//  (explore.html, js/explore/).
 //
 //  Each part of the chat window lives in its own file in this folder:
 //
@@ -14,17 +18,17 @@
 //    attachments.js     files and pictures you add to a message
 //    model-picker.js    the model list at the top, Load / Eject, status dot
 //    settings.js        the Settings window and the toggles under the message box
-//    engine-updates.js  llama.cpp updates (in the Settings window)
-//    models-button.js   the Models button: opens the Models window (js/models-window/)
+//    explore-button.js  the Explore button: opens Llama Explore, shows download
+//                       progress and llama.cpp news on it
 //
 //  Elsewhere:
-//    ../shared/   used by both windows: api.js (control server and model),
+//    ../shared/   used by both apps: api.js (control server and model), app-alive.js,
 //                 util.js, format.js, markdown.js, file-reader.js
 //    ../tools/    the tools the model can use (start with registry.js)
 // =====================================================================
 
 import { state } from './state.js';
-import { controlFetch } from '../shared/api.js';
+import { keepAppAlive } from '../shared/app-alive.js';
 import { loadChats } from './chat-files.js';
 import { loadSettings, setupSettingsWindow } from './settings.js';
 import { loadModelList, checkStatus, startStatusChecks, setupModelPicker } from './model-picker.js';
@@ -33,8 +37,7 @@ import { setupAttachments } from './attachments.js';
 import { showMessages, setupEarlierMessages } from './messages.js';
 import { setupMessageBox } from './conversation.js';
 import { setupContextMeter } from './compaction.js';
-import { setupModelsButton } from './models-button.js';
-import { setupEngineUpdates } from './engine-updates.js';
+import { setupExploreButton } from './explore-button.js';
 
 // 1. Connect buttons and boxes to what they do
 await loadSettings();
@@ -45,12 +48,10 @@ setupAttachments();
 setupMessageBox();
 setupEarlierMessages();
 setupContextMeter();
-setupModelsButton();
-setupEngineUpdates();
+setupExploreButton();
 
-// 2. When the window closes, tell the control server so it can shut down
-// ("keepalive" lets the request finish even though the page is going away)
-addEventListener('pagehide', () => controlFetch('/api/closing', undefined, { keepalive: true }));
+// 2. Tell the control server this app is open (it stops when both apps are closed)
+keepAppAlive('chat');
 
 // 3. Show your chats first, so they appear even if the control server has a problem
 state.chats = await loadChats();

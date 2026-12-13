@@ -129,6 +129,14 @@ function Get-Downloads {
         $status = $state.state
         if ($status -eq 'downloading' -and -not $running) { $status = 'paused' }   # e.g. the app was closed
 
+        # A finished download whose model was deleted since (in the app or by hand):
+        # take it off the list. The vision file (mmproj) alone does not count as the model.
+        if ($status -eq 'done') {
+            $modelFiles = @($job.files | Where-Object { $_.path -notmatch 'mmproj' })
+            $modelStillThere = @($modelFiles | Where-Object { Test-Path -LiteralPath $_.path }).Count -gt 0
+            if (-not $modelStillThere) { Remove-DownloadEntry $id; continue }
+        }
+
         # Bytes so far: finished files count fully, unfinished ones by their ".part" file
         $total = 0; $done = 0
         foreach ($file in $job.files) {

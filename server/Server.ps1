@@ -17,7 +17,11 @@
 #                        DownloadModel.ps1, UpdateEngine.ps1
 #
 #  "Routes" at the bottom lists every address the pages use, and which
-#  function answers it. It shuts itself down when the app window closes.
+#  function answers it.
+#
+#  Two apps use this one server: Llama Chat (web\chat.html) and Llama Explore
+#  (web\explore.html). Whichever opens first starts it. It keeps running while
+#  either is open, and shuts itself down when both are closed.
 # =====================================================================
 
 $ErrorActionPreference = 'Stop'
@@ -53,20 +57,47 @@ $listener.Prefixes.Add("http://127.0.0.1:$ControlPort/")
 try { $listener.Start() } catch { Write-Host "Port $ControlPort is in use (already running?)"; exit 1 }
 Write-Host "Llama Studio running: http://127.0.0.1:$ControlPort/"
 
-# The chat page asks for /api/status every 2 seconds. That is how we know it is open.
-$lastSeen   = Get-Date   # last time the page checked in
-$pageSeen   = $false     # has the page ever checked in?
-$shutdownAt = $null      # set when the window is closing
+# ---------- Which apps are open ----------
+# Each app's page says "hello" every 5 seconds (web/js/shared/app-alive.js).
+# An app that has not said hello for 30 seconds is closed. When its window
+# closes it says so; it then counts as closed 4 seconds later, unless it says
+# hello again (that was only a page reload).
 
+$AppNames   = 'chat', 'explore'
+$GoneAfter  = 30          # seconds without hello
+$openApps   = @{}         # app name -> last time it said hello
+
+function Set-AppSeen($appName) {
+    if ($AppNames -contains $appName) {
+        $openApps[$appName] = Get-Date
+        $script:anyAppWasOpen = $true
+    }
+}
+
+function Set-AppClosing($appName) {
+    if ($openApps.ContainsKey($appName)) { $openApps[$appName] = (Get-Date).AddSeconds(4 - $GoneAfter) }
+}
+
+# Forgets apps that are gone. Returns $false when the server should stop:
+# an app was open before, and now none is.
+function Test-AnyAppOpen {
+    foreach ($appName in @($openApps.Keys)) {
+        if (((Get-Date) - $openApps[$appName]).TotalSeconds -le $GoneAfter) { continue }
+        $openApps.Remove($appName)
+        # Llama Chat is closed: nobody can chat with the model, so free the graphics card
+        if ($appName -eq 'chat') { Stop-Model }
+    }
+    return $openApps.Count -gt 0 -or -not $anyAppWasOpen
+}
+
+$anyAppWasOpen = $false
 $keepRunning = $true
 while ($keepRunning) {
 
     # Wait for the next request, checking once a second whether we should quit
     $nextRequest = $listener.GetContextAsync()
     while (-not $nextRequest.Wait(1000)) {
-        $pageGone = $pageSeen -and ((Get-Date) - $lastSeen).TotalSeconds -gt 30
-        $closing  = $shutdownAt -and ((Get-Date) -gt $shutdownAt)
-        if ($pageGone -or $closing) { $keepRunning = $false; break }
+        if (-not (Test-AnyAppOpen)) { $keepRunning = $false; break }
     }
     if (-not $keepRunning) { break }
 
@@ -86,10 +117,7 @@ while ($keepRunning) {
             'refused' { Send-Json $context @{ error = 'Not allowed' } 403 }
 
             # The model: list, load, eject, status (ModelRunner.ps1)
-            '/api/status' {
-                $lastSeen = Get-Date; $pageSeen = $true; $shutdownAt = $null
-                Send-Json $context (Get-ModelStatus)
-            }
+            '/api/status' { Send-Json $context (Get-ModelStatus) }
             '/api/models' {
                 $dir = Get-ModelsDir
                 Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = (Get-ModelList $dir) }
@@ -123,7 +151,7 @@ while ($keepRunning) {
             '/api/files/list' { Send-Json $context (Get-FolderListing ([string]$body.path)) }
             '/api/files/read' { $file = Read-AllowedFile ([string]$body.path); Send-Bytes $context $file.bytes $file.type }
 
-            # The Models window: Hugging Face (HuggingFace.ps1), downloads and deleting (ModelDownloads.ps1)
+            # Llama Explore: Hugging Face (HuggingFace.ps1), downloads and deleting (ModelDownloads.ps1)
             '/api/hub/search'       { Send-Json $context (Search-Hub $body.query $body.sort $body.next) }
             '/api/hub/versions'     { Send-Json $context (Get-HubVersions ([string]$body.repo)) }
             '/api/hub/card'         { Send-Json $context (Get-HubCard ([string]$body.repo)) }
@@ -139,14 +167,16 @@ while ($keepRunning) {
             # llama.cpp: which build, is there a newer one, installing it (Engine.ps1)
             '/api/engine'        { Send-Json $context (Get-EngineStatus) }
             '/api/engine/check'  { Send-Json $context (Find-EngineUpdate) }
+            '/api/engine/due'    { Send-Json $context (Update-EngineWhenDue) }
+            '/api/engine/options' { Save-EngineOptions $body; Send-Json $context (Get-EngineStatus) }
             '/api/engine/update' { Start-EngineUpdate; Send-Json $context @{ ok = $true } }
             '/api/engine/cancel' { Stop-EngineUpdate;  Send-Json $context @{ ok = $true } }
             '/api/engine/clear'  { Clear-EngineUpdate; Send-Json $context @{ ok = $true } }
 
-            # The window is closing. Wait 4 seconds: if it was only a page reload,
-            # the next /api/status call cancels the shutdown.
-            '/api/closing' { $shutdownAt = (Get-Date).AddSeconds(4); Send-Json $context @{ ok = $true } }
-            '/api/quit'    { Send-Json $context @{ ok = $true }; $keepRunning = $false }
+            # Which apps are open (see "Which apps are open" above)
+            '/api/hello'   { Set-AppSeen ([string]$body.app); Send-Json $context @{ ok = $true } }
+            '/api/closing' { Set-AppClosing ([string]$body.app); Send-Json $context @{ ok = $true } }
+            '/api/quit'    { Send-Json $context @{ ok = $true }; $keepRunning = $false }   # stops at once (used by tests)
 
             # Anything else: a file from the "web" folder (Http.ps1)
             default        { Send-WebFile $context $path }
@@ -156,6 +186,8 @@ while ($keepRunning) {
     } finally {
         try { $context.Response.Close() } catch {}
     }
+    # Also check here: while pages ask often, the wait above may never time out
+    if (-not (Test-AnyAppOpen)) { $keepRunning = $false }
 }
 
 Stop-Model

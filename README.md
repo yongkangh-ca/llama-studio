@@ -1,7 +1,12 @@
 # Llama Studio
 
-A simple chat app for running local AI models with llama.cpp, on Windows.
-Double-click **Start Llama Studio.bat** to start it. Closing the window stops everything.
+Run local AI models with llama.cpp, on Windows. Llama Studio is two apps:
+
+- **Llama Chat** (`Llama Chat.bat`): load a model and chat with it.
+- **Llama Explore** (`Llama Explore.bat`): find, download and delete models, and install llama.cpp.
+
+Each opens on its own, and Llama Chat's **Explore models** button opens Llama Explore. They share
+one background service, which stops when both are closed. Closing Llama Chat also ejects the model.
 
 To change the code, start with [ARCHITECTURE.md](ARCHITECTURE.md): it explains how the app is built
 and where everything is.
@@ -10,18 +15,19 @@ and where everything is.
 
 1. Put the `Llama Studio` folder inside an empty folder, e.g. `C:\Applications\llama\Llama Studio`
    (llama.cpp and the models will go next to it).
-2. Double-click **Start Llama Studio.bat**. The first time, Settings opens by itself: click **Install**
-   under llama.cpp. It picks the right build for your computer: for NVIDIA graphics cards the CUDA build
+2. Double-click **Llama Chat.bat**. The first time, Llama Explore opens by itself on its **llama.cpp**
+   tab: click **Install**. It picks the right build for your computer: for NVIDIA graphics cards the CUDA build
    that your driver supports (about 630 MB), for AMD or Intel Arc cards the Vulkan build, otherwise the
    processor-only build. It is checked before use, like an update.
-3. Click **Models** in the sidebar to download a model, then **Load** it.
+3. Download a model in Llama Explore, then **Load** it in Llama Chat.
 
 ## What is where
 
 ```
 llama/
 ├─ Llama Studio/            this app
-│   ├─ Start Llama Studio.bat
+│   ├─ Llama Chat.bat       starts Llama Chat
+│   ├─ Llama Explore.bat    starts Llama Explore
 │   ├─ server/              the background service (PowerShell)
 │   ├─ window/              the app windows (WebView2)
 │   ├─ web/                 the pages you see (HTML, CSS, JavaScript)
@@ -30,9 +36,10 @@ llama/
 └─ llama-b<number>-bin-win-cuda-.../   llama.cpp, which runs the models
 ```
 
-## Chatting
+## Chatting (Llama Chat)
 
-Pick a model at the top right and click **Load**. Under the message box:
+Pick a model at the top right and click **Load**. The pencil next to it gives the model a name of
+your own (only in this list; the file keeps its name). Under the message box:
 
 - **Thinking**: let the model think before it answers (models that support it)
 - **Web**: let the model search the web and open web pages
@@ -47,16 +54,16 @@ When you switch to another chat and back, it opens where you were reading
 Long chats are summarized automatically when they no longer fit the model's memory
 (the meter next to the send button shows how full it is).
 
-## Getting models
+## Getting models (Llama Explore)
 
-Click **Models** in the sidebar: a second window opens, as big as the chat window, so you can keep
-chatting. Esc closes it.
+Open **Llama Explore.bat**, or click **Explore models** in Llama Chat's sidebar. The button also shows
+download progress, and "New" when a newer llama.cpp is out.
 
 - **Discover**: popular models, or search Hugging Face (English model names, e.g. "qwen"). Each model
   shows its size and what it can do (Vision, Tools, Thinking). Pick one to see its versions: size,
   quality, and whether it fits your graphics card ("Best for your PC" picks the biggest one that fits).
-- **Downloads**: run in the background, can be paused, and continue where they stopped (also after
-  closing the app). Models made of several parts, and the vision file of models that can see pictures,
+- **Downloads**: run in the background while either app is open, can be paused, and continue where
+  they stopped (also after closing both apps). Models made of several parts, and the vision file of models that can see pictures,
   are downloaded with them.
 - **On this computer**: delete models you no longer need.
 
@@ -64,8 +71,8 @@ Models that need a Hugging Face login (a few official ones) can't be downloaded 
 
 ## Updating llama.cpp
 
-New kinds of models often need a newer llama.cpp. **Settings > llama.cpp** shows the build you have and
-looks on GitHub for a newer one once a day (or with **Check now**). **Update** downloads it and checks
+New kinds of models often need a newer llama.cpp. The **llama.cpp** tab in Llama Explore shows the build you have and
+looks on GitHub for a newer one once a day, while either app is open (or with **Check now**). **Update** downloads it and checks
 it before using it (its checksum must match, it must start and see your graphics card). It is used from
 the next time you load a model. The build before it is kept: to go back, delete the newest
 `llama-b<number>-...` folder. Tick "Install new versions by itself" to skip the Update click
@@ -77,7 +84,7 @@ Each chat is one file in `data\chats`; the **Chat files** button opens that fold
 Deleting a chat in the app moves its file to the Recycle Bin.
 Settings are in `data\settings.json`.
 
-To back up everything, close the app and copy `data\chats` and `data\settings.json`.
+To back up everything, close both apps and copy `data\chats` and `data\settings.json`.
 
 ## Safety
 

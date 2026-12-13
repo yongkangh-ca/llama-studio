@@ -12,7 +12,6 @@ const SETTING_IDS = [
   'systemPrompt', 'temperature', 'maxTokens',     // chat (Settings window)
   'expandThinking',
   'readableFolders',                              // files (Settings window)
-  'engineAutoCheck', 'engineAutoInstall',         // llama.cpp updates (Settings window)
   'thinkingToggle', 'toolsToggle', 'filesToggle', // toggles under the message box
 ];
 

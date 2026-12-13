@@ -1,5 +1,5 @@
 /* =====================================================================
-   The chat window (index.html): chat list, messages, message box,
+   Llama Chat (chat.html): chat list, messages, message box,
    Settings and "Allow this?" windows
    ===================================================================== */
 
@@ -80,6 +80,8 @@
 
 .model-box { display: flex; align-items: center; gap: 8px; flex: none; }
 .model-box select { width: 300px; padding: 6px 10px; }
+.model-box .icon-button { visibility: visible; }   /* rename: always shown, unlike in the chat list */
+.model-box input.model-name { width: 300px; padding: 6px 10px; }   /* the select while renaming */
 
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.ready   { background: var(--ok); }
@@ -359,18 +361,9 @@ dialog .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; mar
   white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; font-size: 13px;
 }
 
-/* llama.cpp version and updates (Settings window) */
-.engine { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
-.engine-row { display: flex; align-items: center; gap: 10px; }
-.engine-row #engineVersion { flex: 1; }
-.engine-row > button { padding: 3px 10px; font-size: 12.5px; }
-.engine .hint { margin: 4px 0 0; }
-.engine .hint:empty { display: none; }
-.engine a { color: var(--accent); }
-
 /* ---------- Small windows ---------- */
 
 @media (max-width: 760px) {
   #sidebar { display: none; }
-  .model-box select { width: 170px; }
+  .model-box select, .model-box input.model-name { width: 170px; }
 }

@@ -1,5 +1,5 @@
 // =====================================================================
-//  The Discover tab of the Models window
+//  The Discover tab of Llama Explore
 //
 //    left   the model list: popular models, or what you searched for
 //    right  the chosen model: what it can do, its versions (size, quality,
@@ -197,7 +197,7 @@ async function choose(result) {
   if (info.info) showFacts(box, info.info);   // the details page knows a little more
   const notes = box.querySelector('.mp-notes');
   notes.innerHTML = '';
-  if (result.gated) notes.append(note('This model needs a Hugging Face login, which Llama Studio does not support yet. Downloads will fail.', 'warn'));
+  if (result.gated) notes.append(note('This model needs a Hugging Face login, which this app does not support yet. Downloads will fail.', 'warn'));
   if (info.vision) notes.append(note('This model can see pictures: its vision file is downloaded with the version you pick.'));
   showVersions(versionsBox, result.repo, info.versions);
 }

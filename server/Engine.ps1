@@ -16,7 +16,11 @@
 #
 #  First install: on a new computer there is no build yet. Then the kind is
 #  chosen from the graphics card (Get-FirstEngineKind) and installed the same
-#  way, from Settings. Until then the app runs, but cannot load models.
+#  way, from the llama.cpp tab in Llama Explore. Until then Llama Chat runs,
+#  but cannot load models.
+#
+#  Both apps ask "/api/engine/due" when they start and every hour after that
+#  (Update-EngineWhenDue): GitHub is asked at most once a day.
 # =====================================================================
 
 $EngineReleases  = 'https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30'
@@ -52,7 +56,7 @@ function Find-Engine {
 # Same, for places that cannot go on without it
 function Get-Engine {
     $engine = Find-Engine
-    if (-not $engine) { throw 'llama.cpp is not installed yet. Open Settings and install it under "llama.cpp".' }
+    if (-not $engine) { throw 'llama.cpp is not installed yet. Install it in Llama Explore, on the llama.cpp tab.' }
     return $engine
 }
 
@@ -115,6 +119,54 @@ function Find-EngineUpdate {
     return Get-EngineStatus
 }
 
+# ---------- Looking by itself ----------
+
+# The two choices in the llama.cpp tab. Earlier versions kept them with the
+# chat page's settings (engineAutoCheck, engineAutoInstall): those are used
+# until the choices are changed for the first time.
+function Get-EngineOptions {
+    $settings = Read-Settings
+    $options = @{ autoCheck = $true; autoInstall = $false }
+    $older = $settings.page
+    if ($older -and $null -ne $older.engineAutoCheck)   { $options.autoCheck   = [bool]$older.engineAutoCheck }
+    if ($older -and $null -ne $older.engineAutoInstall) { $options.autoInstall = [bool]$older.engineAutoInstall }
+    $saved = $settings.engineOptions
+    if ($saved -and $null -ne $saved.autoCheck)   { $options.autoCheck   = [bool]$saved.autoCheck }
+    if ($saved -and $null -ne $saved.autoInstall) { $options.autoInstall = [bool]$saved.autoInstall }
+    return $options
+}
+
+function Save-EngineOptions($choices) {
+    $options = Get-EngineOptions
+    if ($null -ne $choices.autoCheck)   { $options.autoCheck   = [bool]$choices.autoCheck }
+    if ($null -ne $choices.autoInstall) { $options.autoInstall = [bool]$choices.autoInstall }
+    Save-Setting 'engineOptions' $options
+}
+
+# Asks GitHub if the last look was more than a day ago (always, when nothing is
+# installed yet), and starts installing when "install by itself" is on.
+function Update-EngineWhenDue {
+    $options = Get-EngineOptions
+    $status  = Get-EngineStatus
+    if (-not $status.current) {
+        if (-not $status.update -and -not $status.latest) { $status = Find-EngineUpdate }
+    } elseif ($options.autoCheck) {
+        $lastLook = if ($status.checkedAt) { [datetime]$status.checkedAt } else { [datetime]::MinValue }
+        if (((Get-Date) - $lastLook).TotalHours -gt 24) { $status = Find-EngineUpdate }
+    }
+
+    # A new version not started yet, or one stopped halfway (e.g. the apps were closed)
+    $update  = $status.update
+    $waiting = $status.newer -and -not $update
+    $stopped = $update -and $update.state -eq 'paused'
+    if ($status.current -and $options.autoInstall -and ($waiting -or $stopped)) {
+        try { Start-EngineUpdate; $status = Get-EngineStatus } catch {}
+    }
+    return $status
+}
+
+# ---------- Choosing a build ----------
+
 # The newest build whose kind matches $pattern. If llama.cpp has moved on to a newer
 # CUDA version (cuda-13.5 -> cuda-13.6), that counts as the same kind too:
 # UpdateEngine.ps1 checks that the graphics card still works with it before using it.
@@ -165,7 +217,7 @@ function ConvertTo-EngineFile($asset) {
     }
 }
 
-# Everything the page shows in Settings
+# Everything the llama.cpp tab in Llama Explore shows
 #   current = $null: none installed yet; "newer" is then true once GitHub was asked
 function Get-EngineStatus {
     $current = Find-Engine
@@ -182,6 +234,7 @@ function Get-EngineStatus {
         error     = $Engine.Error
         modelUses = $(if ($running -and $Model.Engine) { [int]((Split-Path $Model.Engine -Leaf) -replace '^llama-b(\d+)-.*$', '$1') } else { $null })
         update    = Get-EngineUpdateProgress
+        options   = Get-EngineOptions
     }
 }
 

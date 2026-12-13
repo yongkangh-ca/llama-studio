@@ -100,7 +100,7 @@ function createDownloadView(download) {
 // e.g. "12.3 GB of 21.5 GB · 48.2 MB/s · about 3 min left"
 function describeDownload(download) {
   const amount = `${formatBytes(download.done)} of ${formatBytes(download.total)}`;
-  if (download.state === 'done') return `Finished: ${formatBytes(download.total)}. It is in the model list of the chat window now.`;
+  if (download.state === 'done') return `Finished: ${formatBytes(download.total)}. It is in the model list of Llama Chat now.`;
   if (download.state === 'failed') return `${amount} · ${download.message}`;
   if (download.state === 'paused') return `${amount} · paused (continues where it stopped)`;
   if (download.speed < 100 * 1024) return `${amount} · starting…`;   // too slow to measure yet
