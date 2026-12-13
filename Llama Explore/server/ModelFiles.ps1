@@ -66,6 +66,9 @@ function Test-ExtraPart($fileName) {
 
 # Path, name (inside $dir) and size of each file; a split file counts all its parts
 function Get-FileSizes($files, $dir) {
+    # No files: return an empty list. In PowerShell 5.1, $null | ForEach-Object
+    # still runs once (with $_ empty), which would fail below.
+    if (-not $files) { return @() }
     return @($files | ForEach-Object {
         # A split model's size is all its parts together
         $base  = $_.Name -replace '-\d{5}-of-\d{5}(?=\.gguf$)', ''

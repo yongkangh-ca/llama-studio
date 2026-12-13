@@ -17,8 +17,12 @@ export function setupLocalModels({ onDeleted }) {
 export async function showLocalModels() {
   const table = $('local');
   const result = await callControl('/api/models');   // result.inUse: the model Llama Chat runs now
-  $('localFolder').textContent = `Models folder: ${result.dir}`;
   table.innerHTML = '';
+  if (result.error) {   // the server could not read the models folder
+    $('localFolder').textContent = `Could not list the models: ${result.error}`;
+    return;
+  }
+  $('localFolder').textContent = `Models folder: ${result.dir}`;
   const helpers = result.helpers || [];
   if (result.models.length === 0 && helpers.length === 0) {
     table.innerHTML = '<tr><td class="hint">No models yet. Find one on the Discover tab.</td></tr>';
