@@ -65,6 +65,9 @@ When you come back to Llama Chat, its model list shows the models you downloaded
   they stopped (also after closing it). Models made of several parts, and the vision file of models that can see pictures,
   are downloaded with them.
 - **On this computer**: delete models you no longer need (not the one loaded in Llama Chat).
+- **Helper files**: some models come with files that are not models to chat with (small
+  speed-up models, engram tables, imatrix data). They are listed under **Helper files** on the
+  model's page and can be downloaded too, into `models\helpers`. Llama Chat does not use them yet.
 
 Models that need a Hugging Face login (a few official ones) can't be downloaded yet.
 

@@ -176,9 +176,25 @@ function Get-HubVersions($repo) {
             }
         } | Sort-Object { $_.size })
 
+    # Helper files: shown apart, and downloaded into the helpers folder (see Test-HelperFile)
+    $helperFolder = Get-HelperFolder $repo
+    $helpers = @($files | Where-Object { $_.path -notmatch 'mmproj' -and (Test-HelperFile $_.path) } |
+        Group-Object { $_.path -replace '-\d{5}-of-\d{5}(?=\.gguf$)', '' } |
+        ForEach-Object {
+            $paths = @($_.Group | Sort-Object path | ForEach-Object { $_.path })
+            @{
+                name       = [IO.Path]::GetFileNameWithoutExtension((Split-Path $_.Name -Leaf))
+                files      = $paths
+                size       = [double](($_.Group | Measure-Object size -Sum).Sum)
+                kind       = Get-HelperKind $_.Name
+                downloaded = @($paths | Where-Object { Test-Path (Join-Path $helperFolder (Split-Path $_ -Leaf)) }).Count -eq $paths.Count
+            }
+        } | Sort-Object { $_.size })
+
     $vision = Select-VisionFile $files
     $info = ConvertTo-ModelSummary (Invoke-HubApi "models/$($repo)?$HubFields")
-    return @{ repo = $repo; info = $info; versions = $versions; vision = $(if ($vision) { $vision.path } else { $null }) }
+    return @{ repo = $repo; info = $info; versions = $versions; helpers = $helpers
+              vision = $(if ($vision) { $vision.path } else { $null }) }
 }
 
 # Models that can see pictures have a separate "mmproj" file. Pick F16 (good and small).
@@ -194,5 +210,11 @@ function Select-VisionFile($files) {
 function Get-ModelFolder($repo) {
     $author, $name = $repo -split '/'
     return (Join-Path (Join-Path (Get-ModelsDir) $author) $name)
+}
+
+# Where a model's helper files go: <models folder>\helpers\<author>\<model>
+function Get-HelperFolder($repo) {
+    $author, $name = $repo -split '/'
+    return (Join-Path (Join-Path (Get-HelpersDir) $author) $name)
 }
 

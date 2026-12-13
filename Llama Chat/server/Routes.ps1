@@ -11,7 +11,7 @@ $AppRoutes = [ordered]@{
     # The models on this computer (ModelFiles.ps1)
     '/api/models' = {
         $dir = Get-ModelsDir
-        Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = (Get-ModelList $dir) }
+        Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = @(Get-ModelList $dir) }
     }
 
     # The model: load, eject, status (ModelRunner.ps1)

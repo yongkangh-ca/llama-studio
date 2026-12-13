@@ -18,22 +18,30 @@ $Downloads = @{
 
 # ---------- Downloading ----------
 
-# Starts downloading one version of a model (all its parts, plus the vision file if there is one)
+# Starts downloading one version of a model (all its parts, plus the vision file if there is one),
+# or one helper file (into the helpers folder, without the vision file)
 function Start-HubDownload($repo, $versionName, [string[]]$paths) {
     Assert-RepoName $repo
     foreach ($path in $paths) {
         if ($path -notlike '*.gguf' -or $path -match '\.\.|^/|:|\\') { throw "Not a model file: $path" }
     }
+    $helperCount = @($paths | Where-Object { Test-HelperFile $_ }).Count
+    if ($helperCount -gt 0 -and $helperCount -ne $paths.Count) { throw 'A model and a helper file cannot be downloaded together.' }
+    $isHelper = $helperCount -gt 0
 
     # Ask Hugging Face for the real sizes (never trust sizes sent by the page)
     $allFiles = @(Invoke-HubApi "models/$repo/tree/main?recursive=true" | Where-Object { $_.type -eq 'file' })
     $wanted = @($allFiles | Where-Object { $paths -contains $_.path })
     if ($wanted.Count -ne $paths.Count) { throw 'Some files of this version were not found on Hugging Face.' }
 
-    $folder = Get-ModelFolder $repo
-    $vision = Select-VisionFile ($allFiles | Where-Object { $_.path -like '*.gguf' })
-    $haveVision = (Test-Path $folder) -and @(Get-ChildItem $folder -Filter '*mmproj*.gguf' -File).Count -gt 0
-    if ($vision -and -not $haveVision) { $wanted += $vision }
+    if ($isHelper) {
+        $folder = Get-HelperFolder $repo
+    } else {
+        $folder = Get-ModelFolder $repo
+        $vision = Select-VisionFile ($allFiles | Where-Object { $_.path -like '*.gguf' })
+        $haveVision = (Test-Path $folder) -and @(Get-ChildItem $folder -Filter '*mmproj*.gguf' -File).Count -gt 0
+        if ($vision -and -not $haveVision) { $wanted += $vision }
+    }
 
     # One download at a time per model folder and version
     foreach ($other in Get-Downloads) {

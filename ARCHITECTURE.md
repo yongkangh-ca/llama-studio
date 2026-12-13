@@ -142,6 +142,8 @@ Llama Studio/
         └─ window.json
 
 models\<author>\<model>\     the models (.gguf), used by both apps. Not in Git (too big)
+models\helpers\<author>\<model>\   helper files (speed-up models, engram, imatrix; see
+                              Test-HelperFile): downloaded by Llama Explore, never listed as models
 bin\llama-b<build>-bin-win-<kind>\   llama.cpp; the highest build number is used. Not in Git
                               (too big, and it changes daily): without one the apps still
                               start and Llama Explore offers to install it.

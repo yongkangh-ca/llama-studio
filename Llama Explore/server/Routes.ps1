@@ -8,11 +8,11 @@
 
 $AppRoutes = [ordered]@{
 
-    # The models on this computer (ModelFiles.ps1). "inUse": the file Llama Chat runs now.
+    # The models and helper files on this computer (ModelFiles.ps1). "inUse": the file Llama Chat runs now.
     '/api/models' = {
         $dir = Get-ModelsDir
         $running = Get-RunningModel
-        Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = (Get-ModelList $dir)
+        Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = @(Get-ModelList $dir); helpers = @(Get-HelperList $dir)
                               inUse = $(if ($running) { $running.path } else { $null }) }
     }
 

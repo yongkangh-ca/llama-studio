@@ -81,6 +81,8 @@ body.models-page { flex-direction: column; }
 .mp-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .mp-table tbody tr:hover { background: var(--surface); }
 .mp-size { white-space: nowrap; }
+/* "Helper files" heading inside the On this computer table */
+.mp-table th.mp-local-heading { padding-top: 22px; font-size: 13px; }
 .mp-advice { margin: 0 0 8px; font-size: 13.5px; }
 .mp-advice a { color: var(--accent); }
 .mp-table tr.flash td { background: color-mix(in srgb, var(--accent) 16%, transparent); transition: background .3s; }

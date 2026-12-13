@@ -180,6 +180,10 @@ async function choose(result) {
     <div class="mp-notes"></div>
     <h3 class="mp-section">Versions <span class="hint mp-versions-hint"></span></h3>
     <div class="mp-versions"><p class="hint">Loading versions…</p></div>
+    <div class="mp-helpers" hidden>
+      <h3 class="mp-section">Helper files <span class="hint mp-helpers-hint"></span></h3>
+      <div class="mp-helpers-list"></div>
+    </div>
     <h3 class="mp-section">Model card</h3>
     <div class="answer mp-card"><p class="hint">Loading the model card…</p></div>`;
   box.querySelector('.mp-author').textContent = result.author;
@@ -200,6 +204,7 @@ async function choose(result) {
   if (result.gated) notes.append(note('This model needs a Hugging Face login, which this app does not support yet. Downloads will fail.', 'warn'));
   if (info.vision) notes.append(note('This model can see pictures: its vision file is downloaded with the version you pick.'));
   showVersions(versionsBox, result.repo, info.versions);
+  showHelpers(box.querySelector('.mp-helpers'), result.repo, info.helpers || []);
 }
 
 // Size, kind, memory, license... and what the model can do
@@ -269,15 +274,7 @@ function showVersions(box, repo, versions) {
     row.querySelector('.fit').title = fit.hint;
     row.querySelector('.fit').classList.add(fit.className);
 
-    row.querySelector('button').onclick = async (event) => {
-      const button = event.currentTarget;
-      if (button.dataset.goto) { showDownloadsTab(); return; }
-      button.disabled = true;
-      const answer = await callControl('/api/downloads/start', { repo, version: version.name, files: version.files })
-        .catch((error) => ({ error: error.message }));
-      if (answer.error) { alert(answer.error); button.disabled = false; return; }
-      refreshDownloads();
-    };
+    row.querySelector('button').onclick = (event) => startDownload(event.currentTarget, repo, version);
     table.tBodies[0].appendChild(row);
   }
   // Above the table: the recommended version, or why there is none
@@ -303,6 +300,61 @@ function showVersions(box, repo, versions) {
   }
   box.append(advice, table);
   updateVersionButtons();
+}
+
+// ---------- Helper files ----------
+
+// What each kind of helper file is for (kinds from Get-HelperKind in ModelFiles.ps1)
+const HELPER_KINDS = {
+  speedup: 'A small helper that can make the model answer faster (speculative decoding)',
+  engram: 'An extra table the model can swap in (llama.cpp --ple)',
+  imatrix: 'Data used to make the versions; not needed for chatting',
+};
+
+// Files that are not a model to chat with. They can be downloaded, into
+// models\helpers, but Llama Chat does not use them yet.
+function showHelpers(section, repo, helpers) {
+  section.hidden = helpers.length === 0;
+  if (section.hidden) return;
+  section.querySelector('.mp-helpers-hint').textContent =
+    `${helpers.length} · saved in models\\helpers, not models to chat with. Llama Chat does not use them yet.`;
+
+  const table = document.createElement('table');
+  table.className = 'mp-table';
+  table.innerHTML = '<thead><tr><th>File</th><th>What it is</th><th>Size</th><th></th></tr></thead><tbody></tbody>';
+  for (const helper of helpers) {
+    const row = document.createElement('tr');
+    row.className = 'mp-version';            // same button as a version (updateVersionButtons)
+    row.dataset.repo = repo;
+    row.dataset.version = helper.name;
+    if (helper.downloaded) row.dataset.downloaded = 'yes';
+    row.innerHTML = `
+      <td><b class="mp-quant"></b></td>
+      <td class="hint"></td>
+      <td class="mp-size"></td>
+      <td class="mp-action"><button type="button"></button></td>`;
+    row.cells[0].firstElementChild.textContent = helper.name;
+    row.cells[0].title = helper.files.join('\n');
+    row.cells[1].textContent = HELPER_KINDS[helper.kind] || '';
+    row.cells[2].textContent = formatBytes(helper.size);
+    row.querySelector('button').onclick = (event) => startDownload(event.currentTarget, repo, helper);
+    table.tBodies[0].appendChild(row);
+  }
+  const list = section.querySelector('.mp-helpers-list');
+  list.innerHTML = '';
+  list.append(table);
+  updateVersionButtons();
+}
+
+// The Download button of a version or helper file. Once it is in the download
+// list, the button shows its progress, and a click opens the Downloads tab.
+async function startDownload(button, repo, item) {
+  if (button.dataset.goto) { showDownloadsTab(); return; }
+  button.disabled = true;
+  const answer = await callControl('/api/downloads/start', { repo, version: item.name, files: item.files })
+    .catch((error) => ({ error: error.message }));
+  if (answer.error) { alert(answer.error); button.disabled = false; return; }
+  refreshDownloads();
 }
 
 // The button of each version: Download, Downloading 45%, Paused, Downloaded
