@@ -1,7 +1,8 @@
 // =====================================================================
 //  Models: the drop-down at the top right, the Load / Eject button,
 //  and the status dot (checked every 2 seconds). Also the list of models
-//  in the Settings window, with its Refresh button.
+//  in the Settings window, with its Refresh button, and the speed-up file
+//  chosen for each model (speculative decoding, see ModelRunner.ps1).
 //
 //  Each model can get a name of your own (the pencil button). It is only
 //  shown in this list; the file keeps its name. Saved in data\settings.json
@@ -13,6 +14,7 @@ import { state } from './state.js';
 import { callControl, getContextSize } from './api.js';
 import { showContextMeter } from './compaction.js';
 import { getSetting, setSetting } from './settings.js';
+import { formatBytes } from './format.js';
 
 // Fills the drop-down, and the list in Settings, with the .gguf files in the models folder
 export async function loadModelList() {
@@ -41,8 +43,58 @@ export async function loadModelList() {
   // Pick the model used last time, if it is still there
   if (getSetting('model')) select.value = getSetting('model');
   if (!select.value && select.options.length) select.selectedIndex = 0;
+  helperFiles = result.helpers || [];
   showModelFiles(result);
+  showSpeedupChoices();
   showStatus();
+}
+
+// ---------- Speed-up file (speculative decoding) ----------
+
+let helperFiles = [];   // the helper files in models\helpers, from the last /api/models
+
+// The speed-up files downloaded for the model picked in the drop-down. Helper files
+// are in models\helpers\<author>\<model>, the model in models\<author>\<model>.
+function speedupFilesForSelectedModel() {
+  const option = $('modelSelect').selectedOptions[0];
+  const parts = option && option.dataset.name ? option.dataset.name.split('\\') : [];
+  if (parts.length < 3) return [];
+  const folder = (parts[0] + '\\' + parts[1] + '\\').toLowerCase();
+  return helperFiles.filter((h) => h.kind === 'speedup' && h.name.toLowerCase().startsWith(folder));
+}
+
+// Fills the "Speed-up file" drop-down in Settings for the model picked now.
+// The choice is saved per model: "speedups": { "<model name>": "<helper path>" }
+function showSpeedupChoices() {
+  const select = $('speedupSelect');
+  const files = speedupFilesForSelectedModel();
+  select.innerHTML = '';
+  const addOption = (value, label) => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    select.appendChild(option);
+  };
+  addOption('', files.length ? 'Off' : 'Off (no speed-up file downloaded for this model)');
+  for (const file of files) addOption(file.path, `${file.name.split('\\').pop().replace(/\.gguf$/i, '')} · ${formatBytes(file.bytes)}`);
+  select.disabled = files.length === 0;
+  select.value = chosenSpeedupFile();
+}
+
+// The speed-up file chosen for the model picked now ('' = none, or no longer there)
+function chosenSpeedupFile() {
+  const option = $('modelSelect').selectedOptions[0];
+  const chosen = option ? (getSetting('speedups') || {})[option.dataset.name] : '';
+  return speedupFilesForSelectedModel().some((f) => f.path === chosen) ? chosen : '';
+}
+
+function saveSpeedupChoice() {
+  const option = $('modelSelect').selectedOptions[0];
+  if (!option || !option.dataset.name) return;
+  const speedups = { ...(getSetting('speedups') || {}) };
+  if ($('speedupSelect').value) speedups[option.dataset.name] = $('speedupSelect').value;
+  else delete speedups[option.dataset.name];
+  setSetting('speedups', speedups);
 }
 
 // The list in the Settings window: one line per model, its name and size
@@ -148,8 +200,10 @@ function displayNameOfFile(fileName) {
 export function setupModelPicker() {
   $('modelSelect').onchange = () => {
     setSetting('model', $('modelSelect').value);
+    showSpeedupChoices();
     showStatus();
   };
+  $('speedupSelect').onchange = saveSpeedupChoice;
   $('renameModelButton').innerHTML = ICONS.pencil;
   $('renameModelButton').onclick = renameSelectedModel;
   $('loadButton').onclick = loadOrEject;
@@ -173,6 +227,7 @@ async function loadOrEject() {
       ctx: Number($('contextSize').value),
       ngl: $('gpuLayers').value,
       flashAttn: $('flashAttention').checked,
+      draft: chosenSpeedupFile(),   // speed-up file, '' for none
     });
     if (result.error) alert(result.error);
   }
@@ -252,7 +307,8 @@ export function showStatus() {
   }
 
   dot.title = status.model
-    ? displayNameOfFile(status.model) + (status.vision ? ' (can see images)' : '')
+    ? displayNameOfFile(status.model) + (status.vision ? ' (can see images)' : '') +
+      (status.draft ? `\nSpeed-up: ${status.draft}` : '')
     : 'No model loaded';
   $('statusText').textContent = hint;
   $('sendButton').disabled = !status.ready && !state.stopController;

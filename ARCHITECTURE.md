@@ -156,6 +156,7 @@ bin\llama-b<build>-bin-win-<kind>\   llama.cpp; the highest build number is used
 | what an address like `/api/...` does          | the app's `server/Routes.ps1`, then the function it calls |
 | an app's title, icon, port, server files      | the app's `app.json`                                      |
 | how llama-server is started (flags)           | `Start-Model` in `Llama Chat/server/ModelRunner.ps1`      |
+| the speed-up file (speculative decoding)      | `Get-SpeedupType` in `ModelRunner.ps1`; the choice: `Llama Chat/web/js/model-picker.js` |
 | what is sent to the model, reading the answer | `Llama Chat/web/js/conversation.js`                       |
 | how messages look                             | `Llama Chat/web/js/messages.js`, `Llama Chat/web/css/chat.css` |
 | add a tool for the model                      | a new file in `Llama Chat/web/js/tools/`, then add it in `registry.js` (see below) |

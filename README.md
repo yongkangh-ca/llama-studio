@@ -53,6 +53,10 @@ When you switch to another chat and back, it opens where you were reading
 Long chats are summarized automatically when they no longer fit the model's memory
 (the meter next to the send button shows how full it is).
 
+**Faster answers:** some models have a speed-up helper file (MTP, dflash). Download it in Llama
+Explore (**Helper files** on the model's page), then choose it in Settings > **Speed-up file** and
+load the model again. The answers stay the same; in a test they came about 25% faster.
+
 ## Getting models (Llama Explore)
 
 Open **Llama Explore.bat** (in the `Llama Explore` folder), or click **Explore models** in Llama Chat's sidebar.
@@ -67,7 +71,8 @@ When you come back to Llama Chat, its model list shows the models you downloaded
 - **On this computer**: delete models you no longer need (not the one loaded in Llama Chat).
 - **Helper files**: some models come with files that are not models to chat with (small
   speed-up models, engram tables, imatrix data). They are listed under **Helper files** on the
-  model's page and can be downloaded too, into `models\helpers`. Llama Chat does not use them yet.
+  model's page and can be downloaded too, into `models\helpers`. Llama Chat can use the speed-up
+  ones (see "Faster answers" above).
 
 Models that need a Hugging Face login (a few official ones) can't be downloaded yet.
 

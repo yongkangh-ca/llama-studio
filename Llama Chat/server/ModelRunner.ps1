@@ -4,6 +4,10 @@
 #  Starts llama-server.exe with the chosen model (port 8080), tells whether
 #  it is ready, and stops it. One model at a time: loading another stops the
 #  one before. The list of models is in ModelFiles.ps1.
+#
+#  Speed-up (speculative decoding): a small helper file (from models\helpers,
+#  downloaded in Llama Explore) guesses the next few words, and the big model
+#  checks them all at once. Same answers, but faster when the guesses are right.
 # =====================================================================
 
 # Which llama.cpp runs the models is decided in Engine.ps1, each time a model
@@ -19,14 +23,18 @@ $Model = @{
     Process = $null    # the running llama-server.exe
     Name    = $null    # file name of the loaded model
     Vision  = $false   # can it see images?
+    Draft   = $null    # file name of the speed-up helper file, if one is used
     Ready   = $false   # has it finished loading?
     Engine  = $null    # the llama.cpp folder it runs from
 }
 
 # ---------- Starting and stopping ----------
 
-function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention) {
+# $draftPath: a speed-up helper file in models\helpers, or empty for none
+function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $draftPath) {
     $engine = Get-Engine   # with none installed: a message that says where to install it
+    $specType = $null
+    if ($draftPath) { $specType = Get-SpeedupType $draftPath }   # checks the file first
     Stop-Model
     $arguments = @(
         '-m', "`"$modelPath`"",
@@ -45,13 +53,33 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention) {
                   Sort-Object Length | Select-Object -First 1
     if ($visionFile) { $arguments += @('--mmproj', "`"$($visionFile.FullName)`"") }
 
+    # Speed-up helper file: -md is the file, --spec-type the kind of helper it is
+    if ($specType) { $arguments += @('-md', "`"$draftPath`"", '--spec-type', $specType) }
+
     $Model.Process = Start-Process -FilePath (Join-Path $engine.folder 'llama-server.exe') -ArgumentList $arguments `
         -WorkingDirectory $engine.folder -WindowStyle Hidden -PassThru `
         -RedirectStandardError $LogFile -RedirectStandardOutput $OutFile
     $Model.Engine = $engine.folder
     $Model.Name   = Split-Path $modelPath -Leaf
     $Model.Vision = [bool]$visionFile
+    $Model.Draft  = $(if ($specType) { Split-Path $draftPath -Leaf } else { $null })
     $Model.Ready  = $false
+}
+
+# The kind of speed-up helper, from its file name, as llama-server's --spec-type
+# calls it. Refuses files that are not a speed-up helper in models\helpers.
+function Get-SpeedupType($draftPath) {
+    $helpersDir = [IO.Path]::GetFullPath((Get-HelpersDir)).TrimEnd('\') + '\'
+    $full = [IO.Path]::GetFullPath([string]$draftPath)
+    if (-not $full.StartsWith($helpersDir, [StringComparison]::OrdinalIgnoreCase) -or $full -notlike '*.gguf' -or -not (Test-Path -LiteralPath $full)) {
+        throw 'The speed-up file must be a helper file in the models\helpers folder.'
+    }
+    $name = Split-Path $full -Leaf
+    if ($name -match '(?i)dflash2') { return 'draft-dflash2' }
+    if ($name -match '(?i)dflash')  { return 'draft-dflash' }
+    if ($name -match '(?i)mtp')     { return 'draft-mtp' }
+    if ($name -match '(?i)draft')   { return 'draft-simple' }
+    throw "$name is not a speed-up helper file."
 }
 
 function Stop-Model {
@@ -65,6 +93,7 @@ function Stop-Model {
     $Model.Engine  = $null
     $Model.Name    = $null
     $Model.Vision  = $false
+    $Model.Draft   = $null
     $Model.Ready   = $false
 }
 
@@ -84,6 +113,7 @@ function Get-ModelStatus {
         crashed = $crashed
         model   = $Model.Name
         vision  = $Model.Vision
+        draft   = $Model.Draft      # the speed-up helper file in use, or null
         noEngine = -not (Find-Engine)   # llama.cpp not installed yet (new computer)
     }
 }

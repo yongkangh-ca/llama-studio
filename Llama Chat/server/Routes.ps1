@@ -8,10 +8,10 @@
 
 $AppRoutes = [ordered]@{
 
-    # The models on this computer (ModelFiles.ps1)
+    # The models on this computer, and the helper files (for the speed-up) (ModelFiles.ps1)
     '/api/models' = {
         $dir = Get-ModelsDir
-        Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = @(Get-ModelList $dir) }
+        Send-Json $context @{ dir = $dir; exists = (Test-Path $dir); models = @(Get-ModelList $dir); helpers = @(Get-HelperList $dir) }
     }
 
     # The model: load, eject, status (ModelRunner.ps1)
@@ -19,7 +19,7 @@ $AppRoutes = [ordered]@{
     '/api/load' = {
         $modelPath = [string]$body.model
         if (-not (Test-Path $modelPath)) { Send-Json $context @{ error = 'Model file not found' } 400; return }
-        Start-Model $modelPath $body.ctx $body.ngl $body.flashAttn
+        Start-Model $modelPath $body.ctx $body.ngl $body.flashAttn ([string]$body.draft)
         Send-Json $context @{ ok = $true }
     }
     '/api/unload' = { Stop-Model; Send-Json $context @{ ok = $true } }
