@@ -36,6 +36,20 @@ Start with `. (Join-Path $PSScriptRoot '..\..\tests\TestHelpers.ps1')` (from `te
 - Start servers with `Start-TestServer`, and stop them in `finally` with `Stop-TestServer`:
   it ejects the model, so nothing is left running.
 - Stop only what the test started. Never close the user's windows.
-- Never write into an app's `data\` files (the user's chats and settings). Read them only.
+- Leave an app's `data\` files as they were (the user's chats and settings). A test that clicks
+  in a real window makes the page save its choices: keep the file with `Save-AppSettings` and put
+  it back in `finally` with `Restore-AppSettings`.
 - Never keep a process object of llama-server (`Get-Process`): use `Get-LlamaServers`.
 - Don't call `/api/hello` on a test server: after a hello it stops 30 seconds after the last one.
+
+## Tests that click in the real window
+
+`Start-TestWindow 'Llama Code'` opens the app's window with DevTools on port 9334, as a user
+would see it. `Invoke-PageScript` runs JavaScript in the page (click a button, read a text) and
+`Wait-PageValue` asks again until the page shows what you wait for. `Stop-TestWindow` closes it
+as the X button does: the app then ejects its model and stops by itself.
+Example: `Llama Code\tests\page.model-test.ps1`.
+
+- Put a PowerShell value into the JavaScript with `ConvertTo-Json $value` (paths have `\`).
+- Read the page again after a click: the page changes a moment later, and the old text may
+  still be there the first time you ask.

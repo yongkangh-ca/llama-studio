@@ -21,6 +21,14 @@ $AppRoutes = [ordered]@{
     '/api/status' = {
         $status = Get-ModelStatus
         $status.modelPort = $ModelPort   # the page shows it: Cline must use this port
+        # Working on a request? How full is its context? (ModelActivity.ps1)
+        $status.activity = $(if ($status.ready) { Get-ModelActivity } else { $null })
+        # Another app's model, which blocks loading here: @{ app; model } or $null
+        $status.otherModel = $null
+        if (-not $status.running) {
+            $other = @(Find-OtherModels | Where-Object { -not $_.leftBehind }) | Select-Object -First 1
+            if ($other) { $status.otherModel = @{ app = $other.app; model = $other.model } }
+        }
         Send-Json $context $status
     }
     '/api/load' = {
@@ -31,6 +39,9 @@ $AppRoutes = [ordered]@{
     }
     '/api/unload' = { Stop-Model; Send-Json $context @{ ok = $true } }
     '/api/log'    = { Send-Json $context @{ log = (Get-LogTail) } }
+
+    # Memory and graphics memory now (Computer.ps1): the hint before loading
+    '/api/computer' = { Send-Json $context (Get-ComputerMemory) }
 
     # The page's choices (the model, context length...). With a body: save them. (Settings.ps1)
     '/api/pagesettings' = {

@@ -10,7 +10,7 @@ They are not part of any app. Tests are in `tests\` and in each app's `tests\` (
 | `project-map.ps1` | The folders and files as a tree, with the first line of each file's header comment. `-Folder 'Llama Code'` for one app, `-NoNotes` for names only. | No |
 | `llama-status.ps1` | Which apps are open, which model runs on which port and for which app (`bin\running-model.json`), graphics memory, free memory. Run it before and after a test. | No |
 | `call-api.ps1` | Calls an app's `/api/...` address as its page does (POST, header, UTF-8). `-App Chat -Path /api/status`. | Depends on the address: read the app's `server\Routes.ps1` first |
-| `page-devtools.ps1` | Looks into an open app window: `-Run "<JavaScript>"` runs code in the page, `-Screenshot x.png` saves a picture. The app must be started with DevTools on port 9334 (see the script's header). | Only what your JavaScript does |
+| `page-devtools.ps1` | Looks into an open app window: `-Run "<JavaScript>"` (or `-RunFile x.js`, for code with double quotes) runs code in the page, `-Screenshot x.png` saves a picture. The app must be started with DevTools on port 9334 (see the script's header). | Only what your JavaScript does |
 | `make-shortcut.ps1` | Makes an app's desktop shortcut (hidden console, the app's icon). `-App Code`. | Writes `<Desktop>\Llama <App>.lnk` |
 | `make-app-icon.ps1` | Makes an app icon: the llama with a round badge and a short text. Made `Llama Code\code.ico`. Run it from PowerShell, not Git Bash (Git Bash turns `</>` into a path). | Writes the `.ico` (and a `.preview.png` to delete) |
 

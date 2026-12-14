@@ -34,7 +34,8 @@ The computer can hold only one model in graphics memory and normal memory. So:
 
 - Loading another model in Llama Chat stops the one before (`Start-Model` calls `Stop-Model`).
 - If another app (Llama Code, later) has a model loaded, loading is refused with a message
-  that names the app: `Assert-NoOtherModel` in `server/ModelRunner.ps1`. Llama Chat never stops
+  that names the app: `Assert-NoOtherModel` in `server/ModelRunner.ps1` (`Find-OtherModels`
+  only looks, for a page to show it before Load). Llama Chat never stops
   a model it did not start.
 - The app that starts a model writes `bin\running-model.json`:
   `{ app, appPid, pid, port, model }` (`appPid`: its control server; `pid`: llama-server).
@@ -106,7 +107,7 @@ All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTUR
 | To change... | look in |
 |---|---|
 | how llama-server is started (its flags) | `Start-Model` in `server/ModelRunner.ps1` |
-| the one-model rule | `Assert-NoOtherModel`, `Get-ModelOwner` in `server/ModelRunner.ps1` |
+| the one-model rule | `Assert-NoOtherModel`, `Find-OtherModels`, `Get-ModelOwner` in `server/ModelRunner.ps1` (a copy, also in Llama Code) |
 | the speed-up file | `Get-SpeedupType` in `server/ModelRunner.ps1`; the choice: `web/js/model-picker.js` |
 | what is sent to the model, reading the answer, timing numbers | `web/js/conversation.js` |
 | how messages look | `web/js/messages.js`, `web/css/chat.css` |

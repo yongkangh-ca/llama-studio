@@ -8,6 +8,7 @@
 #    cmd /c "Llama Code\Llama Code.bat"
 #
 #  Run:  ... tools\page-devtools.ps1 -App Code -Run "(() => document.title)()"
+#        ... tools\page-devtools.ps1 -App Code -RunFile C:\temp\check.js
 #        ... tools\page-devtools.ps1 -App Code -Screenshot C:\temp\code.png
 #  Wrap JavaScript in a function as above: a top-level "const" stays declared,
 #  and running the same code twice then fails. "JS ERROR: ..." means it threw.
@@ -16,12 +17,14 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Chat', 'Explore', 'Code')][string]$App,
     [string]$Run = '',          # JavaScript to run; its value is printed (promises are awaited)
+    [string]$RunFile = '',      # or: a file with the JavaScript (no trouble with quotes on the command line)
     [string]$Screenshot = '',   # or: a .png file to save the page into
     [int]$TimeoutSeconds = 120,
     [int]$DevToolsPort = 9334
 )
 
 $ErrorActionPreference = 'Stop'
+if ($RunFile) { $Run = [IO.File]::ReadAllText($RunFile) }
 $StudioDir = Split-Path -Parent $PSScriptRoot
 $appInfo = [IO.File]::ReadAllText((Join-Path $StudioDir "Llama $App\app.json")) | ConvertFrom-Json
 

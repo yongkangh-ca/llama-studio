@@ -22,6 +22,8 @@ try {
     Write-Output '--- Llama Chat loads first'
     Test-Check 'Chat loads' ((Invoke-AppApi $chat '/api/load' $load).ok)
     Wait-ModelReady $chat | Out-Null
+    $codeStatus = Invoke-AppApi $code '/api/status'
+    Test-Check "Code's status names Chat's model before you press Load" ($codeStatus.otherModel.app -eq 'Llama Chat') "$($codeStatus.otherModel | ConvertTo-Json -Compress)"
     $answer = Invoke-AppApi $code '/api/load' $load
     Test-Check 'Code is refused while Chat has the model' ($answer.error -match 'loaded in Llama Chat') "$($answer | ConvertTo-Json -Compress)"
     Test-Check "Code's refusal did not stop Chat's model" ((Invoke-AppApi $chat '/api/status').ready)

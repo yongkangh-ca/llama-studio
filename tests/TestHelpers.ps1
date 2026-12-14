@@ -15,8 +15,16 @@
 #    Test-Check 'what' $condition     prints PASS or FAIL and counts them
 #    Complete-Test                    prints the count; exit code 1 if anything failed
 #
+#  The real window (for tests that click in the page):
+#    Start-TestWindow 'Llama Code'    opens the app's window with DevTools on port 9334
+#    Invoke-PageScript $window '(() => ...)()'   runs JavaScript in its page, returns the value
+#    Wait-PageValue $window '...' { param($v) $v -eq 'x' }   asks again until the check is true
+#    Stop-TestWindow $window          closes it as the user would; its server stops by itself
+#    Save-AppSettings / Restore-AppSettings   a page saves its choices in data\settings.json:
+#                                     keep the user's file and put it back (in finally)
+#
 #  Rules the helpers keep (see CLAUDE.md): never touch an app the user has open,
-#  stop only what the test started, never write into an app's data\ files.
+#  stop only what the test started, leave an app's data\ files as they were.
 # =====================================================================
 
 $ErrorActionPreference = 'Stop'
@@ -146,4 +154,98 @@ function Read-ModelOwnerFile {
     $file = Join-Path $StudioDir 'bin\running-model.json'
     if (-not (Test-Path $file)) { return $null }
     return [IO.File]::ReadAllText($file) | ConvertFrom-Json
+}
+
+# ---------- The real window ----------
+
+$DevToolsPort = 9334
+
+# Opens the app's window as its .bat does (conhost --headless), with DevTools on,
+# and waits until its page is there. Refuses if the app is open already.
+function Start-TestWindow([string]$appName) {
+    $info = Get-AppInfo $appName
+    if (Test-PortListening $info.port) { throw "$appName is open (port $($info.port)). Close it before testing." }
+    if (Test-PortListening $DevToolsPort) { throw "DevTools port $DevToolsPort is taken: close the app window that has it." }
+
+    $windowFile = Join-Path $info.folder 'window\Window.ps1'
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$DevToolsPort"   # the window inherits it
+    try {
+        Start-Process (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList `
+            '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$windowFile`""
+    } finally {
+        Remove-Item Env:\WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+    }
+    for ($i = 0; $i -lt 60; $i++) {
+        Start-Sleep -Milliseconds 500
+        try {
+            $pages = Invoke-RestMethod "http://127.0.0.1:$DevToolsPort/json"
+            $page = @($pages) | ForEach-Object { $_ } | Where-Object { $_.url -like "*127.0.0.1:$($info.port)*" }
+            if ($page) {
+                # The window's PowerShell, to close it later (this test started it)
+                $window = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+                    Where-Object { $_.CommandLine -like "*$windowFile*" } | Select-Object -First 1
+                $info.windowProcessId = $window.ProcessId
+                Start-Sleep 2   # let the page's modules start
+                return $info
+            }
+        } catch {}
+    }
+    throw "$appName's window did not show its page within 30 seconds."
+}
+
+# Runs JavaScript in the window's page (tools\page-devtools.ps1) and returns its value.
+# Wrap the code in a function, "(() => { ... })()": a top-level const stays declared.
+function Invoke-PageScript($window, [string]$javaScript) {
+    $tool = Join-Path $StudioDir 'tools\page-devtools.ps1'
+    $appShortName = $window.name -replace '^Llama ', ''
+    # Through a file: Windows PowerShell 5.1 breaks double quotes in arguments to programs
+    $scriptFile = Join-Path $env:TEMP "llama-studio-test-$PID.js"
+    [IO.File]::WriteAllText($scriptFile, $javaScript)
+    try {
+        $value = & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -App $appShortName -RunFile $scriptFile
+    } finally {
+        Remove-Item $scriptFile -ErrorAction SilentlyContinue
+    }
+    if ("$value" -like 'JS ERROR:*') { throw "In the page: $value" }
+    return "$value"
+}
+
+# Asks the page again every second until $isDone says yes; returns the last value
+function Wait-PageValue($window, [string]$javaScript, [scriptblock]$isDone, [int]$timeoutSeconds = 180) {
+    $value = $null
+    for ($i = 0; $i -lt $timeoutSeconds; $i++) {
+        $value = Invoke-PageScript $window $javaScript
+        if (& $isDone $value) { return $value }
+        Start-Sleep 1
+    }
+    return $value
+}
+
+# Closes the window as the user would (the X button). Its server notices and
+# stops a few seconds later, after running whenClosing (ejecting the model).
+function Stop-TestWindow($window) {
+    if (-not $window -or -not $window.windowProcessId) { return }
+    $process = Get-Process -Id $window.windowProcessId -ErrorAction SilentlyContinue
+    if ($process) { [void]$process.CloseMainWindow() }
+    for ($i = 0; $i -lt 40; $i++) {
+        if (-not (Test-PortListening $window.port)) { return }
+        Start-Sleep -Milliseconds 500
+    }
+    Write-Output "NOTE  $($window.name)'s server still runs 20 seconds after its window closed."
+}
+
+# ---------- The user's settings file ----------
+
+# The page saves its choices in data\settings.json. A test that clicks in the page
+# keeps the user's file first and puts it back afterwards, exactly as it was.
+function Save-AppSettings([string]$appName) {
+    $file = Join-Path (Get-AppInfo $appName).folder 'data\settings.json'
+    $kept = @{ file = $file; bytes = $null }
+    if (Test-Path $file) { $kept.bytes = [IO.File]::ReadAllBytes($file) }
+    return $kept
+}
+
+function Restore-AppSettings($kept) {
+    if ($null -ne $kept.bytes) { [IO.File]::WriteAllBytes($kept.file, $kept.bytes) }
+    elseif (Test-Path $kept.file) { Remove-Item $kept.file }
 }

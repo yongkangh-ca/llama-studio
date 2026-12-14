@@ -92,6 +92,22 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $dra
 # behind by an app that is no longer open (it crashed, or was stopped by
 # force) is stopped instead, so it does not block loading forever.
 function Assert-NoOtherModel {
+    foreach ($other in Find-OtherModels) {
+        if ($other.leftBehind) {
+            try { Stop-Process -Id $other.processId -Force -ErrorAction Stop } catch {}
+            Wait-ProcessGone $other.processId
+            Remove-Item -LiteralPath $OwnerFile -ErrorAction SilentlyContinue
+            continue
+        }
+        throw "$($other.model) is loaded in $($other.app). This computer runs one model at a time: " +
+              "eject it in $($other.app) first."
+    }
+}
+
+# The running llama-servers this app did not start, each with who started it:
+# @{ processId; app; model; leftBehind }. Only looks: stops nothing, so a page
+# may ask it often ("Llama Chat has a model: Load is not possible now").
+function Find-OtherModels {
     $servers = @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" -ErrorAction SilentlyContinue)
     foreach ($server in $servers) {
         $isOurs = $Model.Process -and -not $Model.Process.HasExited -and $server.ProcessId -eq $Model.Process.Id
@@ -103,14 +119,8 @@ function Assert-NoOtherModel {
         if (-not $server.CommandLine) { continue }
 
         $owner = Get-ModelOwner $server
-        if ($owner.leftBehind) {
-            try { Stop-Process -Id $server.ProcessId -Force -ErrorAction Stop } catch {}
-            Wait-ProcessGone $server.ProcessId
-            Remove-Item -LiteralPath $OwnerFile -ErrorAction SilentlyContinue
-            continue
-        }
-        throw "$($owner.model) is loaded in $($owner.app). This computer runs one model at a time: " +
-              "eject it in $($owner.app) first."
+        $owner.processId = $server.ProcessId
+        $owner
     }
 }
 

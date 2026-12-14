@@ -6,9 +6,9 @@ do the coding. This file is the map of this app only, for people and AI assistan
 it. The map of all of Llama Studio is [../ARCHITECTURE.md](../ARCHITECTURE.md): read that first.
 The plan, and the user's decisions, are in [../LLAMA-CODE-DESIGN.md](../LLAMA-CODE-DESIGN.md).
 
-**State (2026-12-13): step 2 of the design is built.** The app starts, has its window, icon,
-desktop shortcut, its server with the model addresses, and a page with four empty parts. The
-model part, the dashboard, the Cline part and the connection part come next (design, section 10).
+**State (2026-12-13): steps 1 to 3 of the design are built.** The app starts (window, icon,
+desktop shortcut) and its Model part works: pick a model, Load, Eject, see what it does. The
+dashboard, the Cline part and the connection part come next (design, section 10).
 
 ## The big picture
 
@@ -26,15 +26,16 @@ model part, the dashboard, the Cline part and the connection part come next (des
 
 - **Llama Code's model runs on 8081**, Llama Chat's on 8080, so it is always clear which app's
   model a tool talks to. Cline uses `http://127.0.0.1:8081/v1`.
-- **No model at first.** The user picks one in Llama Code (later: remembered in
-  `data\settings.json`). Nothing loads by itself.
+- **No model at first.** The user picks one in Llama Code; the choice is remembered in
+  `data\settings.json` for next time. Nothing loads by itself: only the Load button loads.
 - **One model on the computer.** If Llama Chat has a model loaded, Llama Code can't load one, and
   the other way round. The same `ModelRunner.ps1` (a copy shared with Llama Chat) does this:
   "One model on the computer" in [../Llama Chat/ARCHITECTURE.md](../Llama%20Chat/ARCHITECTURE.md).
 - **Closing the window ejects the model** (`whenClosing`: `Stop-Model`), like Llama Chat. The
   window says hello every 5 seconds, so a minimized window keeps the model loaded.
 - **The page talks only to its control server.** `pageMayConnectTo` is empty: the page never
-  calls the model itself. The dashboard (later) gets its numbers through the control server.
+  calls the model itself. What the model is doing comes through the control server too
+  (`/api/status` asks llama-server's `/slots`).
 
 ## Files
 
@@ -48,18 +49,43 @@ Llama Code/
 ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
 │   ├─ Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1   (copies, every app)
 │   ├─ ModelRunner.ps1    (copy, shared with Llama Chat) starting and stopping llama-server
+│   ├─ ModelActivity.ps1  what the model is doing: working or not, context used (llama-server /slots)
+│   ├─ Computer.ps1       free memory and graphics memory now (CIM, nvidia-smi)
 │   └─ Routes.ps1         this app's addresses (/api/...)
 ├─ window/                Window.ps1 and the WebView2 files (copies), webview-data (not in Git)
 ├─ web/
 │   ├─ code.html          the page: the model, dashboard, Cline and connection parts
 │   ├─ css/               base.css (copy), code.css
 │   └─ js/                start with main.js; api.js, util.js, format.js are copies
+│       ├─ settings.js    the page's choices, kept in data\settings.json
+│       └─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
 ├─ tests/                 see "Testing" below
 └─ data/                  created by the app (not in Git): settings.json, window.json,
                           server.log and server.out.log (llama-server's messages)
 ```
 
 The shared files are checked by `.claude\skills\how-to-write-code\compare-copies.ps1`.
+
+## The Model part (web/js/model-part.js)
+
+- **Choices**: the model ("Pick a model…" until the user picks one), the speed-up file (shown
+  only if the model has one in `models\<author>\helper\<model>`), context length (default
+  131,072), GPU layers (empty = auto), flash attention (on). Each change is saved at once.
+  While a model runs, the choices are locked: llama-server takes them only when it starts.
+- **The button**: Load (off until a model is picked, and while another app has a model),
+  Cancel while loading, Eject when loaded.
+- **The state** (asked every 2 seconds): no model; loading (with seconds); ready or working,
+  with the context used; "<model> is loaded in Llama Chat ... eject it there"; the model
+  stopped (then the end of its log is shown below, asked once). A load refused by the server
+  shows its message in red under the button.
+- **The dot**: grey none, yellow loading, green ready, blue (blinking) working, red stopped.
+- **Memory hint** (memory asked every 10 seconds; `nvidia-smi` is slow): before loading, the
+  model's size against free graphics memory; what does not fit runs from memory, and the hint
+  says about how much memory stays free while the model works (yellow under 3 GB, red under
+  1 GB). A rough guess: the context needs more. In the hard test of 2026-12-13 it was close
+  (guess 5.9 GB free, lowest seen 7.0 GB for IQ3_XXS). While a model runs here or in another
+  app, it shows only the numbers now.
+- **New models** from Llama Explore show up when the window gets the focus, or with Refresh.
 
 ## Addresses (server/Routes.ps1)
 
@@ -68,11 +94,12 @@ The model addresses are the same as Llama Chat's, so the model part can work the
 | Address | What it does |
 |---|---|
 | `/api/models` | The models and helper files on this computer |
-| `/api/status` | The model: running, ready, crashed, name, vision, speed-up file, and `modelPort` (8081) |
+| `/api/status` | The model: running, ready, crashed, name, vision, speed-up file; `modelPort` (8081); `activity` (`working`, `contextUsed`, `contextSize`, while ready); `otherModel` (`app`, `model`: another app's model, which blocks Load) |
 | `/api/load` | Load a model: `{ model, ctx, ngl, flashAttn, draft }`. Refused with `{ error }` while another app has a model |
 | `/api/unload` | Eject the model |
 | `/api/log` | The last 60 lines of llama-server's messages |
-| `/api/pagesettings` | Read and save the page's choices |
+| `/api/computer` | Free and total memory; graphics card name, total and used memory (bytes) |
+| `/api/pagesettings` | Read and save the page's choices: `model`, `contextSize`, `gpuLayers`, `flashAttention`, `speedups` (per model path) |
 
 All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTURE.md).
 
@@ -91,6 +118,9 @@ writing speed) and `f_keep` (how much was taken from the cache).
 | how llama-server is started | `Start-Model` in `server/ModelRunner.ps1` (a copy: change Llama Chat's too) |
 | what an address does | `server/Routes.ps1` |
 | the page | `web/code.html`, `web/css/code.css`, `web/js/main.js` |
+| the Model part (choices, states, memory hint) | `web/js/model-part.js`; default context: `DEFAULT_CONTEXT` there |
+| "working" and context numbers | `server/ModelActivity.ps1` |
+| which other app has the model | `Find-OtherModels` in `server/ModelRunner.ps1` (a copy) |
 | the icon | `tools\make-app-icon.ps1` (run from PowerShell, not Git Bash) |
 | the desktop shortcut | `tools\make-shortcut.ps1 -App Code` |
 
@@ -98,11 +128,19 @@ writing speed) and `f_keep` (how much was taken from the cache).
 
 Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/README.md](../tests/README.md).
 
-- `tests\server.test.ps1`: the server alone: model port 8081, no model at start, the page,
-  the page may not talk to port 8080, settings and log answer. No model.
+- `tests\server.test.ps1`: the server alone: model port 8081, no model at start, no activity,
+  `otherModel`, `/api/computer`, the page, the page may not talk to port 8080, settings and log
+  answer. No model.
+- `tests\model.model-test.ps1`: through the server: load, `activity` (context size, working
+  while a request runs, context used after it), eject, and a file that is not a model (crashed,
+  the log says why). Loads the smallest model once.
+- `tests\page.model-test.ps1`: the real window, clicked: nothing picked at first, pick, Load,
+  Ready, choices locked and saved, Eject, the crash log shows, closing the window ejects. It
+  keeps the user's `data\settings.json` and puts it back.
 - `tests\chat-and-code.model-test.ps1`: the real servers of both apps: Chat loads, Code is
   refused, Chat ejects, Code loads on 8081 (`/health` and `/metrics` answer), Chat is refused,
   closing Code ejects. Loads the smallest model twice.
-- To look at the real window: start it with DevTools
-  (`$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9334'`, then
-  `cmd /c "Llama Code\Llama Code.bat"`) and use `tools\page-devtools.ps1 -App Code`.
+- To look at the real window yourself: `Start-TestWindow 'Llama Code'` (tests\TestHelpers.ps1),
+  or start it with DevTools (`$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9334'`,
+  then `cmd /c "Llama Code\Llama Code.bat"`), and use `tools\page-devtools.ps1 -App Code`
+  (`-Screenshot` to see it).

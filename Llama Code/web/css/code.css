@@ -25,3 +25,35 @@ body.code-page { flex-direction: column; }
   border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; background: var(--bg);
 }
 .code-part h2 { font-size: 15px; margin: 0 0 8px; }
+
+/* ---------- Model part (js/model-part.js) ---------- */
+
+.model-part { grid-column: 1 / -1; }   /* the whole width: it has the most to show */
+.model-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.model-row select { flex: 1; min-width: 0; }
+.model-row #refreshModelsButton { flex: none; }
+.model-row #loadButton { flex: none; min-width: 84px; }
+.model-state { font-size: 13.5px; overflow-wrap: anywhere; }
+
+.model-choices { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-bottom: 12px; }
+.model-choices label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.model-choices label select, .model-choices label input[type=text] { width: 130px; color: var(--text); }
+.model-choices label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); padding-bottom: 7px; }
+
+/* The state dot: grey none, yellow loading, green ready, blue working, red stopped */
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ready   { background: var(--ok); }
+.dot.working { background: var(--accent); animation: pulse 1s infinite; }
+.dot.loading { background: var(--warn); animation: pulse 1s infinite; }
+.dot.error   { background: var(--danger); }
+@keyframes pulse { 50% { opacity: .3; } }
+
+.load-error { color: var(--danger); font-size: 13px; margin: 0 0 8px; }
+.hint.warn   { color: var(--warn); }
+.hint.danger { color: var(--danger); font-weight: 600; }
+
+#errorLog {
+  margin: 10px 0 0; max-height: 200px; overflow: auto; padding: 10px 12px; border-radius: 8px;
+  font: 12px/1.45 Consolas, monospace; background: var(--code-bg); color: var(--danger);
+  white-space: pre-wrap;
+}

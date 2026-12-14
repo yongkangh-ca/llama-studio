@@ -7,7 +7,7 @@
     "startPage": "code.html",
     "pageMayConnectTo": [],
     "serverParts": ["Http.ps1", "Settings.ps1", "ModelFiles.ps1", "Engine.ps1",
-                    "ModelRunner.ps1", "Routes.ps1"],
+                    "ModelRunner.ps1", "ModelActivity.ps1", "Computer.ps1", "Routes.ps1"],
     "whenClosing": ["Stop-Model"],
     "otherApps": {}
 }

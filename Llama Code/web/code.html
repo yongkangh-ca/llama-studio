@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- Llama Code: runs a model for coding helpers in VS Code (Cline) and shows
      what the model and the computer are doing. Run by js/main.js.
-     For now (step 2 of LLAMA-CODE-DESIGN.md) only the frame: the model, the
+     Built so far (LLAMA-CODE-DESIGN.md, section 10): the Model part. The
      dashboard, the Cline part and the connection part come next. -->
 <html lang="en" translate="no">
 <head>
@@ -21,13 +21,42 @@
 
 <header class="code-top">
   <div class="brand">🦙 Llama Code</div>
-  <span id="modelState" class="hint">Asking the control server…</span>
+  <span id="topState" class="hint">Asking the control server…</span>
 </header>
 
 <main class="code-parts">
-  <section class="code-part">
+  <!-- The model (js/model-part.js) -->
+  <section class="code-part model-part">
     <h2>Model</h2>
-    <p class="hint">Pick, load and eject the coding model here. Coming in the next step.</p>
+    <div class="model-row">
+      <span id="statusDot" class="dot"></span>
+      <select id="modelSelect" title="The model to run for coding helpers"></select>
+      <button id="refreshModelsButton" type="button" class="ghost" title="Read the models folder again">Refresh</button>
+    </div>
+    <div class="model-row">
+      <select id="speedupSelect" hidden title="A small helper file that makes answers faster"></select>
+    </div>
+    <div class="model-choices">
+      <label>Context length
+        <select id="contextSize" title="How much one conversation can hold. Cline sends a lot: 131,072 is a good start.">
+          <option value="16384">16,384</option>
+          <option value="32768">32,768</option>
+          <option value="65536">65,536</option>
+          <option value="131072">131,072</option>
+          <option value="262144">262,144</option>
+        </select>
+      </label>
+      <label>GPU layers <input id="gpuLayers" type="text" inputmode="numeric" placeholder="auto"
+        title="How many layers run on the graphics card. Empty: llama.cpp decides (fills the card)."></label>
+      <label class="check"><input type="checkbox" id="flashAttention"> Flash attention</label>
+    </div>
+    <div class="model-row">
+      <button id="loadButton" type="button" class="primary">Load</button>
+      <span id="modelState" class="model-state"></span>
+    </div>
+    <p id="loadError" class="load-error" hidden></p>
+    <p id="memoryHint" class="hint"></p>
+    <pre id="errorLog" hidden></pre>
   </section>
   <section class="code-part">
     <h2>Dashboard</h2>

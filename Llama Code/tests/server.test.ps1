@@ -12,6 +12,13 @@ try {
     $status = Invoke-AppApi $server '/api/status'
     Test-Check 'status answers, with model port 8081' ($status.modelPort -eq 8081) "modelPort=$($status.modelPort)"
     Test-Check 'no model loaded at start (no default model)' (-not $status.running)
+    Test-Check 'no activity without a model' ($null -eq $status.activity)
+    $othersRunning = @(Get-LlamaServers).Count -gt 0
+    Test-Check "otherModel says if another app's model runs" ([bool]$status.otherModel -eq $othersRunning)
+
+    $computer = Invoke-AppApi $server '/api/computer'
+    Test-Check 'computer: memory is known' ($computer.totalMemory -gt 0 -and $computer.freeMemory -gt 0)
+    Test-Check 'computer: graphics card name and size go together' ([bool]$computer.gpuName -eq ($computer.gpuTotal -gt 0))
 
     $page = Invoke-WebRequest "http://127.0.0.1:$($server.port)/" -UseBasicParsing
     Test-Check 'the page is code.html' ($page.Content -match '<title>Llama Code</title>')
