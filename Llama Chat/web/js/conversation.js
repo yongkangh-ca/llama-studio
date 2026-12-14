@@ -9,7 +9,7 @@
 
 import { $, ICONS } from './util.js';
 import { state } from './state.js';
-import { streamChat } from './api.js';
+import { streamChat } from './model-api.js';
 import { saveChat } from './chat-files.js';
 import { newChat, showChatList } from './chat-list.js';
 import { showPendingFiles } from './attachments.js';

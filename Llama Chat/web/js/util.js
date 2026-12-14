@@ -1,5 +1,5 @@
 // =====================================================================
-//  Small helpers used all over the app (both windows)
+//  Small helpers used all over the app (every app)
 //  Sizes, numbers and dates as text: see format.js
 // =====================================================================
 

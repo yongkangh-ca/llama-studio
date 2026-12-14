@@ -1,0 +1,149 @@
+# =====================================================================
+#  Test helpers, for the test scripts in tests\ and in each app's tests\
+#
+#  Load it at the top of a test:   . (Join-Path $PSScriptRoot '..\..\tests\TestHelpers.ps1')
+#  (from Llama Studio\tests itself: '.\TestHelpers.ps1')
+#
+#  What is here:
+#    Start-TestServer 'Llama Chat'    starts an app's control server, hidden,
+#                                     and refuses if the app is open already
+#    Stop-TestServer $server          ejects its model, stops it (always, in finally)
+#    Invoke-AppApi $server '/api/status' @{ ... }   POST to the app, UTF-8, header set
+#    Wait-ModelReady $server          until /api/status says ready (or fails)
+#    Find-TestModel                   the smallest model in the models folder
+#    Get-LlamaServers                 the running llama-server.exe (CIM, no handles)
+#    Test-Check 'what' $condition     prints PASS or FAIL and counts them
+#    Complete-Test                    prints the count; exit code 1 if anything failed
+#
+#  Rules the helpers keep (see CLAUDE.md): never touch an app the user has open,
+#  stop only what the test started, never write into an app's data\ files.
+# =====================================================================
+
+$ErrorActionPreference = 'Stop'
+# A dot-sourced file gets its own $PSScriptRoot: this tests folder, wherever the test is
+$StudioDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Script:Passed = 0
+$Script:Failed = 0
+
+# ---------- Results ----------
+
+function Test-Check([string]$what, $isTrue, [string]$detail = '') {
+    $isTrue = [bool]$isTrue   # any value: $null, "" and 0 count as false
+    if ($isTrue) { $Script:Passed++; Write-Output "PASS  $what" }
+    else         { $Script:Failed++; Write-Output "FAIL  $what  $detail" }
+}
+
+function Complete-Test {
+    Write-Output ''
+    Write-Output "$Script:Passed passed, $Script:Failed failed."
+    if ($Script:Failed -gt 0) { exit 1 }
+}
+
+# ---------- An app's control server ----------
+
+function Get-AppInfo([string]$appName) {
+    $folder = Join-Path $StudioDir $appName
+    $app = [IO.File]::ReadAllText((Join-Path $folder 'app.json')) | ConvertFrom-Json
+    return @{ name = $appName; folder = $folder; port = [int]$app.port; modelPort = [int]$app.modelPort }
+}
+
+function Test-PortListening([int]$port) {
+    return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+}
+
+# Starts the app's server\Server.ps1 in a hidden PowerShell. It runs until
+# Stop-TestServer: without a window it never gets "hello", so it does not stop by itself.
+function Start-TestServer([string]$appName) {
+    $info = Get-AppInfo $appName
+    if (Test-PortListening $info.port) {
+        throw "$appName is open (port $($info.port)). Close it before testing."
+    }
+    $serverFile = Join-Path $info.folder 'server\Server.ps1'
+    $info.process = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList `
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$serverFile`""
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 500
+        if ($info.process.HasExited) { throw "$appName's server stopped while starting." }
+        # Ask for the page, not /api/hello: after a hello, the server stops 30 seconds
+        # after the last one, as if its window had closed.
+        try { Invoke-WebRequest "http://127.0.0.1:$($info.port)/" -UseBasicParsing | Out-Null; return $info } catch {}
+    }
+    throw "$appName's server did not answer within 20 seconds."
+}
+
+# Ejects the model (whenClosing runs on /api/quit) and waits for the server to end.
+# Only the server this test started: by its process.
+function Stop-TestServer($server) {
+    if (-not $server -or -not $server.process) { return }
+    try { Invoke-AppApi $server '/api/quit' | Out-Null } catch {}
+    if (-not $server.process.WaitForExit(15000)) { Stop-Process -Id $server.process.Id -Force }
+}
+
+# POST to an app's control server, as its page does. $data becomes JSON, sent
+# as UTF-8 bytes (Windows PowerShell 5.1 would not send Chinese text right).
+# Error replies ({ error }) are returned, not thrown.
+function Invoke-AppApi($server, [string]$path, $data) {
+    $url = "http://127.0.0.1:$($server.port)$path"
+    # [byte[]] on the variable: "$x = if ... { bytes }" would make it a list of numbers
+    [byte[]]$bytes = @()
+    if ($data) { $bytes = [Text.Encoding]::UTF8.GetBytes(($data | ConvertTo-Json -Depth 10)) }
+    try {
+        return Invoke-RestMethod -Uri $url -Method Post -Headers @{ 'X-Llama-Studio' = '1' } -Body $bytes -ContentType 'application/json'
+    } catch {
+        $response = $_.Exception.Response
+        if (-not $response) { throw }
+        $text = (New-Object IO.StreamReader($response.GetResponseStream())).ReadToEnd()
+        try { return $text | ConvertFrom-Json } catch { return @{ error = $text } }
+    }
+}
+
+# ---------- The model ----------
+
+function Wait-ModelReady($server, [int]$timeoutSeconds = 180) {
+    for ($i = 0; $i -lt $timeoutSeconds; $i++) {
+        $status = Invoke-AppApi $server '/api/status'
+        if ($status.ready) { return $status }
+        if ($status.crashed) { throw "The model stopped while loading. Log: $((Invoke-AppApi $server '/api/log').log)" }
+        Start-Sleep 1
+    }
+    throw "The model was not ready after $timeoutSeconds seconds."
+}
+
+# The smallest model (all parts of a split model added up): loads fastest.
+# Returns the path to load: the file itself, or the first part.
+function Find-TestModel {
+    $modelsDir = Join-Path $StudioDir 'models'
+    $files = Get-ChildItem $modelsDir -Recurse -Filter '*.gguf' -File |
+        Where-Object { $_.FullName -notmatch '\\helper\\' -and $_.Name -notmatch '(?i)mmproj' }
+    # "X-00001-of-00002.gguf" and "X-00002-of-00002.gguf" are one model: X
+    $smallest = $files |
+        Group-Object { Join-Path $_.DirectoryName ($_.Name -replace '-\d{5}-of-\d{5}\.gguf$', '') } |
+        Sort-Object { ($_.Group | Measure-Object Length -Sum).Sum } |
+        Select-Object -First 1
+    if (-not $smallest) { throw "No model in ${modelsDir}: download one in Llama Explore." }
+    return ($smallest.Group | Sort-Object Name | Select-Object -First 1).FullName
+}
+
+# Settings for a quick test load: small context, so it loads fast
+function New-TestLoad([string]$modelPath) {
+    return @{ model = $modelPath; ctx = 8192; ngl = ''; flashAttn = $true; draft = '' }
+}
+
+# Running llama-server.exe, asked by number through CIM. Never keep a process
+# object of llama-server in a test: a stopped one stays in the process list
+# while anyone holds it. Entries with no command line are stopping: left out.
+function Get-LlamaServers {
+    return @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine } |
+        ForEach-Object {
+            $port = if ($_.CommandLine -match '--port\s+(\d+)') { [int]$Matches[1] } else { 0 }
+            @{ pid = $_.ProcessId; port = $port }
+        })
+}
+
+# The note of the app that has the model (bin\running-model.json), or $null
+function Read-ModelOwnerFile {
+    $file = Join-Path $StudioDir 'bin\running-model.json'
+    if (-not (Test-Path $file)) { return $null }
+    return [IO.File]::ReadAllText($file) | ConvertFrom-Json
+}

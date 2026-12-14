@@ -1,6 +1,6 @@
 # =====================================================================
 #  Http: reading requests and sending replies, and the security rules
-#  for both  (loaded by Server.ps1; the same in both apps)
+#  for both  (loaded by Server.ps1; the same in every app)
 # =====================================================================
 
 # Which file types the pages may load, and how to label them

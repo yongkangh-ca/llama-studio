@@ -58,7 +58,7 @@ function Get-FirstEngineKind {
 
 # Keeps the newest two builds and deletes the others (never one a model is running from)
 function Remove-OldEngines {
-    $running = Get-RunningModel   # ModelFiles.ps1: is Llama Chat running a model now?
+    $running = Get-RunningModel   # ModelFiles.ps1: is an app (Llama Chat, Llama Code) running a model now?
     $inUse = if ($running) { $running.engineFolder } else { $null }
     foreach ($old in (Get-EngineFolders | Select-Object -Skip 2)) {
         if ($old.folder -eq $inUse) { continue }
@@ -193,7 +193,7 @@ function Get-EngineStatus {
     $current = Find-Engine
     $saved   = (Read-Settings).engine
     $latest  = if ($saved) { $saved.latest } else { $null }
-    $running = Get-RunningModel   # the model Llama Chat runs now, if any (ModelFiles.ps1)
+    $running = Get-RunningModel   # the model Llama Chat or Llama Code runs now, if any (ModelFiles.ps1)
     $needsRuntime = $latest -and $latest.runtime -and (-not $current -or $latest.kind -ne $current.kind)
     return @{
         current   = $(if ($current) { @{ build = $current.build; kind = $current.kind } } else { $null })

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Llama Code: runs a model for coding helpers in VS Code (Cline) and shows
+     what the model and the computer are doing. Run by js/main.js.
+     For now (step 2 of LLAMA-CODE-DESIGN.md) only the frame: the model, the
+     dashboard, the Cline part and the connection part come next. -->
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Llama Code</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%99%3C/text%3E%3C/svg%3E">
+
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/code.css">
+
+<!-- Llama Code: starts in js/main.js -->
+<script type="module" src="js/main.js"></script>
+</head>
+<body class="code-page">
+
+<header class="code-top">
+  <div class="brand">🦙 Llama Code</div>
+  <span id="modelState" class="hint">Asking the control server…</span>
+</header>
+
+<main class="code-parts">
+  <section class="code-part">
+    <h2>Model</h2>
+    <p class="hint">Pick, load and eject the coding model here. Coming in the next step.</p>
+  </section>
+  <section class="code-part">
+    <h2>Dashboard</h2>
+    <p class="hint">Context used, speed, graphics memory and free memory. Coming later.</p>
+  </section>
+  <section class="code-part">
+    <h2>Cline</h2>
+    <p class="hint">Is Cline set up for this model, and what is it doing. Coming later.</p>
+  </section>
+  <section class="code-part">
+    <h2>Connection</h2>
+    <p class="hint">The address for coding helpers: <code id="modelAddress"></code></p>
+  </section>
+</main>
+
+</body>
+</html>

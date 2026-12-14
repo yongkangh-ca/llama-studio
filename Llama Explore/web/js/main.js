@@ -16,7 +16,7 @@
 //  The control server does the real work, in this app's server folder:
 //  HuggingFace.ps1, ModelDownloads.ps1, EngineUpdates.ps1. These files only
 //  show things and send clicks. api.js, util.js, format.js and markdown.js are
-//  copies of the same files in Llama Chat (keep them the same).
+//  copies of the same files in the other apps (keep them the same).
 // =====================================================================
 
 import { $ } from './util.js';

@@ -1,13 +1,13 @@
 # =====================================================================
-#  Engine: which llama.cpp runs the models  (loaded by Server.ps1; the same in both apps)
+#  Engine: which llama.cpp runs the models  (loaded by Server.ps1; the same in every app)
 #
 #  llama.cpp lives in Llama Studio\bin, in a folder such as
 #  "llama-b13171-bin-win-cuda-13.5-x64": 13171 is the build number and
 #  "win-cuda-13.5-x64" is the kind (here: for NVIDIA graphics cards).
 #  The folder with the highest build number is used.
 #
-#  Llama Chat runs models with it (ModelRunner.ps1). Llama Explore installs
-#  and updates it (EngineUpdates.ps1). Both only look at the folders.
+#  Llama Chat and Llama Code run models with it (ModelRunner.ps1). Llama Explore installs
+#  and updates it (EngineUpdates.ps1). The others only look at the folders.
 # =====================================================================
 
 # Every llama.cpp folder in Llama Studio\bin, newest build first

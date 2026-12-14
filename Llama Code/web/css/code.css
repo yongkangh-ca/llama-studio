@@ -1,0 +1,27 @@
+/* =====================================================================
+   Llama Code (code.html, js/)
+   Colors and buttons come from base.css (a copy in every app).
+   ===================================================================== */
+
+body.code-page { flex-direction: column; }
+
+/* ---------- Top bar: the name and the model's state ---------- */
+
+.code-top {
+  display: flex; align-items: center; gap: 18px; flex: none;
+  padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--sidebar);
+}
+.code-top .brand { padding: 0; }
+.code-top #modelState { margin-left: auto; text-align: right; }
+
+/* ---------- The four parts: model, dashboard, Cline, connection ---------- */
+
+.code-parts {
+  flex: 1; overflow-y: auto; padding: 20px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px;
+  align-content: start;
+}
+.code-part {
+  border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; background: var(--bg);
+}
+.code-part h2 { font-size: 15px; margin: 0 0 8px; }

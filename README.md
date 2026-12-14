@@ -1,13 +1,18 @@
 # Llama Studio
 
-Run local AI models with llama.cpp, on Windows. Llama Studio is two apps:
+Run local AI models with llama.cpp, on Windows. Llama Studio is three apps:
 
 - **Llama Chat** (`Llama Chat\Llama Chat.bat`): load a model and chat with it.
 - **Llama Explore** (`Llama Explore\Llama Explore.bat`): find, download and delete models, and install llama.cpp.
+- **Llama Code** (`Llama Code\Llama Code.bat`): run a model for coding helpers in VS Code (Cline), on
+  its own address `http://127.0.0.1:8081/v1`. Being built: for now it only opens its window.
 
-They are two separate apps: each has its own folder, its own background service and its own data.
+They are separate apps: each has its own folder, its own background service and its own data.
 They only share the `models` folder and llama.cpp. Llama Chat's **Explore models** button opens
-Llama Explore. Closing Llama Chat also ejects the model.
+Llama Explore. Closing Llama Chat (or Llama Code) also ejects the model.
+
+**One model at a time.** A computer like this one holds only one model. If Llama Chat has a model
+loaded, Llama Code can't load one (it says so), and the other way round: eject it in the other app first.
 
 To change the code, start with [ARCHITECTURE.md](ARCHITECTURE.md): it explains how the app is built
 and where everything is.
@@ -29,8 +34,10 @@ llama/
 ├─ Llama Studio/            this app
 │   ├─ Llama Chat/          Llama Chat: Llama Chat.bat, its background service, window and pages
 │   │   └─ data/            your chats and Llama Chat's settings (created by the app)
-│   └─ Llama Explore/       Llama Explore: Llama Explore.bat, its background service, window and pages
-│       └─ data/            downloads and Llama Explore's settings (created by the app)
+│   ├─ Llama Explore/       Llama Explore: Llama Explore.bat, its background service, window and pages
+│   │   └─ data/            downloads and Llama Explore's settings (created by the app)
+│   └─ Llama Code/          Llama Code: Llama Code.bat, its background service, window and pages
+│       └─ data/            Llama Code's settings (created by the app)
     ├─ models/              the models: models\<author>\<model>\*.gguf
     └─ bin/                 llama.cpp, which runs the models: bin\llama-b<number>-bin-win-...
 ```
@@ -94,7 +101,8 @@ Each chat is one file in `Llama Chat\data\chats`; the **Chat files** button open
 Deleting a chat in the app moves its file to the Recycle Bin.
 Settings are in `Llama Chat\data\settings.json` and `Llama Explore\data\settings.json`.
 
-To back up everything, close both apps and copy the `data` folders of `Llama Chat` and `Llama Explore`.
+To back up everything, close the apps and copy the `data` folders of `Llama Chat`, `Llama Explore`
+and `Llama Code`.
 
 ## Safety
 

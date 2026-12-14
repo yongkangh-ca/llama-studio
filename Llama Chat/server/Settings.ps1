@@ -1,5 +1,5 @@
 # =====================================================================
-#  Settings: the app's data\settings.json  (loaded by Server.ps1; the same in both apps)
+#  Settings: the app's data\settings.json  (loaded by Server.ps1; the same in every app)
 #
 #  Llama Chat keeps its Settings window and toggles there ("page");
 #  Llama Explore keeps llama.cpp's update state and choices.

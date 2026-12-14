@@ -11,7 +11,8 @@
 
 import { $, ICONS } from './util.js';
 import { state } from './state.js';
-import { callControl, getContextSize } from './api.js';
+import { callControl } from './api.js';
+import { getContextSize } from './model-api.js';
 import { showContextMeter } from './compaction.js';
 import { getSetting, setSetting } from './settings.js';
 import { formatBytes } from './format.js';

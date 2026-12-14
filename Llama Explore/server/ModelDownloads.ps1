@@ -195,7 +195,7 @@ function Remove-LocalModel($modelPath) {
     }
     if (-not (Test-Path -LiteralPath $full)) { throw 'This model is not there any more.' }
     $running = Get-RunningModel   # ModelFiles.ps1
-    if ($running -and $running.path -and [IO.Path]::GetFullPath($running.path) -eq $full) { throw 'This model is loaded in Llama Chat. Eject it there first.' }
+    if ($running -and $running.path -and [IO.Path]::GetFullPath($running.path) -eq $full) { throw 'This model is loaded in Llama Chat or Llama Code. Eject it there first.' }
 
     $folder = Split-Path $full -Parent
     $base = (Split-Path $full -Leaf) -replace '-\d{5}-of-\d{5}(?=\.gguf$)', ''

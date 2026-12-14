@@ -3,7 +3,8 @@
 A third app in Llama Studio. It runs a model for coding helpers in VS Code (Cline), and shows
 on one page what the model, the coding helper and the computer are doing.
 
-Status: the user's decisions are in (section 9). Step 1 is built (section 10); the Llama Code app is not.
+Status: the user's decisions are in (section 9). Steps 1 and 2 are built (section 10): the app
+starts, with an empty page. What is built is described in Llama Code/ARCHITECTURE.md.
 
 ---
 
@@ -175,7 +176,10 @@ warnings on or off), `server.log` (llama-server's messages), `requests.json` (th
    a model loaded. **Done 2026-12-13** (ModelRunner.ps1 is still only in Llama Chat: it is
    copied into Llama Code in step 2; Llama Chat got its own ARCHITECTURE.md and CLAUDE.md).
 2. Make the `Llama Code` folder from the shared files: window, server, empty page, launcher,
-   shortcut, icon, and its own ARCHITECTURE.md and CLAUDE.md from the start.
+   shortcut, icon, and its own ARCHITECTURE.md and CLAUDE.md from the start. **Done 2026-12-13**,
+   with tests in `Llama Code\tests` (the real servers of Chat and Code: one model on the computer).
+   ModelRunner.ps1 is now a copy in both apps; the page has no model address of its own
+   (`pageMayConnectTo` is empty), so `api.js` lost Llama Chat's model functions (now `model-api.js`).
 3. Model part (4.1). Test: load, eject, crash message, close the window.
 4. Dashboard (4.2). Test with Cline doing a task in the trial project (`C:\Applications\llama\cline-trial`).
 5. Cline part (4.3). Test the button on a copy of the Cline folder first (`CLINE_DIR` points

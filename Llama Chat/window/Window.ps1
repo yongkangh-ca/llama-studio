@@ -1,5 +1,5 @@
 # =====================================================================
-#  The app window   (the same in both apps)
+#  The app window   (the same in every app)
 #
 #  The app's .bat file starts this. It starts the app's control server
 #  (server\Server.ps1) if it is not running yet, then shows the app's page

@@ -1,6 +1,6 @@
 # =====================================================================
 #  ModelFiles: the models on this computer  (loaded by Server.ps1;
-#  the same in both apps)
+#  the same in every app)
 #
 #  Lists the .gguf files in the models folder. Llama Chat shows them in its
 #  model picker; Llama Explore downloads into this folder and deletes from it.
@@ -9,7 +9,7 @@
 # ---------- The models folder ----------
 
 # Always "models" inside Llama Studio (e.g. C:\Applications\llama\Llama Studio\models), so
-# both apps look in the same place without having to agree on a setting
+# every app looks in the same place without having to agree on a setting
 function Get-ModelsDir {
     return $ModelsDir
 }
@@ -85,11 +85,12 @@ function Get-FileSizes($files, $dir) {
 }
 
 # The model llama-server.exe is running now, found by looking at the running
-# programs (so Llama Explore knows it without asking Llama Chat). $null if none.
+# programs (so Llama Explore knows it without asking the app that runs it). $null if none.
+# One that is stopping has no command line any more: it does not count.
 # Returns @{ path = the model file; engineFolder = the llama.cpp folder it runs from }
 function Get-RunningModel {
     $server = Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" -ErrorAction SilentlyContinue |
-              Select-Object -First 1
+              Where-Object { $_.CommandLine } | Select-Object -First 1
     if (-not $server) { return $null }
     $modelPath = if ($server.CommandLine -match '-m\s+"([^"]+)"') { $Matches[1] } else { $null }
     return @{ path = $modelPath; engineFolder = (Split-Path -Parent $server.ExecutablePath) }

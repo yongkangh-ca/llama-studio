@@ -20,7 +20,7 @@
 # is loaded (so a new build is used as soon as it is installed). On a new
 # computer there is none until it is installed in Llama Explore.
 
-$ModelPort = [int]$App.modelPort                     # llama-server.exe listens here (Llama Chat's web/js/api.js uses it too)
+$ModelPort = [int]$App.modelPort                     # llama-server.exe listens here (Llama Chat's web/js/model-api.js uses it too)
 $LogFile   = Join-Path $DataDir 'server.log'         # llama-server's messages (shown if loading fails)
 $OutFile   = Join-Path $DataDir 'server.out.log'
 $OwnerFile = Join-Path $EngineDir 'running-model.json'   # which app started the model that runs now

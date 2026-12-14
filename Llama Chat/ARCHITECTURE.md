@@ -44,7 +44,7 @@ The computer can hold only one model in graphics memory and normal memory. So:
 - A llama-server with no note in `running-model.json` (an older app, or started by hand) is
   never stopped: the app it belongs to is guessed from its port (8080 Llama Chat, 8081 Llama Code).
 - Each app runs its model on its own port, `"modelPort"` in `app.json`. Llama Chat's is 8080;
-  `web/js/api.js` (`MODEL_URL`) and `"pageMayConnectTo"` in `app.json` use the same number:
+  `web/js/model-api.js` (`MODEL_URL`) and `"pageMayConnectTo"` in `app.json` use the same number:
   change all three together.
 
 ## Files
@@ -72,8 +72,11 @@ Llama Chat/
 │   ├─ chat.html          the page
 │   ├─ css/               base.css, markdown.css (copies), chat.css
 │   ├─ js/                start with main.js: it lists every file and its job
+│   │   ├─ api.js         (copy) talking to the control server
+│   │   ├─ model-api.js   talking to the model (port 8080): streamChat, getContextSize
 │   │   └─ tools/         the tools the model can use; start with registry.js
 │   └─ vendor/            libraries, never edited
+├─ tests/                 see "Testing" below
 └─ data/                  everything of the user's (not in Git; never delete or rewrite)
     ├─ chats/             one file per chat: "<yyyy-MM-dd> <title>.json"
     ├─ settings.json      the Settings window, toggles, last model, model names, speed-ups
@@ -165,23 +168,26 @@ model).
 
 ## Testing
 
-Close Llama Chat first (port 8787), and stop only what you started.
+Close Llama Chat first (port 8787), and stop only what you started. Tests:
+[../tests/README.md](../tests/README.md) (they use `tests\TestHelpers.ps1`, which keeps these rules).
 
-- **The server alone**: start `server\Server.ps1` with
-  `powershell -NoProfile -ExecutionPolicy Bypass -File "...\Llama Chat\server\Server.ps1"`.
-  It keeps running until it gets a first `/api/hello` (then 30 seconds after the last one), so
-  stop it with `POST /api/unload` and then `POST /api/quit`. Stopping it by force skips the
-  eject: llama-server keeps running (then it is "left behind", see above).
-- **The one-model rule**: dot-source `ModelRunner.ps1` in another PowerShell with
-  `$App = @{ title = 'Llama Code'; modelPort = 8081 }`, `$DataDir`, `$EngineDir`, and call
-  `Assert-NoOtherModel`: it must refuse while Llama Chat has a model.
+- `tests\one-model.model-test.ps1`: the one-model rule from Llama Chat's side: the note file,
+  reload, eject, a model left behind by a Chat stopped by force, a model with no note. The
+  "other app" is `ModelRunner.ps1` dot-sourced in another PowerShell with Llama Code's port.
+  Loads the smallest model four times. `..\Llama Code\tests\chat-and-code.model-test.ps1` does
+  the same with both real servers.
+- **The server alone** (`Start-TestServer 'Llama Chat'`): without a window it never gets
+  `/api/hello`, so it runs until `/api/quit`, which also ejects the model. After one hello it
+  stops 30 seconds after the last. Stopping it by force skips the eject: llama-server keeps
+  running (then it is "left behind", see above).
 - **Don't hold a process object of llama-server** in a test script (`Get-Process`,
   `Wait-Process`): after it is stopped, Windows keeps it in the process list until the handle is
-  let go. Ask with `Get-CimInstance Win32_Process` instead.
+  let go. Ask with `Get-CimInstance Win32_Process` (`Get-LlamaServers` in the test helpers).
 - **The page**: start `Llama Chat.bat` with
-  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334` and run JavaScript in the
-  page over the DevTools protocol. Wrap page code in `(() => { ... })()`; after loading, check
-  the model with `POST /api/status`, not the page; the Load button changes from Eject to Load
-  only at the next status check. More lessons: ROADMAP.md, 2026-12-13 "Record the model test
-  and how to drive Llama Chat".
-- Requests with Chinese text must be sent as UTF-8 bytes from Windows PowerShell 5.1.
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334` and use
+  `tools\page-devtools.ps1 -App Chat -Run "..."` or `-Screenshot`. Wrap page code in
+  `(() => { ... })()`; after loading, check the model with `POST /api/status`, not the page;
+  the Load button changes from Eject to Load only at the next status check. More lessons:
+  ROADMAP.md, 2026-12-13 "Record the model test and how to drive Llama Chat".
+- Requests with Chinese text must be sent as UTF-8 bytes from Windows PowerShell 5.1
+  (`tools\call-api.ps1` and the test helpers do).

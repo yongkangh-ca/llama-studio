@@ -2,12 +2,12 @@
 #  The control server   (start here)
 #
 #  A small web server that runs in the background, one for each app:
-#  Llama Chat on http://127.0.0.1:8787/, Llama Explore on http://127.0.0.1:8788/.
+#  Llama Chat on http://127.0.0.1:8787/, Llama Explore on 8788, Llama Code on 8789.
 #  It serves the app's pages (its "web" folder) and does everything a page
 #  can't do itself. window\Window.ps1 starts it; it stops when the app's
 #  window closes.
 #
-#  This file is the same in both apps (a copy). What is different for each
+#  This file is the same in every app (a copy). What is different for each
 #  app is in its app.json:
 #    port             where this server listens
 #    startPage        the page shown at "/"
@@ -26,7 +26,7 @@ Add-Type -AssemblyName System.Web   # for reading addresses with Chinese text in
 
 $AppDir    = Split-Path -Parent $PSScriptRoot     # e.g. ...\llama\Llama Studio\Llama Chat
 $StudioDir = Split-Path -Parent $AppDir           # ...\llama\Llama Studio
-$ModelsDir = Join-Path $StudioDir 'models'        # the models (.gguf), used by both apps
+$ModelsDir = Join-Path $StudioDir 'models'        # the models (.gguf), used by every app
 $EngineDir = Join-Path $StudioDir 'bin'           # llama.cpp builds, e.g. bin\llama-b13171-bin-win-cuda-13.5-x64
 $WebDir    = Join-Path $AppDir 'web'              # the pages
 $DataDir   = Join-Path $AppDir 'data'             # this app's settings, logs, work in progress

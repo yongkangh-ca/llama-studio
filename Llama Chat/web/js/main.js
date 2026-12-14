@@ -17,14 +17,15 @@
 //    compaction.js      auto-compact: summarizing long chats to fit the model's memory
 //    attachments.js     files and pictures you add to a message
 //    model-picker.js    the model list at the top, Load / Eject, status dot
+//    model-api.js       talking to the model (llama-server, port 8080)
 //    settings.js        the Settings window and the toggles under the message box
 //    explore-button.js  the Explore button: opens Llama Explore
 //
 //    file-reader.js     reading an attached file: text or picture (PDF, Word, text, images)
 //    tools/             the tools the model can use (start with registry.js)
 //
-//  Copies of the same files are in Llama Explore (keep them the same):
-//    api.js             talking to the control server and the model
+//  Copies of the same files are in the other apps (keep them the same):
+//    api.js             talking to the control server
 //    util.js, format.js, markdown.js   small helpers; Markdown -> safe HTML
 // =====================================================================
 

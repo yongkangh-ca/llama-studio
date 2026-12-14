@@ -11,7 +11,7 @@
 
 import { $ } from './util.js';
 import { state } from './state.js';
-import { streamChat } from './api.js';
+import { streamChat } from './model-api.js';
 import { saveChat } from './chat-files.js';
 import { splitThinking, planRedraw, showMessages } from './messages.js';
 
