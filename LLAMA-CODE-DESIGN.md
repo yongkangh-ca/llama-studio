@@ -3,9 +3,9 @@
 A third app in Llama Studio. It runs a model for coding helpers in VS Code (Cline), and shows
 on one page what the model, the coding helper and the computer are doing.
 
-Status: the user's decisions are in (section 9). Steps 1 to 4 are built (section 10): the app
-starts, its Model part works, and the Dashboard shows what the model does. What is built is
-described in Llama Code/ARCHITECTURE.md.
+Status: the user's decisions are in (section 9). Steps 1 to 5 are built (section 10): the app
+starts, its Model part works, the Dashboard shows what the model does, and the Cline part checks
+and sets up Cline. What is built is described in Llama Code/ARCHITECTURE.md.
 
 ---
 
@@ -193,4 +193,7 @@ warnings on or off), `server.log` (llama-server's messages), `requests.json` (th
    set Cline up for port 8081.
 5. Cline part (4.3). Test the button on a copy of the Cline folder first (`CLINE_DIR` points
    Cline and our code to another folder), then for real.
+   **Built 2026-12-13**: tested on a made-up Cline folder shaped like the real one
+   (`Llama Code\tests\cline.test.ps1` through the server, `cline-page.test.ps1` in the real
+   window); the real folder was only read. "For real" is the user's own press of the button.
 6. Connection part (4.4), README, ARCHITECTURE, ROADMAP.

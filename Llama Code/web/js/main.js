@@ -8,7 +8,7 @@
 //    settings.js        the page's choices, kept in data\settings.json
 //    model-part.js      Model: pick, load, eject; state; memory hint
 //    dashboard.js       Dashboard: context, speed, memory, the last answers
-//    (later)            Cline
+//    cline-part.js      Cline: set up for this model?, the Set up button, its tasks
 //
 //  This file starts them, and fills the top bar and the Connection part.
 //
@@ -21,10 +21,12 @@ import { $ } from './util.js';
 import { loadSettings } from './settings.js';
 import { setupModelPart, shortModelName } from './model-part.js';
 import { setupDashboard } from './dashboard.js';
+import { setupClinePart } from './cline-part.js';
 
 await loadSettings();
 await setupModelPart(showTopBar);
 await setupDashboard();
+await setupClinePart();
 
 // Top right: one short line; the Model part has the details.
 // The Connection part: the address coding helpers use.

@@ -6,10 +6,11 @@ do the coding. This file is the map of this app only, for people and AI assistan
 it. The map of all of Llama Studio is [../ARCHITECTURE.md](../ARCHITECTURE.md): read that first.
 The plan, and the user's decisions, are in [../LLAMA-CODE-DESIGN.md](../LLAMA-CODE-DESIGN.md).
 
-**State (2026-12-13): steps 1 to 4 of the design are built.** The app starts (window, icon,
-desktop shortcut), its Model part works (pick a model, Load, Eject, see what it does), and the
-Dashboard shows the context, speeds, memory and the last 50 answers. The Cline part and the
-connection part come next (design, section 10).
+**State (2026-12-13): steps 1 to 5 of the design are built.** The app starts (window, icon,
+desktop shortcut), its Model part works (pick a model, Load, Eject, see what it does), the
+Dashboard shows the context, speeds, memory and the last 50 answers, and the Cline part checks
+Cline's settings, sets Cline up (after asking) and shows its tasks. The connection part comes
+next (design, section 10).
 
 ## The big picture
 
@@ -34,6 +35,8 @@ connection part come next (design, section 10).
   "One model on the computer" in [../Llama Chat/ARCHITECTURE.md](../Llama%20Chat/ARCHITECTURE.md).
 - **Closing the window ejects the model** (`whenClosing`: `Stop-Model`), like Llama Chat. The
   window says hello every 5 seconds, so a minimized window keeps the model loaded.
+- **Llama Code writes outside its folder only with "Set up Cline"**, after the user said yes,
+  and after copying Cline's files. It never reads out a key: only "is a key there".
 - **The page talks only to its control server.** `pageMayConnectTo` is empty: the page never
   calls the model itself. What the model is doing comes through the control server too
   (`/api/status` and `/api/dashboard` ask llama-server's `/slots`, and read its log).
@@ -53,6 +56,7 @@ Llama Code/
 │   ├─ ModelActivity.ps1  what the model is doing: working, reading or writing, context used (/slots)
 │   ├─ RequestLog.ps1     the answers, read from llama-server's log, kept in data\requests.json
 │   ├─ Computer.ps1       free memory and graphics memory now (CIM, nvidia-smi)
+│   ├─ Cline.ps1          Cline: is it set up for this model, Set up Cline (with a backup), its tasks
 │   └─ Routes.ps1         this app's addresses (/api/...)
 ├─ window/                Window.ps1 and the WebView2 files (copies), webview-data (not in Git)
 ├─ web/
@@ -61,7 +65,8 @@ Llama Code/
 │   └─ js/                start with main.js; api.js, util.js, format.js are copies
 │       ├─ settings.js    the page's choices, kept in data\settings.json
 │       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
-│       └─ dashboard.js   the Dashboard: state, context, memory bars; last answer; last 50 answers
+│       ├─ dashboard.js   the Dashboard: state, context, memory bars; last answer; last 50 answers
+│       └─ cline-part.js  the Cline part: the checks, "Set up Cline…" (asks first), the tasks
 ├─ tests/                 see "Testing" below
 └─ data/                  created by the app (not in Git): settings.json, window.json,
                           requests.json (the last 50 answers, for the dashboard),
@@ -133,6 +138,39 @@ into `data\server.log` for every answer (the time is minutes.seconds.ms.µs sinc
   stopped: in `/api/unload`, `/api/load`, and first in `whenClosing`.
 - Only the last 50 are kept in `data\requests.json`. They stay after an eject.
 
+## The Cline part (web/js/cline-part.js, server/Cline.ps1)
+
+Cline is an extension for VS Code. It keeps its settings and tasks in files under
+`%USERPROFILE%\.cline\data` (Cline 4.1.28):
+
+| File | What Llama Code does with it |
+|---|---|
+| `globalState.json` | reads and (Set up) writes: `planModeApiProvider`/`actModeApiProvider` (`openai` = OpenAI Compatible), `openAiBaseUrl`, `planModeOpenAiModelId`/`actModeOpenAiModelId`, `...OpenAiModelInfo` (`contextWindow`, `maxTokens`), `telemetrySetting` |
+| `settings\providers.json` | reads and writes `providers."openai-compatible".settings` `baseUrl` and `model`; keeps `apiKey` and the other providers |
+| `settings\models.json` | writes the model with its `contextWindow` |
+| `settings\global-settings.json` | reads and writes `telemetryOptOut` |
+| `secrets.json` | only checks that `openAiApiKey` is there. Never sent to the page, never written |
+| `sessions\<id>\<id>.json` | reads: title, status, model, folder, `tokensIn`, `tokensOut`, `cacheReads` |
+| `sessions\<id>\<id>.messages.json` | reads the newest task's steps: answers, tools used (`tool_use` parts), files changed (`input.path` of tools named edit/write/replace/patch/create) |
+
+- **The checks** (asked every 5 seconds), each with a word and a color (OK, Check, Wrong): Cline
+  installed (VS Code's `extensions\extensions.json`), provider, address
+  (`http://127.0.0.1:8081/v1`), model name and context window against the model loaded here
+  (else the one picked on the page), a key typed in, telemetry off in all three places
+  (`telemetrySetting`, `telemetryOptOut`, the user's environment variable
+  `CLINE_TELEMETRY_DISABLED`). A context window bigger than the model's is Wrong (long tasks
+  fail); smaller is Check.
+- **Set up Cline…**: asks `/api/cline/plan` and shows the changes in a box; only "Yes, set up
+  Cline" calls `/api/cline/setup` with `{ confirm: true }`. The server copies the 4 settings files
+  to `backup-before-llama-code-<time>` next to them, then writes. Keys, tasks and every other
+  value stay. It also sets `CLINE_TELEMETRY_DISABLED=1` for the user if it is not set. VS Code
+  must reload its window ("Developer: Reload Window") before Cline uses the new settings.
+- **Tasks**: the newest (title, status, steps, tools, files changed, tokens) and the 9 before it.
+  Read only. The steps are read again only when the file changed (`$ClineStepsCache`).
+- **For tests**: the environment variable `CLINE_DIR` points the server to another Cline folder
+  (instead of `%USERPROFILE%\.cline`), and `VSCODE_EXTENSIONS` (as in VS Code) to another
+  extensions folder. `tests\FakeCline.ps1` makes made-up ones.
+
 ## Addresses (server/Routes.ps1)
 
 The model addresses are the same as Llama Chat's, so the model part can work the same way.
@@ -146,6 +184,9 @@ The model addresses are the same as Llama Chat's, so the model part can work the
 | `/api/log` | The last 60 lines of llama-server's messages |
 | `/api/computer` | Free and total memory; graphics card name, total and used memory (bytes) |
 | `/api/dashboard` | All the dashboard shows: `running`, `ready`, `model`, `activity` (`working`, `phase` reading/writing, `written`, `contextUsed`, `contextSize`), `computer` (as `/api/computer`), `modelMemory` (llama-server's, bytes), `requests` (the last 50, oldest first) |
+| `/api/cline` | `setup` (the checks: `checks` of `{ name, level, text }`, `ready`, `version`, `address`, `target` model, `current` values, `telemetry`) and `tasks` (newest first; the first with `steps`) |
+| `/api/cline/plan` | What Set up would change, in words: `{ changes, folder, target }`, or `{ error }` when no model is picked |
+| `/api/cline/setup` | Set up Cline. Only with `{ confirm: true }`; answers `{ backup, changed }` |
 | `/api/pagesettings` | Read and save the page's choices: `model`, `contextSize`, `gpuLayers`, `flashAttention`, `speedups` (per model path) |
 
 All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTURE.md).
@@ -170,6 +211,8 @@ answer it also writes `n_gen = ..., tg = ... t/s` every 3 seconds (not used yet)
 | "working", reading/writing and context numbers | `server/ModelActivity.ps1` |
 | the answers read from the log, how many are kept | `server/RequestLog.ps1` (`$KeepRequests`) |
 | the dashboard (bars, warning limits, the table) | `web/js/dashboard.js`, `code.html`, `code.css` |
+| what is checked in Cline, what Set up writes | `server/Cline.ps1` (`Get-ClineSetup`, `Set-ClineForLlamaCode`) |
+| the Cline part of the page | `web/js/cline-part.js` |
 | which other app has the model | `Find-OtherModels` in `server/ModelRunner.ps1` (a copy) |
 | the icon | `tools\make-app-icon.ps1` (run from PowerShell, not Git Bash) |
 | the desktop shortcut | `tools\make-shortcut.ps1 -App Code` |
@@ -181,6 +224,13 @@ Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/RE
 - `tests\server.test.ps1`: the server alone: model port 8081, no model at start, no activity,
   `otherModel`, `/api/computer`, the page, the page may not talk to port 8080, settings and log
   answer. No model.
+- `tests\cline.test.ps1`: the Cline part through the server, on the made-up Cline folder of
+  `tests\FakeCline.ps1`: the checks, no key or secret sent, the tasks and their steps, Set up
+  refused without a yes, the backup, what is written and what is kept. No model.
+- `tests\cline-page.test.ps1`: the same in the real window, clicked: Wrong shows, the question,
+  Cancel writes nothing, Yes sets up, all OK. No model.
+- Both check that the real Cline folder did not change, and need `CLINE_TELEMETRY_DISABLED=1`
+  for the user already (so that Set up does not change the user's environment).
 - `tests\request-log.test.ps1`: `RequestLog.ps1` alone, with made-up log lines in a temporary
   folder: tokens, speeds, cache, time, a line cut in half, only 50 kept, a new model. No model.
 - `tests\model.model-test.ps1`: through the server: load, `activity` (context size, working and

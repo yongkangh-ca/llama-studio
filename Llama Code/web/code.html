@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- Llama Code: runs a model for coding helpers in VS Code (Cline) and shows
      what the model and the computer are doing. Run by js/main.js.
-     Built so far (LLAMA-CODE-DESIGN.md, section 10): the Model part and the
-     Dashboard. The Cline part and the connection part come next. -->
+     Built so far (LLAMA-CODE-DESIGN.md, section 10): the Model part, the
+     Dashboard and the Cline part. The connection part comes next. -->
 <html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
@@ -112,9 +112,41 @@
       </table>
     </div>
   </section>
-  <section class="code-part">
+  <!-- Cline, the coding helper in VS Code (js/cline-part.js) -->
+  <section class="code-part cline-part">
     <h2>Cline</h2>
-    <p class="hint">Is Cline set up for this model, and what is it doing. Coming later.</p>
+    <ul id="clineChecks" class="cline-checks"></ul>
+    <div class="model-row">
+      <button id="clineSetupButton" type="button" class="primary">Set up Cline…</button>
+      <span id="clineSetupHint" class="hint"></span>
+    </div>
+    <div id="clineConfirm" class="cline-confirm" hidden>
+      <p>Llama Code will change Cline's settings in <code id="clineFolder"></code>:</p>
+      <ul id="clineChanges"></ul>
+      <p class="hint">A copy of Cline's settings files is saved next to them first. Its keys and tasks are not touched.
+        Afterwards, reload VS Code so Cline reads the new settings.</p>
+      <div class="model-row">
+        <button id="clineConfirmYes" type="button" class="primary">Yes, set up Cline</button>
+        <button id="clineConfirmNo" type="button" class="ghost">Cancel</button>
+      </div>
+    </div>
+    <p id="clineResult" class="cline-result" hidden></p>
+
+    <h3>Tasks</h3>
+    <p id="clineNoTasks" class="hint">No Cline tasks yet.</p>
+    <div id="clineCurrent" class="cline-task" hidden>
+      <div class="task-head"><span id="clineTaskStatus" class="task-status"></span><span id="clineTaskTitle" class="task-title"></span></div>
+      <div id="clineTaskFacts" class="meter-note"></div>
+      <div id="clineTaskTools" class="meter-note"></div>
+      <div id="clineTaskFilesLabel" class="meter-note"></div>
+      <ul id="clineTaskFiles" class="task-files"></ul>
+    </div>
+    <div id="clineTaskList" class="dash-history" hidden>
+      <table>
+        <thead><tr><th>Started</th><th>Task</th><th>Status</th><th title="Tokens Cline sent to the model">Sent</th><th title="Tokens the model wrote">Written</th></tr></thead>
+        <tbody id="clineTasks"></tbody>
+      </table>
+    </div>
   </section>
   <section class="code-part">
     <h2>Connection</h2>

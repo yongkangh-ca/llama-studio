@@ -65,6 +65,21 @@ $AppRoutes = [ordered]@{
         }
     }
 
+    # Cline (Cline.ps1): is it set up for this model, and its tasks. Read only.
+    '/api/cline' = { Send-Json $context @{ setup = Get-ClineSetup; tasks = @(Get-ClineTasks) } }
+    # What "Set up Cline" would change, in words: the page asks the user with it
+    '/api/cline/plan' = {
+        $plan = Get-ClineSetupPlan
+        if ($plan.error) { Send-Json $context $plan 400 } else { Send-Json $context $plan }
+    }
+    # Set up Cline: writes outside this app's folder, so only with { confirm: true },
+    # which the page sends after the user said yes. Backs up Cline's files first.
+    '/api/cline/setup' = {
+        if (-not $body -or $body.confirm -ne $true) { Send-Json $context @{ error = 'Not confirmed' } 400; return }
+        $result = Set-ClineForLlamaCode
+        if ($result.error) { Send-Json $context $result 400 } else { Send-Json $context $result }
+    }
+
     # The page's choices (the model, context length...). With a body: save them. (Settings.ps1)
     '/api/pagesettings' = {
         if ($body) { Save-Setting 'page' $body }

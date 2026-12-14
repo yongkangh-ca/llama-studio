@@ -90,3 +90,38 @@ body.code-page { flex-direction: column; }
 .dash-history th:first-child, .dash-history td:first-child { text-align: left; }
 .dash-history th { position: sticky; top: 0; background: var(--bg); color: var(--muted); font-weight: 600; }
 .dash-history tbody tr:hover { background: var(--code-bg); }
+
+/* ---------- Cline part (js/cline-part.js) ---------- */
+
+.cline-part { grid-column: 1 / -1; }
+.cline-part h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 8px; }
+.cline-part #clineSetupButton { flex: none; }
+.cline-part #clineSetupHint { margin: 0; }
+
+/* One line per check: a word (OK / Check / Wrong) in a colored badge, then what it found */
+.cline-checks { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cline-check { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; overflow-wrap: anywhere; }
+.check-badge {
+  flex: none; min-width: 48px; text-align: center; font-size: 11.5px; font-weight: 600;
+  padding: 1px 6px; border-radius: 6px; color: #fff; background: var(--ok);
+}
+.cline-check.warn .check-badge { background: var(--warn); }
+.cline-check.bad  .check-badge { background: var(--danger); }
+.cline-check.bad  { color: var(--danger); }
+
+.cline-confirm { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+.cline-confirm p { margin: 4px 0 8px; font-size: 13.5px; }
+.cline-confirm ul { margin: 0 0 8px; padding-left: 20px; font-size: 13.5px; }
+.cline-result { font-size: 13px; margin: 0 0 8px; color: var(--ok); overflow-wrap: anywhere; }
+.cline-result.error { color: var(--danger); }
+
+.cline-task { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.task-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.task-title { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.task-status { flex: none; font-size: 11.5px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--border); }
+.task-status.running { background: var(--accent); color: #fff; }
+.task-status.completed { background: var(--ok); color: #fff; }
+.task-status.failed { background: var(--warn); color: #fff; }
+.task-files { margin: 2px 0 0; padding-left: 20px; font: 12px/1.5 Consolas, monospace; overflow-wrap: anywhere; }
+#clineTaskList td:nth-child(2) { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#clineTaskList th:nth-child(2) { text-align: left; }
