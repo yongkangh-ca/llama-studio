@@ -125,3 +125,22 @@ body.code-page { flex-direction: column; }
 .task-files { margin: 2px 0 0; padding-left: 20px; font: 12px/1.5 Consolas, monospace; overflow-wrap: anywhere; }
 #clineTaskList td:nth-child(2) { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 #clineTaskList th:nth-child(2) { text-align: left; }
+
+/* ---------- Connection part (js/connection-part.js) ---------- */
+
+.connection-part { grid-column: 1 / -1; }
+.conn-values { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; margin: 8px 0 12px; }
+.conn-values dt { font-size: 13px; color: var(--muted); }
+.conn-values dd { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.conn-values code { font-size: 13px; overflow-wrap: anywhere; }
+.conn-values code.muted { color: var(--muted); font-family: inherit; background: none; }
+.conn-values .hint { margin: 0; }
+.connection-part button[data-copy] { padding: 3px 10px; font-size: 12.5px; }
+
+.conn-examples summary { cursor: pointer; font-size: 13.5px; }
+.conn-examples h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 14px 0 6px; }
+.conn-example { display: flex; align-items: flex-start; gap: 10px; }
+.conn-example pre {
+  flex: 1; min-width: 0; margin: 0; padding: 8px 12px; border-radius: 8px; overflow-x: auto;
+  font: 12.5px/1.5 Consolas, monospace; background: var(--code-bg);
+}

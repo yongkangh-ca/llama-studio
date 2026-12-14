@@ -76,6 +76,12 @@ try {
     $again = Invoke-RestMethod "http://127.0.0.1:$($code.modelPort)/v1/chat/completions" -Method Post -Body $body -ContentType 'application/json'
     $second = @((Wait-DashboardAnswers 2).requests)[-1]
     $cachedByModel = [int]$again.usage.prompt_tokens_details.cached_tokens
+    # As the Connection part says: any key and any model name work (llama-server checks neither)
+    $otherTool = @{ model = 'openai/some-other-name'; max_tokens = 5; messages = @(@{ role = 'user'; content = 'Say OK.' })
+                    chat_template_kwargs = @{ enable_thinking = $false } } | ConvertTo-Json -Depth 5
+    $toolAnswer = Invoke-RestMethod "http://127.0.0.1:$($code.modelPort)/v1/chat/completions" -Method Post -Body $otherTool `
+        -ContentType 'application/json' -Headers @{ Authorization = 'Bearer local' }
+    Test-Check 'connection: any key and model name are answered' ([bool]$toolAnswer.choices[0].message)
     Test-Check 'dashboard: the second answer came from the cache (to one token)' ($second.cachedTokens -gt 0 -and [Math]::Abs($second.cachedTokens - $cachedByModel) -le 1) "log=$($second.cachedTokens) usage=$cachedByModel"
 
     Write-Output '--- Eject'
@@ -83,7 +89,7 @@ try {
     $status = Invoke-AppApi $code '/api/status'
     Test-Check 'no model after the eject' (-not $status.running -and -not $status.ready)
     $dashboard = Invoke-AppApi $code '/api/dashboard'
-    Test-Check 'dashboard: the history stays after the eject' (@($dashboard.requests).Count -eq 2 -and $null -eq $dashboard.activity)
+    Test-Check 'dashboard: the history stays after the eject' (@($dashboard.requests).Count -eq 3 -and $null -eq $dashboard.activity)
     Start-Sleep 1
     Test-Check 'no llama-server left' (@(Get-LlamaServers).Count -eq 0)
 

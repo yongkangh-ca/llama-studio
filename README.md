@@ -5,10 +5,8 @@ Run local AI models with llama.cpp, on Windows. Llama Studio is three apps:
 - **Llama Chat** (`Llama Chat\Llama Chat.bat`): load a model and chat with it.
 - **Llama Explore** (`Llama Explore\Llama Explore.bat`): find, download and delete models, and install llama.cpp.
 - **Llama Code** (`Llama Code\Llama Code.bat`): run a model for coding helpers in VS Code (Cline), on
-  its own address `http://127.0.0.1:8081/v1`. Being built: you can pick, load and eject its model,
-  its dashboard shows the context used, the speed, memory and the last 50 answers, and its Cline
-  part checks Cline's settings, sets Cline up for this model (it asks first, and keeps a copy of
-  Cline's files) and shows Cline's tasks.
+  its own address `http://127.0.0.1:8081/v1`, with a dashboard, a button that sets Cline up, and
+  the settings for other coding tools.
 
 They are separate apps: each has its own folder, its own background service and its own data.
 They only share the `models` folder and llama.cpp. Llama Chat's **Explore models** button opens
@@ -40,7 +38,7 @@ llama/
 │   ├─ Llama Explore/       Llama Explore: Llama Explore.bat, its background service, window and pages
 │   │   └─ data/            downloads and Llama Explore's settings (created by the app)
 │   └─ Llama Code/          Llama Code: Llama Code.bat, its background service, window and pages
-│       └─ data/            Llama Code's settings (created by the app)
+│       └─ data/            Llama Code's settings and its last 50 answers (created by the app)
     ├─ models/              the models: models\<author>\<model>\*.gguf
     └─ bin/                 llama.cpp, which runs the models: bin\llama-b<number>-bin-win-...
 ```
@@ -68,6 +66,24 @@ Explore (**Helper files** on the model's page). Then Llama Chat shows a **Speed-
 the model at the top: pick the file (a loaded model is loaded again with it). The answers stay the same, only faster. Pick MTP if the model has one: in a test it was
 about 20% faster for code, but Chinese text was about 8% slower (dflash: much slower). For chats
 in Chinese, **No speed-up** may be faster.
+
+## Coding (Llama Code)
+
+Llama Code runs a model for coding helpers in VS Code. It is not an editor: VS Code and Cline do
+the coding. From top to bottom, its page has:
+
+- **Model**: pick a model, its context length (131,072 is a good start for Cline), and **Load**.
+  Nothing loads by itself. Closing the window ejects the model.
+- **Dashboard**: what the model does now (reading or writing), how full its context is, graphics
+  memory and memory (yellow under 3 GB free, red under 1 GB), the speed of the last answer, and
+  the last 50 answers.
+- **Cline**: whether Cline is set up for this model (address, model name, context window, key,
+  telemetry off). **Set up Cline…** shows what it will change and asks; it keeps a copy of
+  Cline's settings files next to them first. Then reload VS Code (Ctrl+Shift+P, "Developer:
+  Reload Window"). Below: Cline's newest task (steps, tools, files changed) and the ones before.
+- **Connection**: the address, model name, key and context length for any other tool that can
+  use an OpenAI-compatible server, with Copy buttons and ready-made settings for Continue, Aider
+  and Qwen Code.
 
 ## Getting models (Llama Explore)
 

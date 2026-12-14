@@ -17,7 +17,7 @@ port, its own window, its own pages and its own data.
 |---|---|---|---|
 | **Llama Chat** | 8787 | 8080 | Load a model and chat with it |
 | **Llama Explore** | 8788 | (none) | Find, download and delete models; install and update llama.cpp |
-| **Llama Code** | 8789 | 8081 | Run a model for coding helpers in VS Code (Cline), with a dashboard. Being built: see LLAMA-CODE-DESIGN.md |
+| **Llama Code** | 8789 | 8081 | Run a model for coding helpers in VS Code (Cline): dashboard, Cline set-up, settings for other tools |
 
 They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama Studio`.
 
@@ -81,7 +81,7 @@ Llama Studio/
 │
 ├─ Llama Chat/                load a model and chat with it
 ├─ Llama Explore/             find, download and delete models; install llama.cpp
-├─ Llama Code/                run a model for Cline in VS Code; dashboard (being built)
+├─ Llama Code/                run a model for Cline in VS Code; dashboard, Cline set-up, connection
 │   Each app folder has the same shape:
 │   ├─ <App>.bat              starts it (window\Window.ps1)
 │   ├─ app.json               what makes this app different (see above)

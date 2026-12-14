@@ -6,11 +6,11 @@ do the coding. This file is the map of this app only, for people and AI assistan
 it. The map of all of Llama Studio is [../ARCHITECTURE.md](../ARCHITECTURE.md): read that first.
 The plan, and the user's decisions, are in [../LLAMA-CODE-DESIGN.md](../LLAMA-CODE-DESIGN.md).
 
-**State (2026-12-13): steps 1 to 5 of the design are built.** The app starts (window, icon,
-desktop shortcut), its Model part works (pick a model, Load, Eject, see what it does), the
-Dashboard shows the context, speeds, memory and the last 50 answers, and the Cline part checks
-Cline's settings, sets Cline up (after asking) and shows its tasks. The connection part comes
-next (design, section 10).
+**State (2026-12-13): all 6 steps of the design are built.** The page has four parts: Model
+(pick a model, Load, Eject, see what it does), Dashboard (context, speeds, memory, the last 50
+answers), Cline (checks Cline's settings, sets Cline up after asking, shows its tasks) and
+Connection (address, model name, key and context length for other tools). Still to do: watch
+the dashboard while Cline itself works, once the user pressed "Set up Cline" for real.
 
 ## The big picture
 
@@ -60,13 +60,14 @@ Llama Code/
 │   └─ Routes.ps1         this app's addresses (/api/...)
 ├─ window/                Window.ps1 and the WebView2 files (copies), webview-data (not in Git)
 ├─ web/
-│   ├─ code.html          the page: the model, dashboard, Cline and connection parts
+│   ├─ code.html          the page: the Model, Dashboard, Cline and Connection parts
 │   ├─ css/               base.css (copy), code.css
 │   └─ js/                start with main.js; api.js, util.js, format.js are copies
 │       ├─ settings.js    the page's choices, kept in data\settings.json
 │       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
 │       ├─ dashboard.js   the Dashboard: state, context, memory bars; last answer; last 50 answers
-│       └─ cline-part.js  the Cline part: the checks, "Set up Cline…" (asks first), the tasks
+│       ├─ cline-part.js  the Cline part: the checks, "Set up Cline…" (asks first), the tasks
+│       └─ connection-part.js  the Connection part: values with Copy buttons, settings for other tools
 ├─ tests/                 see "Testing" below
 └─ data/                  created by the app (not in Git): settings.json, window.json,
                           requests.json (the last 50 answers, for the dashboard),
@@ -171,6 +172,16 @@ Cline is an extension for VS Code. It keeps its settings and tasks in files unde
   (instead of `%USERPROFILE%\.cline`), and `VSCODE_EXTENSIONS` (as in VS Code) to another
   extensions folder. `tests\FakeCline.ps1` makes made-up ones.
 
+## The Connection part (web/js/connection-part.js)
+
+What any other tool needs to use the model, each with a Copy button (`copyText` in util.js):
+the address `http://127.0.0.1:8081/v1`, the model name (the loaded model's file name without
+`.gguf` and the part number), an API key (`local`: llama-server checks no key, but some tools
+want one), and the context length. Below, in a closed `<details>`: settings for Continue
+(`config.yaml`), Aider (a command line) and Qwen Code (environment variables), with the address
+and model filled in. It needs no address of its own: `main.js` gives it each new model state
+(`showConnection`). llama-server answers with the model it has, whatever name a tool sends.
+
 ## Addresses (server/Routes.ps1)
 
 The model addresses are the same as Llama Chat's, so the model part can work the same way.
@@ -213,6 +224,7 @@ answer it also writes `n_gen = ..., tg = ... t/s` every 3 seconds (not used yet)
 | the dashboard (bars, warning limits, the table) | `web/js/dashboard.js`, `code.html`, `code.css` |
 | what is checked in Cline, what Set up writes | `server/Cline.ps1` (`Get-ClineSetup`, `Set-ClineForLlamaCode`) |
 | the Cline part of the page | `web/js/cline-part.js` |
+| the Connection part, the settings for other tools | `web/js/connection-part.js` |
 | which other app has the model | `Find-OtherModels` in `server/ModelRunner.ps1` (a copy) |
 | the icon | `tools\make-app-icon.ps1` (run from PowerShell, not Git Bash) |
 | the desktop shortcut | `tools\make-shortcut.ps1 -App Code` |
@@ -236,11 +248,13 @@ Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/RE
 - `tests\model.model-test.ps1`: through the server: load, `activity` (context size, working and
   "writing" while a request runs, context used after it), `/api/dashboard` (the answer's tokens
   match the model's `usage`, the second answer's cache matches `cached_tokens`, the history
-  stays after the eject), eject, and a file that is not a model (crashed, the log says why).
+  stays after the eject), any key and model name are answered (as the Connection part says),
+  eject, and a file that is not a model (crashed, the log says why).
   Loads the smallest model once.
 - `tests\page.model-test.ps1`: the real window, clicked: nothing picked at first, pick, Load,
-  Ready, choices locked and saved, an answer shows on the dashboard, Eject, the crash log
-  shows, closing the window ejects.
+  Ready, choices locked and saved, an answer shows on the dashboard, the Connection part's
+  values, Eject, the crash log shows, closing the window ejects. It does not press Copy (that
+  would replace what the user has on the clipboard).
 - The tests that use the real server keep the user's `data\settings.json` and
   `data\requests.json` and put them back (`Save-AppSettings 'Llama Code' 'requests.json'`).
 - `tests\chat-and-code.model-test.ps1`: the real servers of both apps: Chat loads, Code is

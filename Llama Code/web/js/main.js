@@ -9,8 +9,9 @@
 //    model-part.js      Model: pick, load, eject; state; memory hint
 //    dashboard.js       Dashboard: context, speed, memory, the last answers
 //    cline-part.js      Cline: set up for this model?, the Set up button, its tasks
+//    connection-part.js Connection: address, model name, key, context, for other tools
 //
-//  This file starts them, and fills the top bar and the Connection part.
+//  This file starts them, and fills the top bar.
 //
 //  Copies of the same files are in the other apps (keep them the same):
 //    api.js             talking to the control server
@@ -22,16 +23,18 @@ import { loadSettings } from './settings.js';
 import { setupModelPart, shortModelName } from './model-part.js';
 import { setupDashboard } from './dashboard.js';
 import { setupClinePart } from './cline-part.js';
+import { setupConnectionPart, showConnection } from './connection-part.js';
 
 await loadSettings();
+setupConnectionPart();   // before the model part: its first state fills the Connection part
 await setupModelPart(showTopBar);
 await setupDashboard();
 await setupClinePart();
 
+// Called with each new state of the model (every 2 seconds).
 // Top right: one short line; the Model part has the details.
-// The Connection part: the address coding helpers use.
 function showTopBar(status) {
-  if (status.modelPort) $('modelAddress').textContent = `http://127.0.0.1:${status.modelPort}/v1`;
+  showConnection(status);
   let text = 'No model loaded';
   if (status.offline) text = 'The control server does not answer';
   else if (status.crashed) text = 'The model stopped';

@@ -1,6 +1,7 @@
 # =====================================================================
 #  The Model part of Llama Code's real window, clicked as a user would:
 #  no model picked at first, pick one, Load, Ready, an answer on the Dashboard,
+#  the Connection part (address, model name, context length),
 #  Eject, a model that fails (the log shows), and closing the window with a
 #  model loaded (it is ejected).
 #
@@ -37,6 +38,8 @@ try {
     Test-Check 'the state says no model' ($state -like 'No model loaded*') $state
     $empty = Invoke-PageScript $window "(() => !document.getElementById('dashHistoryEmpty').hidden && document.getElementById('dashHistoryTable').hidden)()"
     Test-Check 'dashboard: no answers yet' ($empty -eq 'True')
+    $connection = Invoke-PageScript $window "(() => [document.getElementById('connAddress').textContent, document.getElementById('connModel').textContent, document.getElementById('connModelCopy').disabled].join('|'))()"
+    Test-Check 'connection: the address, and no model name yet' ($connection -eq 'http://127.0.0.1:8081/v1|Load a model first|true') $connection
 
     Write-Output '--- Pick the smallest model, context 16,384'
     Invoke-PageScript $window @"
@@ -76,6 +79,11 @@ try {
     Test-Check 'dashboard: the writing speed is shown' ([double]::TryParse($speed, [ref]$null) -and [double]$speed -gt 0) $speed
     $context = Invoke-PageScript $window "(() => document.getElementById('dashContextValue').textContent)()"
     Test-Check 'dashboard: the context bar has numbers' ($context -like '* of 16,384 tokens') $context
+    $shortName = [IO.Path]::GetFileNameWithoutExtension($modelPath) -replace '-00001-of-\d{5}$', ''
+    $connection = Invoke-PageScript $window "(() => [document.getElementById('connModel').textContent, document.getElementById('connContext').textContent, document.getElementById('connModelCopy').disabled].join('|'))()"
+    Test-Check 'connection: the model name and context length' ($connection -eq "$shortName|16384|false") $connection
+    $aider = Invoke-PageScript $window "(() => document.getElementById('connAider').textContent)()"
+    Test-Check 'connection: the Aider line has the address and model' ($aider -eq "aider --openai-api-base http://127.0.0.1:8081/v1 --openai-api-key local --model openai/$shortName") $aider
 
     Write-Output '--- Eject'
     Invoke-PageScript $window "(() => { document.getElementById('loadButton').click(); return 1; })()" | Out-Null
