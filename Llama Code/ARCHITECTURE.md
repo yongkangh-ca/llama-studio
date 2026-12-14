@@ -6,9 +6,10 @@ do the coding. This file is the map of this app only, for people and AI assistan
 it. The map of all of Llama Studio is [../ARCHITECTURE.md](../ARCHITECTURE.md): read that first.
 The plan, and the user's decisions, are in [../LLAMA-CODE-DESIGN.md](../LLAMA-CODE-DESIGN.md).
 
-**State (2026-12-13): steps 1 to 3 of the design are built.** The app starts (window, icon,
-desktop shortcut) and its Model part works: pick a model, Load, Eject, see what it does. The
-dashboard, the Cline part and the connection part come next (design, section 10).
+**State (2026-12-13): steps 1 to 4 of the design are built.** The app starts (window, icon,
+desktop shortcut), its Model part works (pick a model, Load, Eject, see what it does), and the
+Dashboard shows the context, speeds, memory and the last 50 answers. The Cline part and the
+connection part come next (design, section 10).
 
 ## The big picture
 
@@ -35,7 +36,7 @@ dashboard, the Cline part and the connection part come next (design, section 10)
   window says hello every 5 seconds, so a minimized window keeps the model loaded.
 - **The page talks only to its control server.** `pageMayConnectTo` is empty: the page never
   calls the model itself. What the model is doing comes through the control server too
-  (`/api/status` asks llama-server's `/slots`).
+  (`/api/status` and `/api/dashboard` ask llama-server's `/slots`, and read its log).
 
 ## Files
 
@@ -49,7 +50,8 @@ Llama Code/
 ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
 │   ├─ Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1   (copies, every app)
 │   ├─ ModelRunner.ps1    (copy, shared with Llama Chat) starting and stopping llama-server
-│   ├─ ModelActivity.ps1  what the model is doing: working or not, context used (llama-server /slots)
+│   ├─ ModelActivity.ps1  what the model is doing: working, reading or writing, context used (/slots)
+│   ├─ RequestLog.ps1     the answers, read from llama-server's log, kept in data\requests.json
 │   ├─ Computer.ps1       free memory and graphics memory now (CIM, nvidia-smi)
 │   └─ Routes.ps1         this app's addresses (/api/...)
 ├─ window/                Window.ps1 and the WebView2 files (copies), webview-data (not in Git)
@@ -58,9 +60,11 @@ Llama Code/
 │   ├─ css/               base.css (copy), code.css
 │   └─ js/                start with main.js; api.js, util.js, format.js are copies
 │       ├─ settings.js    the page's choices, kept in data\settings.json
-│       └─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
+│       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
+│       └─ dashboard.js   the Dashboard: state, context, memory bars; last answer; last 50 answers
 ├─ tests/                 see "Testing" below
 └─ data/                  created by the app (not in Git): settings.json, window.json,
+                          requests.json (the last 50 answers, for the dashboard),
                           server.log and server.out.log (llama-server's messages)
 ```
 
@@ -87,6 +91,48 @@ The shared files are checked by `.claude\skills\how-to-write-code\compare-copies
   app, it shows only the numbers now.
 - **New models** from Llama Explore show up when the window gets the focus, or with Refresh.
 
+## The Dashboard (web/js/dashboard.js)
+
+Asks `/api/dashboard` every 2 seconds and shows:
+
+- **Model**: no model, loading, idle, "Reading the request" or "Writing the answer" (with the
+  tokens written so far). From `/slots` (`ModelActivity.ps1`): all 4 slots are looked at
+  (llama-server opens 4; they share the context), the one working, or else the newest.
+- **Context**: tokens used of the context length, as a bar. Yellow from 80%, red from 95%
+  ("Cline must shorten the conversation").
+- **Graphics memory**: used of total (nvidia-smi). Yellow from 95%: more of the model then runs
+  from the computer's slower memory.
+- **Memory**: used of total, the free memory, and llama-server's own memory (its working set).
+  Yellow under 3 GB free, red under 1 GB (the same limits as the Model part's hint).
+- **Last answer**: writing and reading speed (tokens per second, llama-server's own numbers),
+  the share taken from the cache, seconds.
+- **Last 50 answers**, newest first: time, tokens read, from the cache, written, speeds,
+  seconds. Hover a row for the date, model and context after it.
+
+Every color has words next to it (the note under each bar), so it is never color alone.
+
+**Where the answers come from** (`server/RequestLog.ps1`): llama-server writes lines like these
+into `data\server.log` for every answer (the time is minutes.seconds.ms.µs since it started):
+
+```
+0.22.116.819 I slot launch_slot_: id  0 | task 604 | processing task, is_child = 0
+0.22.570.044 I slot print_timing: id  0 | task 604 | prompt eval time =  82.86 ms /  4 tokens (... 48.27 tokens per second)
+0.22.570.050 I slot print_timing: id  0 | task 604 |        eval time = 370.33 ms / 20 tokens (... 51.31 tokens per second)
+0.22.570.051 I slot print_timing: id  0 | task 604 |       total time = 453.19 ms / 24 tokens
+0.22.570.068 I slot      release: id  0 | task 604 | stop processing: n_tokens = 58, truncated = 0
+```
+
+- "prompt eval" is reading (only the tokens not in the cache), "eval" is writing.
+- `Update-RequestLog` reads only the bytes added since last time (it keeps its place, and a
+  line cut in half), and starts again at 0 for a new llama-server. A record is made at the
+  "release" line. The time is llama-server's start time plus the log time.
+- **From the cache** has no exact number in the log: it is `n_tokens - read - written + 1`
+  (the last written token is usually not in the context yet). It can be off by one token;
+  the test compares it with the `cached_tokens` the model reports.
+- The log is started again with each model, so `Update-RequestLog` runs before a model is
+  stopped: in `/api/unload`, `/api/load`, and first in `whenClosing`.
+- Only the last 50 are kept in `data\requests.json`. They stay after an eject.
+
 ## Addresses (server/Routes.ps1)
 
 The model addresses are the same as Llama Chat's, so the model part can work the same way.
@@ -96,19 +142,21 @@ The model addresses are the same as Llama Chat's, so the model part can work the
 | `/api/models` | The models and helper files on this computer |
 | `/api/status` | The model: running, ready, crashed, name, vision, speed-up file; `modelPort` (8081); `activity` (`working`, `contextUsed`, `contextSize`, while ready); `otherModel` (`app`, `model`: another app's model, which blocks Load) |
 | `/api/load` | Load a model: `{ model, ctx, ngl, flashAttn, draft }`. Refused with `{ error }` while another app has a model |
-| `/api/unload` | Eject the model |
+| `/api/unload` | Eject the model (reads its last answers from the log first) |
 | `/api/log` | The last 60 lines of llama-server's messages |
 | `/api/computer` | Free and total memory; graphics card name, total and used memory (bytes) |
+| `/api/dashboard` | All the dashboard shows: `running`, `ready`, `model`, `activity` (`working`, `phase` reading/writing, `written`, `contextUsed`, `contextSize`), `computer` (as `/api/computer`), `modelMemory` (llama-server's, bytes), `requests` (the last 50, oldest first) |
 | `/api/pagesettings` | Read and save the page's choices: `model`, `contextSize`, `gpuLayers`, `flashAttention`, `speedups` (per model path) |
 
 All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTURE.md).
 
-## What llama-server offers for the dashboard
+## What llama-server offers
 
-Found on 2026-12-13 (build b13171): `/health`, `/props`, `/slots` (`n_ctx`, `n_prompt_tokens`,
-`is_processing`), `/v1/models`, and `/metrics` (ModelRunner starts llama-server with
-`--metrics`). The log `data\server.log` has a `print_timing` line per answer (reading and
-writing speed) and `f_keep` (how much was taken from the cache).
+Found on 2026-12-13 (build b13171): `/health`, `/props`, `/slots` (a list of 4 slots: `n_ctx`,
+`n_prompt_tokens`, `is_processing`, `id_task`, `next_token[0].n_decoded`), `/v1/models`, and
+`/metrics` (totals only; ModelRunner starts llama-server with `--metrics`). The log
+`data\server.log` has the lines per answer shown in "The Dashboard". While writing a long
+answer it also writes `n_gen = ..., tg = ... t/s` every 3 seconds (not used yet).
 
 ## Where to change things
 
@@ -119,7 +167,9 @@ writing speed) and `f_keep` (how much was taken from the cache).
 | what an address does | `server/Routes.ps1` |
 | the page | `web/code.html`, `web/css/code.css`, `web/js/main.js` |
 | the Model part (choices, states, memory hint) | `web/js/model-part.js`; default context: `DEFAULT_CONTEXT` there |
-| "working" and context numbers | `server/ModelActivity.ps1` |
+| "working", reading/writing and context numbers | `server/ModelActivity.ps1` |
+| the answers read from the log, how many are kept | `server/RequestLog.ps1` (`$KeepRequests`) |
+| the dashboard (bars, warning limits, the table) | `web/js/dashboard.js`, `code.html`, `code.css` |
 | which other app has the model | `Find-OtherModels` in `server/ModelRunner.ps1` (a copy) |
 | the icon | `tools\make-app-icon.ps1` (run from PowerShell, not Git Bash) |
 | the desktop shortcut | `tools\make-shortcut.ps1 -App Code` |
@@ -131,12 +181,18 @@ Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/RE
 - `tests\server.test.ps1`: the server alone: model port 8081, no model at start, no activity,
   `otherModel`, `/api/computer`, the page, the page may not talk to port 8080, settings and log
   answer. No model.
-- `tests\model.model-test.ps1`: through the server: load, `activity` (context size, working
-  while a request runs, context used after it), eject, and a file that is not a model (crashed,
-  the log says why). Loads the smallest model once.
+- `tests\request-log.test.ps1`: `RequestLog.ps1` alone, with made-up log lines in a temporary
+  folder: tokens, speeds, cache, time, a line cut in half, only 50 kept, a new model. No model.
+- `tests\model.model-test.ps1`: through the server: load, `activity` (context size, working and
+  "writing" while a request runs, context used after it), `/api/dashboard` (the answer's tokens
+  match the model's `usage`, the second answer's cache matches `cached_tokens`, the history
+  stays after the eject), eject, and a file that is not a model (crashed, the log says why).
+  Loads the smallest model once.
 - `tests\page.model-test.ps1`: the real window, clicked: nothing picked at first, pick, Load,
-  Ready, choices locked and saved, Eject, the crash log shows, closing the window ejects. It
-  keeps the user's `data\settings.json` and puts it back.
+  Ready, choices locked and saved, an answer shows on the dashboard, Eject, the crash log
+  shows, closing the window ejects.
+- The tests that use the real server keep the user's `data\settings.json` and
+  `data\requests.json` and put them back (`Save-AppSettings 'Llama Code' 'requests.json'`).
 - `tests\chat-and-code.model-test.ps1`: the real servers of both apps: Chat loads, Code is
   refused, Chat ejects, Code loads on 8081 (`/health` and `/metrics` answer), Chat is refused,
   closing Code ejects. Loads the smallest model twice.

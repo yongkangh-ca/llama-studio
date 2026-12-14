@@ -34,14 +34,36 @@ $AppRoutes = [ordered]@{
     '/api/load' = {
         $modelPath = [string]$body.model
         if (-not (Test-Path $modelPath)) { Send-Json $context @{ error = 'Model file not found' } 400; return }
+        Update-RequestLog   # a model still running: keep its last answers
         Start-Model $modelPath $body.ctx $body.ngl $body.flashAttn ([string]$body.draft)
         Send-Json $context @{ ok = $true }
     }
-    '/api/unload' = { Stop-Model; Send-Json $context @{ ok = $true } }
+    # Read the last answers from the log before the model (and its log) goes (RequestLog.ps1)
+    '/api/unload' = { Update-RequestLog; Stop-Model; Send-Json $context @{ ok = $true } }
     '/api/log'    = { Send-Json $context @{ log = (Get-LogTail) } }
 
     # Memory and graphics memory now (Computer.ps1): the hint before loading
     '/api/computer' = { Send-Json $context (Get-ComputerMemory) }
+
+    # Everything the dashboard shows, asked every 2 seconds while the window is open:
+    # what the model does, the computer's memory, and the last answers (RequestLog.ps1)
+    '/api/dashboard' = {
+        Update-RequestLog
+        $status = Get-ModelStatus
+        $modelMemory = 0   # llama-server's own memory (the part in the computer's memory, not the GPU)
+        if ($status.running) {
+            try { $Model.Process.Refresh(); $modelMemory = [double]$Model.Process.WorkingSet64 } catch {}
+        }
+        Send-Json $context @{
+            running     = $status.running
+            ready       = $status.ready
+            model       = $status.model
+            activity    = $(if ($status.ready) { Get-ModelActivity } else { $null })
+            computer    = Get-ComputerMemory
+            modelMemory = $modelMemory
+            requests    = @(Get-RequestHistory)
+        }
+    }
 
     # The page's choices (the model, context length...). With a body: save them. (Settings.ps1)
     '/api/pagesettings' = {

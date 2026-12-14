@@ -238,8 +238,10 @@ function Stop-TestWindow($window) {
 
 # The page saves its choices in data\settings.json. A test that clicks in the page
 # keeps the user's file first and puts it back afterwards, exactly as it was.
-function Save-AppSettings([string]$appName) {
-    $file = Join-Path (Get-AppInfo $appName).folder 'data\settings.json'
+# Another file of data\ the test changes can be kept the same way, e.g.
+# Save-AppSettings 'Llama Code' 'requests.json' (the dashboard's last answers).
+function Save-AppSettings([string]$appName, [string]$fileName = 'settings.json') {
+    $file = Join-Path (Get-AppInfo $appName).folder "data\$fileName"
     $kept = @{ file = $file; bytes = $null }
     if (Test-Path $file) { $kept.bytes = [IO.File]::ReadAllBytes($file) }
     return $kept

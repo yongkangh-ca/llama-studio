@@ -38,7 +38,9 @@ Start with `. (Join-Path $PSScriptRoot '..\..\tests\TestHelpers.ps1')` (from `te
 - Stop only what the test started. Never close the user's windows.
 - Leave an app's `data\` files as they were (the user's chats and settings). A test that clicks
   in a real window makes the page save its choices: keep the file with `Save-AppSettings` and put
-  it back in `finally` with `Restore-AppSettings`.
+  it back in `finally` with `Restore-AppSettings`. Other data files the test changes are kept the
+  same way: `Save-AppSettings 'Llama Code' 'requests.json'` (Llama Code's dashboard history,
+  written whenever its model answers or is ejected).
 - Never keep a process object of llama-server (`Get-Process`): use `Get-LlamaServers`.
 - Don't call `/api/hello` on a test server: after a hello it stops 30 seconds after the last one.
 

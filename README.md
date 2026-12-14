@@ -5,8 +5,9 @@ Run local AI models with llama.cpp, on Windows. Llama Studio is three apps:
 - **Llama Chat** (`Llama Chat\Llama Chat.bat`): load a model and chat with it.
 - **Llama Explore** (`Llama Explore\Llama Explore.bat`): find, download and delete models, and install llama.cpp.
 - **Llama Code** (`Llama Code\Llama Code.bat`): run a model for coding helpers in VS Code (Cline), on
-  its own address `http://127.0.0.1:8081/v1`. Being built: you can pick, load and eject its model;
-  the dashboard and the Cline set-up come next.
+  its own address `http://127.0.0.1:8081/v1`. Being built: you can pick, load and eject its model,
+  and its dashboard shows the context used, the speed, memory and the last 50 answers; the Cline
+  set-up comes next.
 
 They are separate apps: each has its own folder, its own background service and its own data.
 They only share the `models` folder and llama.cpp. Llama Chat's **Explore models** button opens

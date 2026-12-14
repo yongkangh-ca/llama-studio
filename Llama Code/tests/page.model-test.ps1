@@ -1,10 +1,12 @@
 # =====================================================================
 #  The Model part of Llama Code's real window, clicked as a user would:
-#  no model picked at first, pick one, Load, Ready, Eject, a model that fails
-#  (the log shows), and closing the window with a model loaded (it is ejected).
+#  no model picked at first, pick one, Load, Ready, an answer on the Dashboard,
+#  Eject, a model that fails (the log shows), and closing the window with a
+#  model loaded (it is ejected).
 #
-#  The page saves its choices in Llama Code\data\settings.json: the test keeps
-#  the user's file and puts it back at the end. Loads the smallest model twice.
+#  The page saves its choices in Llama Code\data\settings.json, and the
+#  dashboard's answers in data\requests.json: the test keeps the user's files
+#  and puts them back at the end. Loads the smallest model twice.
 #  Close Llama Code (and any app window started with DevTools) first.
 #  Run:  powershell -NoProfile -ExecutionPolicy Bypass -File "Llama Code\tests\page.model-test.ps1"
 # =====================================================================
@@ -15,6 +17,7 @@ if (@(Get-LlamaServers).Count -gt 0) { throw 'A model is running. Eject it first
 $modelPath = Find-TestModel
 $badModel = Join-Path $env:TEMP 'llama-code-test-not-a-model.gguf'
 $userSettings = Save-AppSettings 'Llama Code'
+$userRequests = Save-AppSettings 'Llama Code' 'requests.json'
 $window = $null
 
 # JavaScript pieces. JSON.stringify(...) puts a PowerShell path into the code safely.
@@ -24,6 +27,7 @@ $readButton = "(() => document.getElementById('loadButton').textContent + '|' + 
 
 try {
     Remove-Item $userSettings.file -ErrorAction SilentlyContinue   # start as on a new computer
+    Remove-Item $userRequests.file -ErrorAction SilentlyContinue
     $window = Start-TestWindow 'Llama Code'
 
     Write-Output '--- At first: nothing picked, nothing loaded'
@@ -31,6 +35,8 @@ try {
     Test-Check 'Load is not possible yet' ((Invoke-PageScript $window $readButton) -eq 'Load|true')
     $state = Wait-PageValue $window $readState { param($v) $v -like 'No model loaded*' } 10
     Test-Check 'the state says no model' ($state -like 'No model loaded*') $state
+    $empty = Invoke-PageScript $window "(() => !document.getElementById('dashHistoryEmpty').hidden && document.getElementById('dashHistoryTable').hidden)()"
+    Test-Check 'dashboard: no answers yet' ($empty -eq 'True')
 
     Write-Output '--- Pick the smallest model, context 16,384'
     Invoke-PageScript $window @"
@@ -57,6 +63,19 @@ try {
     Test-Check 'the choices are locked while the model runs' ((Invoke-PageScript $window "(() => document.getElementById('contextSize').disabled)()") -eq 'True')
     $saved = [IO.File]::ReadAllText($userSettings.file) | ConvertFrom-Json
     Test-Check 'the choice is saved for next time' ($saved.page.model -eq $modelPath -and $saved.page.contextSize -eq '16384')
+
+    Write-Output '--- The dashboard: an answer, as Cline would ask for it'
+    $dashState = Wait-PageValue $window "(() => document.getElementById('dashState').textContent)()" { param($v) $v -eq 'Idle' } 10
+    Test-Check 'dashboard: the model is idle' ($dashState -eq 'Idle') $dashState
+    $body = @{ messages = @(@{ role = 'user'; content = 'Say hello in five words.' }); max_tokens = 40
+               chat_template_kwargs = @{ enable_thinking = $false } } | ConvertTo-Json -Depth 5
+    Invoke-RestMethod 'http://127.0.0.1:8081/v1/chat/completions' -Method Post -Body $body -ContentType 'application/json' | Out-Null
+    $rows = Wait-PageValue $window "(() => document.querySelectorAll('#dashHistory tr').length)()" { param($v) [int]$v -ge 1 } 15
+    Test-Check 'dashboard: the answer is in the table' ([int]$rows -eq 1) "rows=$rows"
+    $speed = Invoke-PageScript $window "(() => document.getElementById('dashWriteSpeed').textContent)()"
+    Test-Check 'dashboard: the writing speed is shown' ([double]::TryParse($speed, [ref]$null) -and [double]$speed -gt 0) $speed
+    $context = Invoke-PageScript $window "(() => document.getElementById('dashContextValue').textContent)()"
+    Test-Check 'dashboard: the context bar has numbers' ($context -like '* of 16,384 tokens') $context
 
     Write-Output '--- Eject'
     Invoke-PageScript $window "(() => { document.getElementById('loadButton').click(); return 1; })()" | Out-Null
@@ -93,6 +112,7 @@ try {
 } finally {
     Stop-TestWindow $window
     Restore-AppSettings $userSettings
+    Restore-AppSettings $userRequests
     Remove-Item $badModel -ErrorAction SilentlyContinue
 }
 

@@ -1,7 +1,9 @@
 # =====================================================================
 #  Llama Code's model, through its control server: load, what the model is
-#  doing (/api/status "activity": working, context used), eject, and a model
-#  that fails to start (the crash message and the log).
+#  doing (/api/status "activity": working, context used), the dashboard (the
+#  answers read from the log, cache reuse), eject, and a model that fails to
+#  start (the crash message and the log). The user's data\requests.json is
+#  kept and put back.
 #
 #  Loads the smallest model once. Close Llama Code first (port 8789), and eject
 #  any model.
@@ -14,7 +16,9 @@ if (@(Get-LlamaServers).Count -gt 0) { throw 'A model is running. Eject it first
 $badModel = Join-Path $env:TEMP 'llama-code-test-not-a-model.gguf'
 $code = $null
 $request = $null
+$keptRequests = Save-AppSettings 'Llama Code' 'requests.json'
 try {
+    Remove-Item (Join-Path (Get-AppInfo 'Llama Code').folder 'data\requests.json') -ErrorAction SilentlyContinue
     $code = Start-TestServer 'Llama Code'
 
     Write-Output '--- Load'
@@ -32,21 +36,54 @@ try {
         Invoke-RestMethod "http://127.0.0.1:$port/v1/chat/completions" -Method Post -Body $body -ContentType 'application/json'
     }
     $sawWorking = $false
-    for ($i = 0; $i -lt 60 -and -not $sawWorking; $i++) {
-        $sawWorking = [bool](Invoke-AppApi $code '/api/status').activity.working
-        if (-not $sawWorking) { Start-Sleep -Milliseconds 500 }
+    $sawWriting = $false
+    for ($i = 0; $i -lt 120 -and -not $sawWriting; $i++) {
+        $activity = (Invoke-AppApi $code '/api/dashboard').activity
+        if ($activity.working) { $sawWorking = $true }
+        if ($activity.phase -eq 'writing' -and $activity.written -gt 0) { $sawWriting = $true }
+        if (-not $sawWriting) { Start-Sleep -Milliseconds 250 }
     }
     Test-Check 'activity: working while it answers' $sawWorking
+    Test-Check 'dashboard: the phase is "writing" while it writes the answer' $sawWriting
     $answer = Receive-Job $request -Wait
     Test-Check 'the model answered' ([bool]$answer.choices[0].message.content)
     $status = Invoke-AppApi $code '/api/status'
     Test-Check 'activity: not working after the answer' ($status.activity.working -eq $false)
     Test-Check 'activity: some context is used now' ($status.activity.contextUsed -gt 0) "contextUsed=$($status.activity.contextUsed)"
 
+    Write-Output '--- The dashboard'
+    # llama-server writes its log lines a moment after the answer: wait for them
+    function Wait-DashboardAnswers([int]$count) {
+        for ($i = 0; $i -lt 20; $i++) {
+            $info = Invoke-AppApi $code '/api/dashboard'
+            if (@($info.requests).Count -ge $count) { break }
+            Start-Sleep -Milliseconds 250
+        }
+        return $info
+    }
+    $dashboard = Wait-DashboardAnswers 1
+    $requests = @($dashboard.requests)
+    Test-Check 'dashboard: the answer is in the history' ($requests.Count -eq 1) "count=$($requests.Count)"
+    $first = $requests[-1]
+    Test-Check 'dashboard: written tokens match what the model said' ($first.writtenTokens -eq $answer.usage.completion_tokens) "log=$($first.writtenTokens) usage=$($answer.usage.completion_tokens)"
+    Test-Check 'dashboard: read tokens match what the model said' ($first.readTokens -eq $answer.usage.prompt_tokens) "log=$($first.readTokens) usage=$($answer.usage.prompt_tokens)"
+    Test-Check 'dashboard: speeds and seconds are known' ($first.writePerSecond -gt 0 -and $first.readPerSecond -gt 0 -and $first.seconds -gt 0) ($first | ConvertTo-Json -Compress)
+    Test-Check 'dashboard: computer memory and llama-server memory' ($dashboard.computer.totalMemory -gt 0 -and $dashboard.modelMemory -gt 0) "modelMemory=$($dashboard.modelMemory)"
+
+    # The same request again: most of it comes from the cache
+    $body = @{ messages = @(@{ role = 'user'; content = 'Write the numbers from 1 to 150, separated by commas.' })
+               max_tokens = 20; chat_template_kwargs = @{ enable_thinking = $false } } | ConvertTo-Json -Depth 5
+    $again = Invoke-RestMethod "http://127.0.0.1:$($code.modelPort)/v1/chat/completions" -Method Post -Body $body -ContentType 'application/json'
+    $second = @((Wait-DashboardAnswers 2).requests)[-1]
+    $cachedByModel = [int]$again.usage.prompt_tokens_details.cached_tokens
+    Test-Check 'dashboard: the second answer came from the cache (to one token)' ($second.cachedTokens -gt 0 -and [Math]::Abs($second.cachedTokens - $cachedByModel) -le 1) "log=$($second.cachedTokens) usage=$cachedByModel"
+
     Write-Output '--- Eject'
     Invoke-AppApi $code '/api/unload' | Out-Null
     $status = Invoke-AppApi $code '/api/status'
     Test-Check 'no model after the eject' (-not $status.running -and -not $status.ready)
+    $dashboard = Invoke-AppApi $code '/api/dashboard'
+    Test-Check 'dashboard: the history stays after the eject' (@($dashboard.requests).Count -eq 2 -and $null -eq $dashboard.activity)
     Start-Sleep 1
     Test-Check 'no llama-server left' (@(Get-LlamaServers).Count -eq 0)
 
@@ -64,6 +101,7 @@ try {
     if ($request) { Remove-Job $request -Force }
     Stop-TestServer $code
     Remove-Item $badModel -ErrorAction SilentlyContinue
+    Restore-AppSettings $keptRequests
 }
 Start-Sleep 1
 Test-Check 'clean at the end: no llama-server, no note' (@(Get-LlamaServers).Count -eq 0 -and $null -eq (Read-ModelOwnerFile))

@@ -57,3 +57,36 @@ body.code-page { flex-direction: column; }
   font: 12px/1.45 Consolas, monospace; background: var(--code-bg); color: var(--danger);
   white-space: pre-wrap;
 }
+
+/* ---------- Dashboard part (js/dashboard.js) ---------- */
+
+.dashboard-part { grid-column: 1 / -1; }
+.dashboard-part h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 8px; }
+
+.dash-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.dash-tile { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.tile-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.dash-state { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; margin: 2px 0 6px; }
+.meter-value { font-size: 14px; font-weight: 600; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+
+/* A thin bar with rounded ends; the color says how full, the note below says it in words */
+.meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.meter-fill { height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width .4s; }
+.meter-fill.warn   { background: var(--warn); }
+.meter-fill.danger { background: var(--danger); }
+.meter-note { font-size: 12px; color: var(--muted); margin-top: 5px; overflow-wrap: anywhere; }
+.meter-note.warn   { color: var(--warn); }
+.meter-note.danger { color: var(--danger); font-weight: 600; }
+
+.dash-numbers { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.dash-number { display: flex; align-items: baseline; gap: 6px; }
+.dash-number .number { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dash-number .unit { font-size: 12.5px; color: var(--muted); }
+#dashLastWhen { margin: 6px 0 0; }
+
+.dash-history { max-height: 280px; overflow-y: auto; }
+.dash-history table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.dash-history th, .dash-history td { padding: 5px 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.dash-history th:first-child, .dash-history td:first-child { text-align: left; }
+.dash-history th { position: sticky; top: 0; background: var(--bg); color: var(--muted); font-weight: 600; }
+.dash-history tbody tr:hover { background: var(--code-bg); }

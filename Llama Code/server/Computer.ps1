@@ -3,7 +3,7 @@
 #  (loaded by Server.ps1)
 #
 #  The model part of the page compares them with the size of a model before
-#  it is loaded; the dashboard (later) shows them while it runs. Only looks.
+#  it is loaded; the dashboard shows them while it runs. Only looks.
 # =====================================================================
 
 # Memory and graphics memory, in bytes:
