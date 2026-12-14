@@ -53,7 +53,7 @@ function Send-Bytes($context, $bytes, $type) {
     $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
 }
 
-# Sends a file from the "web" folder ("/" is the app's start page, from app.json).
+# Sends a file from the "web" folder ("/" is the app's start page, from config\app.json).
 # Anything outside that folder is refused.
 function Send-WebFile($context, $urlPath) {
     if ($urlPath -eq '/') { $urlPath = "/$StartPage" }
@@ -96,7 +96,7 @@ function Get-SecurityPolicy($relative, $type) {
             "style-src 'self' 'unsafe-inline'"
             "img-src 'self' data: blob:"
             "font-src 'self' data:"
-            "connect-src 'self'" + (@($PageMayConnectTo | ForEach-Object { " $_" }) -join '')   # Llama Chat: also the model (app.json)
+            "connect-src 'self'" + (@($PageMayConnectTo | ForEach-Object { " $_" }) -join '')   # Llama Chat: also the model (config\app.json)
             "worker-src 'self' blob:"
             "object-src 'none'"
             "frame-src 'none'"

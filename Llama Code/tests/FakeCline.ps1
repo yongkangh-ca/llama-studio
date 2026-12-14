@@ -53,7 +53,7 @@ Write-FakeFile "$fakeData\settings\global-settings.json" '{"autoUpdateEnabled":t
 Write-FakeFile "$fakeData\secrets.json" ('{"openAiApiKey":"' + $fakeSecret + '"}')
 # Two tasks: an older one, and the newest with steps (two file changes, one read)
 Write-FakeFile "$fakeData\sessions\1797200000000_aaaaa\1797200000000_aaaaa.json" @'
-{"session_id":"1797200000000_aaaaa","status":"completed","started_at":"2026-12-13T20:00:00.000Z","model":"Old-Model","cwd":"C:\\work",
+{"session_id":"1797200000000_aaaaa","status":"idle","started_at":"2026-12-13T20:00:00.000Z","model":"Old-Model","cwd":"C:\\work",
  "prompt":"Older task","metadata":{"title":"Older task","tokensIn":100,"tokensOut":20,"cacheReads":0}}
 '@
 Write-FakeFile "$fakeData\sessions\1797203398268_bbbbb\1797203398268_bbbbb.json" @'

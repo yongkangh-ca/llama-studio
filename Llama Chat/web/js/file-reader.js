@@ -10,9 +10,10 @@
 // =====================================================================
 
 import { limitText, loadScript } from './util.js';
+import { limit } from './config.js';
 
-const MAX_FILE_CHARS = 100000;   // longer files are cut off (the model's memory is limited)
-const MAX_IMAGE_SIZE = 1600;     // pictures are shrunk to at most this many pixels wide/high
+// In config\limits.json: maxFileChars (longer files are cut off: the model's memory is
+// limited) and maxImageSize (pictures are shrunk to at most this many pixels wide/high)
 
 const TEXT_EXTENSIONS = [
   'txt', 'md', 'csv', 'tsv', 'json', 'xml', 'html', 'htm', 'css', 'js', 'ts', 'py', 'java',
@@ -29,16 +30,16 @@ export async function readFile(file) {
     return { type: 'image', dataUrl: await shrinkImage(file) };
   }
   if (extension === 'pdf') {
-    return { type: 'file', text: limitText(await readPdf(file), MAX_FILE_CHARS) };
+    return { type: 'file', text: limitText(await readPdf(file), limit('maxFileChars')) };
   }
   if (extension === 'docx') {
-    return { type: 'file', text: limitText(await readWord(file), MAX_FILE_CHARS) };
+    return { type: 'file', text: limitText(await readWord(file), limit('maxFileChars')) };
   }
   if (extension === 'doc') {
     throw new Error('Old .doc files are not supported. Open the file in Word and save it as .docx.');
   }
   if (file.type.startsWith('text/') || TEXT_EXTENSIONS.includes(extension)) {
-    return { type: 'file', text: limitText(await file.text(), MAX_FILE_CHARS) };
+    return { type: 'file', text: limitText(await file.text(), limit('maxFileChars')) };
   }
   throw new Error('This kind of file is not supported.\nYou can add pictures, PDF, Word (.docx) and text/code files.');
 }
@@ -46,7 +47,7 @@ export async function readFile(file) {
 // Makes big pictures smaller, so they don't fill up the model's memory
 async function shrinkImage(file) {
   const picture = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_IMAGE_SIZE / Math.max(picture.width, picture.height));
+  const scale = Math.min(1, limit('maxImageSize') / Math.max(picture.width, picture.height));
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(picture.width * scale);

@@ -25,7 +25,7 @@ that first.
   (`web/js/tools/`) and asks the model again (one "round" per question to the model).
 - **The control server** starts and stops llama-server, saves chats and settings, reads files
   and fetches web pages for the tools. Its addresses are in `server/Routes.ps1`.
-- **When the window closes**, the server runs `whenClosing` from `app.json`: `Stop-Model`
+- **When the window closes**, the server runs `whenClosing` from `config\app.json`: `Stop-Model`
   ejects the model, so it never keeps memory after the app is gone.
 
 ## One model on the computer
@@ -44,9 +44,9 @@ The computer can hold only one model in graphics memory and normal memory. So:
   behind": the next app that loads a model stops it, so it can't block loading forever.
 - A llama-server with no note in `running-model.json` (an older app, or started by hand) is
   never stopped: the app it belongs to is guessed from its port (8080 Llama Chat, 8081 Llama Code).
-- Each app runs its model on its own port, `"modelPort"` in `app.json`. Llama Chat's is 8080;
-  `web/js/model-api.js` (`MODEL_URL`) and `"pageMayConnectTo"` in `app.json` use the same number:
-  change all three together.
+- Each app runs its model on its own port, `"modelPort"` in `config\app.json`. Llama Chat's is
+  8080; `"pageMayConnectTo"` there must have the same number (it lets the page talk to the
+  model): change both together. The page gets the port with `modelUrl()` (`web/js/config.js`).
 
 ## Files
 
@@ -55,12 +55,17 @@ Llama Chat/
 ├─ ARCHITECTURE.md        this file
 ├─ CLAUDE.md              short rules for AI assistants working here
 ├─ Llama Chat.bat         starts the app (window\Window.ps1, through conhost --headless)
-├─ app.json               title, ports (port 8787, modelPort 8080), server files, whenClosing
+├─ config/
+│   ├─ app.json           title, ports (port 8787, modelPort 8080), paths, server files, whenClosing
+│   ├─ limits.json        numbers that tune the app, each explained in "_about": when to summarize
+│   │                     (compactAt, keepRecent, summaryInput, imageTokens), maxToolRounds,
+│   │                     maxFileChars, maxImageSize. Read by the page with limit('name')
+│   └─ settings.json      the user's choices (not in Git): see "settings.json" below
 ├─ llama.ico
 ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
-│   ├─ Server.ps1         (copy) start-up, app.json, the common addresses, the request loop
+│   ├─ Server.ps1         (copy) start-up, config\, the common addresses (also /api/config), the request loop
 │   ├─ Http.ps1           (copy) requests, replies, security rules
-│   ├─ Settings.ps1       (copy) data\settings.json
+│   ├─ Settings.ps1       (copy) config\settings.json (moves an old data\settings.json once)
 │   ├─ ModelFiles.ps1     (copy) the models folder, the models in it, the running model
 │   ├─ Engine.ps1         (copy) which llama.cpp build is used
 │   ├─ Routes.ps1         this app's addresses (/api/...) and the function behind each
@@ -74,13 +79,13 @@ Llama Chat/
 │   ├─ css/               base.css, markdown.css (copies), chat.css
 │   ├─ js/                start with main.js: it lists every file and its job
 │   │   ├─ api.js         (copy) talking to the control server
-│   │   ├─ model-api.js   talking to the model (port 8080): streamChat, getContextSize
+│   │   ├─ config.js      (copy, with Llama Code) the ports and limits from config\ (/api/config)
+│   │   ├─ model-api.js   talking to the model (modelUrl(), port 8080): streamChat, getContextSize
 │   │   └─ tools/         the tools the model can use; start with registry.js
 │   └─ vendor/            libraries, never edited
 ├─ tests/                 see "Testing" below
-└─ data/                  everything of the user's (not in Git; never delete or rewrite)
+└─ data/                  the user's (not in Git; never delete or rewrite)
     ├─ chats/             one file per chat: "<yyyy-MM-dd> <title>.json"
-    ├─ settings.json      the Settings window, toggles, last model, model names, speed-ups
     ├─ window.json        the window's size and place
     ├─ server.log         llama-server's messages (shown when a model fails to load)
     └─ server.out.log     llama-server's other output, with the speed of each answer
@@ -163,7 +168,7 @@ compare models and speed-up files later:
 | `stopped` | You pressed Stop: token numbers are rough, reading numbers 0 |
 | `guessesRight` | Only with a speed-up file: percent of its guesses that were right |
 
-**settings.json**: `page` holds every field listed in `SETTING_IDS`, plus the last model used,
+**config\settings.json**: `page` holds every field listed in `SETTING_IDS`, plus the last model used,
 `modelNames` (the user's own names for models) and `speedups` (the speed-up file chosen for each
 model).
 
@@ -172,6 +177,9 @@ model).
 Close Llama Chat first (port 8787), and stop only what you started. Tests:
 [../tests/README.md](../tests/README.md) (they use `tests\TestHelpers.ps1`, which keeps these rules).
 
+- `tests\page.model-test.ps1`: the real window: `limits.json` reaches the page, the model
+  address comes from `config\app.json`, a name not in `limits.json` is an error, and an answer
+  streams through `modelUrl()`. No chat is saved. Loads the smallest model once.
 - `tests\one-model.model-test.ps1`: the one-model rule from Llama Chat's side: the note file,
   reload, eject, a model left behind by a Chat stopped by force, a model with no note. The
   "other app" is `ModelRunner.ps1` dot-sourced in another PowerShell with Llama Code's port.

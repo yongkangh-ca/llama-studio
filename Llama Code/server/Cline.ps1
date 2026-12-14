@@ -27,8 +27,8 @@ $VsCodeExtensionsDir = $(if ($env:VSCODE_EXTENSIONS) { $env:VSCODE_EXTENSIONS } 
 $ClineExtensionId = 'saoudrizwan.claude-dev'
 $ClineProvider = 'openai'                       # "OpenAI Compatible" in Cline's globalState.json
 $ClineProviderName = 'openai-compatible'        # the same, in settings\providers.json and models.json
-$ClineMaxTokens = 32768                         # the longest answer, if Cline has no number yet
-$ClineTasksShown = 10
+$ClineMaxTokens = Get-Limit 'clineMaxTokens'     # the longest answer, if Cline has no number yet (config\limits.json)
+$ClineTasksShown = Get-Limit 'clineTasksShown'
 
 # A JSON file of Cline's as an object, or $null if it is not there or broken
 function Read-ClineFile([string]$relativePath) {
@@ -57,8 +57,8 @@ function Get-ClineTargetModel {
         return @{ name = Get-ShortModelName $Model.Name; contextSize = [int]$context; loaded = $true }
     }
     if ($page -and $page.model) {
-        # No length saved yet: the page shows its default (DEFAULT_CONTEXT in model-part.js)
-        $context = $(if ($page.contextSize) { [int]$page.contextSize } else { 131072 })
+        # No length saved yet: the page shows its default (defaultContext in config\limits.json)
+        $context = $(if ($page.contextSize) { [int]$page.contextSize } else { [int](Get-Limit 'defaultContext') })
         return @{ name = Get-ShortModelName $page.model; contextSize = $context; loaded = $false }
     }
     return $null

@@ -5,7 +5,7 @@
 #  Eject, a model that fails (the log shows), and closing the window with a
 #  model loaded (it is ejected).
 #
-#  The page saves its choices in Llama Code\data\settings.json, and the
+#  The page saves its choices in Llama Code\config\settings.json, and the
 #  dashboard's answers in data\requests.json: the test keeps the user's files
 #  and puts them back at the end. Loads the smallest model twice.
 #  Close Llama Code (and any app window started with DevTools) first.
@@ -18,7 +18,7 @@ if (@(Get-LlamaServers).Count -gt 0) { throw 'A model is running. Eject it first
 $modelPath = Find-TestModel
 $badModel = Join-Path $env:TEMP 'llama-code-test-not-a-model.gguf'
 $userSettings = Save-AppSettings 'Llama Code'
-$userRequests = Save-AppSettings 'Llama Code' 'requests.json'
+$userRequests = Save-AppSettings 'Llama Code' 'data\requests.json'
 $window = $null
 
 # JavaScript pieces. JSON.stringify(...) puts a PowerShell path into the code safely.

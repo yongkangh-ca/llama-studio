@@ -29,7 +29,7 @@ the dashboard while Cline itself works, once the user pressed "Set up Cline" for
 - **Llama Code's model runs on 8081**, Llama Chat's on 8080, so it is always clear which app's
   model a tool talks to. Cline uses `http://127.0.0.1:8081/v1`.
 - **No model at first.** The user picks one in Llama Code; the choice is remembered in
-  `data\settings.json` for next time. Nothing loads by itself: only the Load button loads.
+  `config\settings.json` for next time. Nothing loads by itself: only the Load button loads.
 - **One model on the computer.** If Llama Chat has a model loaded, Llama Code can't load one, and
   the other way round. The same `ModelRunner.ps1` (a copy shared with Llama Chat) does this:
   "One model on the computer" in [../Llama Chat/ARCHITECTURE.md](../Llama%20Chat/ARCHITECTURE.md).
@@ -48,7 +48,11 @@ Llama Code/
 ├─ ARCHITECTURE.md        this file
 ├─ CLAUDE.md              short rules for AI assistants working here
 ├─ Llama Code.bat         starts the app (window\Window.ps1, through conhost --headless)
-├─ app.json               title, port 8789, modelPort 8081, server files, whenClosing
+├─ config/
+│   ├─ app.json           title, port 8789, modelPort 8081, paths, server files, whenClosing
+│   ├─ limits.json        numbers that tune the app, each explained in "_about" (see below)
+│   └─ settings.json      the page's choices (not in Git): model, contextSize, gpuLayers,
+│                         flashAttention, speedups
 ├─ code.ico               the llama with a green "</>" badge (made by tools\make-app-icon.ps1)
 ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
 │   ├─ Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1   (copies, every app)
@@ -63,13 +67,14 @@ Llama Code/
 │   ├─ code.html          the page: the Model, Dashboard, Cline and Connection parts
 │   ├─ css/               base.css (copy), code.css
 │   └─ js/                start with main.js; api.js, util.js, format.js are copies
-│       ├─ settings.js    the page's choices, kept in data\settings.json
+│       ├─ config.js      (copy, with Llama Chat) ports and limits from config\ (/api/config)
+│       ├─ settings.js    the page's choices, kept in config\settings.json
 │       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
 │       ├─ dashboard.js   the Dashboard: state, context, memory bars; last answer; last 50 answers
 │       ├─ cline-part.js  the Cline part: the checks, "Set up Cline…" (asks first), the tasks
 │       └─ connection-part.js  the Connection part: values with Copy buttons, settings for other tools
 ├─ tests/                 see "Testing" below
-└─ data/                  created by the app (not in Git): settings.json, window.json,
+└─ data/                  created by the app (not in Git): window.json,
                           requests.json (the last 50 answers, for the dashboard),
                           server.log and server.out.log (llama-server's messages)
 ```
@@ -110,6 +115,8 @@ Asks `/api/dashboard` every 2 seconds and shows:
   from the computer's slower memory.
 - **Memory**: used of total, the free memory, and llama-server's own memory (its working set).
   Yellow under 3 GB free, red under 1 GB (the same limits as the Model part's hint).
+- All these limits (and how often each part asks) are in `config/limits.json`: the numbers
+  here are what it holds now.
 - **Last answer**: writing and reading speed (tokens per second, llama-server's own numbers),
   the share taken from the cache, seconds.
 - **Last 50 answers**, newest first: time, tokens read, from the cache, written, speeds,
@@ -167,7 +174,10 @@ Cline is an extension for VS Code. It keeps its settings and tasks in files unde
   value stay. It also sets `CLINE_TELEMETRY_DISABLED=1` for the user if it is not set. VS Code
   must reload its window ("Developer: Reload Window") before Cline uses the new settings.
 - **Tasks**: the newest (title, status, steps, tools, files changed, tokens) and the 9 before it.
-  Read only. The steps are read again only when the file changed (`$ClineStepsCache`).
+  Read only. Cline's states in words (`STATUS_WORDS` in cline-part.js): `running` Working,
+  `pending` Waiting for your OK (Cline asks to approve a step: look at VS Code), `idle` Waiting
+  for you (answered; also at the end of a task), `completed` Done, `failed` Stopped (also when
+  VS Code was closed during a task). The steps are read again only when the file changed (`$ClineStepsCache`).
 - **For tests**: the environment variable `CLINE_DIR` points the server to another Cline folder
   (instead of `%USERPROFILE%\.cline`), and `VSCODE_EXTENSIONS` (as in VS Code) to another
   extensions folder. `tests\FakeCline.ps1` makes made-up ones.
@@ -214,13 +224,14 @@ answer it also writes `n_gen = ..., tg = ... t/s` every 3 seconds (not used yet)
 
 | To change... | look in |
 |---|---|
-| the ports | `app.json`: `port` (the window) and `modelPort` (the model) |
+| the ports | `config/app.json`: `port` (the window) and `modelPort` (the model) |
+| warning lines, intervals, default context, how much to keep | `config/limits.json` (each explained in `"_about"`); the server reads them with `Get-Limit`, the page with `limit()` |
 | how llama-server is started | `Start-Model` in `server/ModelRunner.ps1` (a copy: change Llama Chat's too) |
 | what an address does | `server/Routes.ps1` |
 | the page | `web/code.html`, `web/css/code.css`, `web/js/main.js` |
-| the Model part (choices, states, memory hint) | `web/js/model-part.js`; default context: `DEFAULT_CONTEXT` there |
+| the Model part (choices, states, memory hint) | `web/js/model-part.js`; default context: `defaultContext` in `config/limits.json` |
 | "working", reading/writing and context numbers | `server/ModelActivity.ps1` |
-| the answers read from the log, how many are kept | `server/RequestLog.ps1` (`$KeepRequests`) |
+| the answers read from the log, how many are kept | `server/RequestLog.ps1` (how many: `keepRequests` in `config/limits.json`) |
 | the dashboard (bars, warning limits, the table) | `web/js/dashboard.js`, `code.html`, `code.css` |
 | what is checked in Cline, what Set up writes | `server/Cline.ps1` (`Get-ClineSetup`, `Set-ClineForLlamaCode`) |
 | the Cline part of the page | `web/js/cline-part.js` |
@@ -255,8 +266,8 @@ Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/RE
   Ready, choices locked and saved, an answer shows on the dashboard, the Connection part's
   values, Eject, the crash log shows, closing the window ejects. It does not press Copy (that
   would replace what the user has on the clipboard).
-- The tests that use the real server keep the user's `data\settings.json` and
-  `data\requests.json` and put them back (`Save-AppSettings 'Llama Code' 'requests.json'`).
+- The tests that use the real server keep the user's `config\settings.json` and
+  `data\requests.json` and put them back (`Save-AppSettings 'Llama Code' 'data\requests.json'`).
 - `tests\chat-and-code.model-test.ps1`: the real servers of both apps: Chat loads, Code is
   refused, Chat ejects, Code loads on 8081 (`/health` and `/metrics` answer), Chat is refused,
   closing Code ejects. Loads the smallest model twice.

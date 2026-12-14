@@ -14,11 +14,11 @@ import { state } from './state.js';
 import { streamChat } from './model-api.js';
 import { saveChat } from './chat-files.js';
 import { splitThinking, planRedraw, showMessages } from './messages.js';
+import { limit } from './config.js';
 
-const COMPACT_AT = 0.7;        // summarize when the chat fills 70% of the model's memory
-const KEEP_RECENT = 0.25;      // after that, keep about 25% worth of recent messages word for word
-const SUMMARY_INPUT = 0.6;     // at most 60% of the memory is used for the text being summarized
-const IMAGE_TOKENS = 1500;     // a rough guess of how much room one picture takes
+// The shares are in config\limits.json (limit(...)), each explained there:
+// compactAt (summarize at 70% full), keepRecent (keep about 25% word for word),
+// summaryInput (at most 60% for the text being summarized), imageTokens (one picture)
 
 // ---------- Measuring ----------
 
@@ -35,7 +35,7 @@ function messageTokens(msg) {
   if (msg.role === 'assistant') return 10 + estimateTokens(splitThinking(msg).answer);
   let tokens = 10 + estimateTokens(msg.content);
   for (const file of msg.attachments || []) {
-    tokens += file.type === 'image' ? IMAGE_TOKENS : estimateTokens(file.text);
+    tokens += file.type === 'image' ? limit('imageTokens') : estimateTokens(file.text);
   }
   return tokens;
 }
@@ -72,7 +72,7 @@ export function rememberContextUsed(chat, promptTokens, answerText) {
 // Called before the model answers. "reply" is the empty answer about to be written.
 export async function makeRoomIfNeeded(chat, reply) {
   if (!state.contextSize) return;
-  if (contextUsage(chat) > COMPACT_AT * state.contextSize) {
+  if (contextUsage(chat) > limit('compactAt') * state.contextSize) {
     await compactConversation(chat, reply);
   }
 }
@@ -92,7 +92,7 @@ export async function compactConversation(chat, reply) {
   let recentTokens = sumTokens(msgs.slice(keepFrom));
   for (let i = keepFrom - 1; i > start; i--) {
     recentTokens += messageTokens(msgs[i]);
-    if (recentTokens > KEEP_RECENT * state.contextSize) break;
+    if (recentTokens > limit('keepRecent') * state.contextSize) break;
     if (msgs[i].role === 'user') keepFrom = i;
   }
   if (keepFrom <= start) return false;   // nothing older left to summarize
@@ -131,7 +131,7 @@ async function summarize(previousSummary, msgs) {
   });
 
   // If it is still too long for the model, leave out the oldest messages
-  const budget = SUMMARY_INPUT * state.contextSize - estimateTokens(previousSummary);
+  const budget = limit('summaryInput') * state.contextSize - estimateTokens(previousSummary);
   while (lines.length > 1 && estimateTokens(lines.join('\n\n')) > budget) lines.shift();
 
   const prompt =
@@ -171,7 +171,7 @@ export function showContextMeter() {
   const short = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n));
   meter.hidden = false;
   meter.textContent = `${short(used)} / ${short(state.contextSize)}`;
-  meter.classList.toggle('full', used > COMPACT_AT * state.contextSize);
+  meter.classList.toggle('full', used > limit('compactAt') * state.contextSize);
   meter.title = `This chat uses about ${used} of the ${state.contextSize} tokens the model can hold.\n` +
                 'Earlier messages are summarized automatically when it gets full.\n' +
                 'Click to summarize now.';

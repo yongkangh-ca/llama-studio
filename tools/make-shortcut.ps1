@@ -12,7 +12,7 @@ param([Parameter(Mandatory)][ValidateSet('Chat', 'Explore', 'Code')][string]$App
 $ErrorActionPreference = 'Stop'
 $StudioDir = Split-Path -Parent $PSScriptRoot
 $appDir = Join-Path $StudioDir "Llama $App"
-$appInfo = [IO.File]::ReadAllText((Join-Path $appDir 'app.json')) | ConvertFrom-Json
+$appInfo = [IO.File]::ReadAllText((Join-Path $appDir 'config\app.json')) | ConvertFrom-Json
 
 $desktop = [Environment]::GetFolderPath('Desktop')
 $shortcutPath = Join-Path $desktop "$($appInfo.title).lnk"

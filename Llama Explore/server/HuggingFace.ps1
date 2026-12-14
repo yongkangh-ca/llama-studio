@@ -66,7 +66,7 @@ $HubFields = (@('downloads', 'likes', 'lastModified', 'gguf', 'tags', 'pipeline_
 # How the list can be sorted
 $HubSortFields = @{ downloads = 'downloads'; trending = 'trendingScore'; likes = 'likes'; updated = 'lastModified' }
 
-$HubPageSize = 40   # models per page; scrolling down the list asks for the next page
+$HubPageSize = Get-Limit 'hubPageSize'   # models per page (config\limits.json); scrolling down the list asks for the next page
 
 # Models with GGUF files (the format llama.cpp runs). With no words: the most popular ones.
 # Only GGUF: other formats (original weights, LoRA patches) cannot run in llama.cpp.

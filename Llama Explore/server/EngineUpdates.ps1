@@ -97,7 +97,7 @@ function Find-EngineUpdate {
 
 # ---------- Looking by itself ----------
 
-# The two choices in the llama.cpp tab, from data\settings.json ("engineOptions")
+# The two choices in the llama.cpp tab, from config\settings.json ("engineOptions")
 function Get-EngineOptions {
     $options = @{ autoCheck = $true; autoInstall = $false }
     $saved = (Read-Settings).engineOptions

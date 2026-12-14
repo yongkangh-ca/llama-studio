@@ -50,7 +50,11 @@ Llama Explore/
 ├─ ARCHITECTURE.md        this file
 ├─ CLAUDE.md              short rules for AI assistants working here
 ├─ Llama Explore.bat      starts the app (window\Window.ps1, through conhost --headless)
-├─ app.json               title, port 8788, server files, whenClosing
+├─ config/
+│   ├─ app.json           title, port 8788, paths, server files, whenClosing
+│   ├─ limits.json        numbers that tune the app, explained in "_about": hubPageSize
+│   └─ settings.json      the user's (not in Git): engine (latest build found, checkedAt),
+│                         engineOptions (autoCheck, autoInstall)
 ├─ explore.ico            the llama with a magnifying glass
 ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
 │   ├─ Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1   (copies)
@@ -74,7 +78,6 @@ Llama Explore/
 │   └─ vendor/            libraries, never edited: marked, DOMPurify, KaTeX, highlight.js
 ├─ tests/                 see "Testing" below
 └─ data/                  the user's (not in Git; never delete or rewrite)
-    ├─ settings.json      engine (latest build found, checkedAt), engineOptions (autoCheck, autoInstall)
     ├─ downloads/         one download each: <id>.json (+ .state.json, .curl.log)
     ├─ engine/            a llama.cpp install in progress: update.json, update.state.json
     └─ window.json        the window's size and place

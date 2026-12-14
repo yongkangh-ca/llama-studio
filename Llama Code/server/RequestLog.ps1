@@ -22,7 +22,7 @@
 # =====================================================================
 
 $RequestsFile = Join-Path $DataDir 'requests.json'
-$KeepRequests = 50
+$KeepRequests = Get-Limit 'keepRequests'   # config\limits.json
 
 # Where reading stopped: the llama-server it belongs to, the place in its log,
 # a line cut in half at the end, and requests seen but not finished yet

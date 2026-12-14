@@ -2,7 +2,7 @@
 #  ModelRunner: running a model  (loaded by Server.ps1)
 #
 #  Starts llama-server.exe with the chosen model, tells whether it is ready,
-#  and stops it. The port is the app's "modelPort" in app.json (Llama Chat
+#  and stops it. The port is the app's "modelPort" in config\app.json (Llama Chat
 #  8080, Llama Code 8081). The list of models is in ModelFiles.ps1.
 #
 #  One model at a time on the whole computer: the graphics card and memory
@@ -24,7 +24,7 @@ $ModelPort = [int]$App.modelPort                     # llama-server.exe listens 
 $LogFile   = Join-Path $DataDir 'server.log'         # llama-server's messages (shown if loading fails)
 $OutFile   = Join-Path $DataDir 'server.out.log'
 $OwnerFile = Join-Path $EngineDir 'running-model.json'   # which app started the model that runs now
-if (-not $ModelPort) { throw 'app.json has no "modelPort".' }
+if (-not $ModelPort) { throw 'config\app.json has no "modelPort".' }
 
 # Everything about the model that is running now
 $Model = @{

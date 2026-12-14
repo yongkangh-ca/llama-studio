@@ -1,5 +1,8 @@
-# Personal data (each app's data folder): chats, settings, download and update state
+# Personal data (each app's data folder): chats, logs, download and update state
 data/
+
+# The user's choices (each app's config\settings.json). The rest of config\ is in Git.
+**/config/settings.json
 
 # WebView2 browser profile (cache, cookies, local storage)
 webview-data/

@@ -16,7 +16,7 @@ if (@(Get-LlamaServers).Count -gt 0) { throw 'A model is running. Eject it first
 $badModel = Join-Path $env:TEMP 'llama-code-test-not-a-model.gguf'
 $code = $null
 $request = $null
-$keptRequests = Save-AppSettings 'Llama Code' 'requests.json'
+$keptRequests = Save-AppSettings 'Llama Code' 'data\requests.json'
 try {
     Remove-Item (Join-Path (Get-AppInfo 'Llama Code').folder 'data\requests.json') -ErrorAction SilentlyContinue
     $code = Start-TestServer 'Llama Code'

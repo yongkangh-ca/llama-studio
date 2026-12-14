@@ -17,8 +17,8 @@ import { addMessageView, updateMessageView, splitThinking, planRedraw, scrollToB
 import { showStatus } from './model-picker.js';
 import { availableTools, toolDefinitions, runTool } from './tools/registry.js';
 import { makeRoomIfNeeded, compactConversation, rememberContextUsed, showContextMeter } from './compaction.js';
+import { limit } from './config.js';
 
-const MAX_TOOL_ROUNDS = 8;   // how many times in a row the model may use tools for one answer
 
 export function setupMessageBox() {
   $('sendButton').onclick = sendMessage;
@@ -196,9 +196,11 @@ async function answerWithTools(chat, reply, progress) {
   const messages = buildHistory(chat);
   const tools = availableTools();   // decided once per answer, from the toggles
 
-  for (let round = 1; round <= MAX_TOOL_ROUNDS; round++) {
+  // How many times in a row the model may use tools for one answer (config\limits.json)
+  const maxToolRounds = limit('maxToolRounds');
+  for (let round = 1; round <= maxToolRounds; round++) {
     // In the last round no tools are offered, so the model has to answer
-    const result = await askModel(messages, reply, progress, round < MAX_TOOL_ROUNDS ? tools : []);
+    const result = await askModel(messages, reply, progress, round < maxToolRounds ? tools : []);
     // How big the conversation was when the model first read it (cached + newly read tokens)
     if (round === 1 && result.timings) {
       progress.promptTokens = result.timings.cache_n + result.timings.prompt_n;

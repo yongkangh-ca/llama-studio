@@ -12,12 +12,12 @@ import { $ } from './util.js';
 import { callControl } from './api.js';
 import { formatBytes } from './format.js';
 import { getSetting, setSetting } from './settings.js';
+import { limit } from './config.js';
 
-const STATUS_EVERY_MS = 2000;
-const COMPUTER_EVERY_MS = 10000;   // memory numbers: nvidia-smi is slow, ask less often
-const DEFAULT_CONTEXT = '131072';  // Cline sends a lot each time (see LLAMA-CODE-DESIGN.md)
-const WARN_FREE_BYTES = 3 * 1024 ** 3;     // less free memory than this: yellow
-const DANGER_FREE_BYTES = 1 * 1024 ** 3;   // less than this: red
+// How often to ask, the default context length and the memory warnings are in
+// config\limits.json (limit(...)): statusEveryMs, computerEveryMs (nvidia-smi is slow),
+// defaultContext (Cline sends a lot each time), warnFreeGB, dangerFreeGB
+const GB = 1024 ** 3;
 
 let models = [];        // from /api/models: { path, name, size, bytes }
 let helperFiles = [];   // the files in the helper folders (speed-up files among them)
@@ -44,12 +44,12 @@ export async function setupModelPart(whenStatusChanges) {
   await loadModelList();
   await checkComputer();
   await checkStatus();
-  setInterval(checkStatus, STATUS_EVERY_MS);
-  setInterval(checkComputer, COMPUTER_EVERY_MS);
+  setInterval(checkStatus, limit('statusEveryMs'));
+  setInterval(checkComputer, limit('computerEveryMs'));
 }
 
 function restoreChoices() {
-  $('contextSize').value = getSetting('contextSize') || DEFAULT_CONTEXT;
+  $('contextSize').value = getSetting('contextSize') || String(limit('defaultContext'));
   $('gpuLayers').value = getSetting('gpuLayers') || '';
   const flash = getSetting('flashAttention');
   $('flashAttention').checked = flash === undefined ? true : Boolean(flash);
@@ -280,6 +280,6 @@ function showMemoryHint() {
 }
 
 function markLowMemory(hint, freeBytes) {
-  if (freeBytes < DANGER_FREE_BYTES) hint.className = 'hint danger';
-  else if (freeBytes < WARN_FREE_BYTES) hint.className = 'hint warn';
+  if (freeBytes < limit('dangerFreeGB') * GB) hint.className = 'hint danger';
+  else if (freeBytes < limit('warnFreeGB') * GB) hint.className = 'hint warn';
 }

@@ -1,17 +1,18 @@
 // =====================================================================
 //  Talking to the model: llama-server.exe, on port 8080
 //
-//  Llama Chat only. The port is Llama Chat's "modelPort" in app.json; it is
-//  also in "pageMayConnectTo" there. Change all three together.
+//  Llama Chat only. The port is Llama Chat's "modelPort" in config\app.json
+//  (modelUrl() in config.js reads it); it is also in "pageMayConnectTo" there,
+//  which lets the page talk to it. Change both together.
 //  Talking to the control server is in api.js (a copy in every app).
 // =====================================================================
 
-const MODEL_URL = 'http://127.0.0.1:8080';
+import { modelUrl } from './config.js';
 
 // Sends a chat request to the model. The answer arrives in small pieces;
 // each piece is passed to onData as soon as it arrives.
 export async function streamChat(request, signal, onData) {
-  const response = await fetch(MODEL_URL + '/v1/chat/completions', {
+  const response = await fetch(modelUrl() + '/v1/chat/completions', {
     method: 'POST',
     signal: signal,
     headers: { 'Content-Type': 'application/json' },
@@ -29,7 +30,7 @@ export async function streamChat(request, signal, onData) {
 
 // How many tokens the loaded model can hold at once
 export async function getContextSize() {
-  const response = await fetch(MODEL_URL + '/props');
+  const response = await fetch(modelUrl() + '/props');
   const info = await response.json();
   return info.default_generation_settings.n_ctx;
 }

@@ -1,0 +1,30 @@
+{
+    "defaultContext": 131072,
+    "warnFreeGB": 3,
+    "dangerFreeGB": 1,
+    "contextWarn": 0.8,
+    "contextDanger": 0.95,
+    "gpuWarn": 0.95,
+    "keepRequests": 50,
+    "clineTasksShown": 10,
+    "clineMaxTokens": 32768,
+    "statusEveryMs": 2000,
+    "computerEveryMs": 10000,
+    "dashboardEveryMs": 2000,
+    "clineEveryMs": 5000,
+    "_about": {
+        "defaultContext": "Context length picked for a new model (tokens). Cline sends a lot each time; also used when Cline is set up before a model was loaded",
+        "warnFreeGB": "Free memory below this (GB): yellow warning, in the Model part and the Dashboard",
+        "dangerFreeGB": "Free memory below this (GB): red warning",
+        "contextWarn": "The context this full (0 to 1): the Dashboard's bar turns yellow",
+        "contextDanger": "The context this full: red (Cline must shorten its conversation)",
+        "gpuWarn": "Graphics memory this full: yellow (more of the model runs from slower memory)",
+        "keepRequests": "How many answers data\\requests.json keeps for the Dashboard",
+        "clineTasksShown": "How many Cline tasks the Cline part lists",
+        "clineMaxTokens": "The longest answer (tokens) Set up Cline writes, when Cline has no number of its own",
+        "statusEveryMs": "How often the page asks for the model's state (milliseconds)",
+        "computerEveryMs": "How often the Model part asks for memory numbers (nvidia-smi is slow)",
+        "dashboardEveryMs": "How often the Dashboard asks for its numbers",
+        "clineEveryMs": "How often the Cline part reads Cline's files"
+    }
+}

@@ -5,7 +5,7 @@
 #  Uses a made-up Cline folder in TEMP (CLINE_DIR) and a made-up VS Code
 #  extensions folder (VSCODE_EXTENSIONS), shaped like the real ones of
 #  Cline 4.1.28. The real Cline folder is only compared before and after:
-#  it must not change. The page settings (data\settings.json) are kept and
+#  it must not change. The page settings (config\settings.json) are kept and
 #  put back. Close Llama Code first (port 8789).
 #
 #  Run:  powershell -NoProfile -ExecutionPolicy Bypass -File "Llama Code\tests\cline.test.ps1"

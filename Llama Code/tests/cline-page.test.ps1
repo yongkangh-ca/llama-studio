@@ -4,7 +4,7 @@
 #  nothing, Yes sets Cline up, and the tasks show. No model is loaded.
 #
 #  Uses the made-up Cline folder of FakeCline.ps1; the real one must not
-#  change. Keeps the user's data\settings.json and puts it back.
+#  change. Keeps the user's config\settings.json and puts it back.
 #  Close Llama Code (and any app window started with DevTools) first.
 #  Run:  powershell -NoProfile -ExecutionPolicy Bypass -File "Llama Code\tests\cline-page.test.ps1"
 # =====================================================================
@@ -37,6 +37,7 @@ try {
     Test-Check 'its status in words' ((Invoke-PageScript $window "(() => document.getElementById('clineTaskStatus').textContent)()") -eq 'Working')
     Test-Check 'the files it changed' ((Invoke-PageScript $window "(() => document.querySelectorAll('#clineTaskFiles li').length)()") -eq '2')
     Test-Check 'the older task in the table' ((Invoke-PageScript $window "(() => document.querySelectorAll('#clineTasks tr').length)()") -eq '1')
+    Test-Check 'the state "idle" in words' ((Invoke-PageScript $window "(() => document.querySelector('#clineTasks tr td:nth-child(3)').textContent)()") -eq 'Waiting for you')
 
     Write-Output '--- Set up: asks first; Cancel writes nothing'
     Invoke-PageScript $window "(() => { document.getElementById('clineSetupButton').click(); return 1; })()" | Out-Null

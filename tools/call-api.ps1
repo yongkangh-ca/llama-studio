@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $StudioDir = Split-Path -Parent $PSScriptRoot
-$appInfo = [IO.File]::ReadAllText((Join-Path $StudioDir "Llama $App\app.json")) | ConvertFrom-Json
+$appInfo = [IO.File]::ReadAllText((Join-Path $StudioDir "Llama $App\config\app.json")) | ConvertFrom-Json
 $url = "http://127.0.0.1:$($appInfo.port)$Path"
 $body = [Text.Encoding]::UTF8.GetBytes($Json)   # Windows PowerShell 5.1 would not send Chinese right
 

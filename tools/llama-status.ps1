@@ -10,7 +10,8 @@ $ErrorActionPreference = 'Stop'
 $StudioDir = Split-Path -Parent $PSScriptRoot
 
 Write-Output '--- Apps (control servers)'
-foreach ($appFile in Get-ChildItem $StudioDir -Filter 'app.json' -Recurse -Depth 1) {
+$appFiles = Get-ChildItem $StudioDir -Directory -Filter 'Llama *' | ForEach-Object { Get-Item (Join-Path $_.FullName 'config\app.json') -ErrorAction SilentlyContinue }
+foreach ($appFile in $appFiles) {
     $app = [IO.File]::ReadAllText($appFile.FullName) | ConvertFrom-Json
     $listening = Get-NetTCPConnection -LocalPort ([int]$app.port) -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
     $state = if ($listening) { 'OPEN' } else { 'closed' }

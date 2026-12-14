@@ -5,7 +5,7 @@
 //  speed-up file chosen for it (speculative decoding, see ModelRunner.ps1).
 //
 //  Each model can get a name of your own (the pencil button). It is only
-//  shown in this list; the file keeps its name. Saved in data\settings.json
+//  shown in this list; the file keeps its name. Saved in config\settings.json
 //  as "modelNames": { "<author>\<model>\<file>.gguf": "My name" }.
 // =====================================================================
 

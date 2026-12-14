@@ -31,11 +31,19 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
                        └─ Llama Explore: starts in the background ──► server\jobs\*.ps1
 ```
 
-- **app.json** in each app folder says what makes the app different: its title, icon, port,
-  model port (`modelPort`), start page, which servers its pages may talk to (`pageMayConnectTo`),
-  which server files to load (`serverParts`), what to run when it closes (`whenClosing`), and
-  which other apps it may open (`otherApps`). The code reads it; the code itself is the same
-  where possible.
+- **The config folder** in each app holds everything that sets how the app runs:
+  - `config\app.json` says what makes the app different: its title, icon, port, model port
+    (`modelPort`), the folders it uses (`paths`: models, engine, data, relative to the app's
+    folder), start page, which servers its pages may talk to (`pageMayConnectTo`), which server
+    files to load (`serverParts`), what to run when it closes (`whenClosing`), and which other
+    apps it may open (`otherApps`). The code reads it; the code itself is the same where possible.
+  - `config\limits.json`: the numbers that tune the app (warning lines, how often to ask, how
+    much to keep...), each explained in its `"_about"`. The server reads them with
+    `Get-Limit 'name'` (Server.ps1), the pages with `limit('name')` (`web/js/config.js`, from
+    `/api/config`). A name that is not there is an error, never a silent default.
+  - `config\settings.json`: the user's choices (Settings.ps1). Not in Git. Before 2026-12-13
+    it was `data\settings.json`; Settings.ps1 moves an old one once.
+  - Not in config, on purpose: the security rules (Http.ps1, Files.ps1...), and keys.
 - **Some files are in several apps, as copies**: `Server.ps1`, `Http.ps1`, `Settings.ps1`,
   `ModelFiles.ps1`, `Engine.ps1`, `Window.ps1` and the WebView2 files, `base.css`, `api.js`,
   `util.js`, `format.js` in every app; `ModelRunner.ps1` in Chat and Code; `markdown.css`,
@@ -52,7 +60,7 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
 - **Window.ps1** is only a frame: it starts the app's control server if needed, shows its page,
   and sends web links to your normal browser. Llama Chat's Explore button opens
   `/open-app/explore`: the window sees that address and starts Llama Explore's own Window.ps1
-  (the folder comes from `otherApps` in app.json). Each app has one window at most.
+  (the folder comes from `otherApps` in config\app.json). Each app has one window at most.
   Window.ps1 is always started through `conhost.exe --headless` (the `.bat` files, the desktop
   shortcuts, Open-OtherApp): PowerShell then gets no console window, so no terminal shows up.
 - **When the control server stops**: the window (Window.ps1, not the page) says hello every
@@ -84,7 +92,7 @@ Llama Studio/
 ├─ Llama Code/                run a model for Cline in VS Code; dashboard, Cline set-up, connection
 │   Each app folder has the same shape:
 │   ├─ <App>.bat              starts it (window\Window.ps1)
-│   ├─ app.json               what makes this app different (see above)
+│   ├─ config/                app.json, limits.json, settings.json (the user's; not in Git): see above
 │   ├─ <icon>.ico
 │   ├─ ARCHITECTURE.md        this app's map: its files, addresses, data files, tests
 │   ├─ CLAUDE.md              this app's rules for AI assistants
@@ -92,7 +100,7 @@ Llama Studio/
 │   ├─ window/                Window.ps1, the WebView2 SDK, webview-data (browser cache, not in Git)
 │   ├─ web/                   the page (.html), css/, js/ (start with main.js), vendor/ (libraries)
 │   ├─ tests/                 tests for this app (see tests/README.md)
-│   └─ data/                  everything of the user's (not in Git; never delete or rewrite)
+│   └─ data/                  the user's chats, logs, downloads (not in Git; never delete or rewrite)
 │
 ├─ tests/                     tests for all the apps, TestHelpers.ps1, run-all.ps1, README.md
 ├─ tools/                     scripts for people and AI helpers (project map, status, icons...),
@@ -116,7 +124,8 @@ bin\running-model.json        which app started the model that runs now (see abo
 | To change...                                  | look in                                                   |
 |-----------------------------------------------|-----------------------------------------------------------|
 | what an address like `/api/...` does          | the app's `server/Routes.ps1`, then the function it calls |
-| an app's title, icon, ports, server files     | the app's `app.json`                                      |
+| an app's title, icon, ports, folders, server files | the app's `config/app.json`                       |
+| a number that tunes an app (limits, intervals) | the app's `config/limits.json`                          |
 | anything inside one app                       | "Where to change things" in that app's `ARCHITECTURE.md`  |
 | how llama-server is started; the one-model rule | `server/ModelRunner.ps1` (Chat and Code: both copies)   |
 | colors                                        | the variables at the top of `web/css/base.css` (every copy) |

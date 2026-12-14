@@ -8,12 +8,17 @@
 #  window closes.
 #
 #  This file is the same in every app (a copy). What is different for each
-#  app is in its app.json:
-#    port             where this server listens
-#    startPage        the page shown at "/"
-#    pageMayConnectTo other addresses the pages may talk to (Llama Chat: the model)
-#    serverParts      the files in this folder to load, in this order
-#    whenClosing      what to do when the app closes, e.g. "Stop-Model"
+#  app is in its config folder:
+#    config\app.json      who the app is:
+#      port             where this server listens
+#      startPage        the page shown at "/"
+#      pageMayConnectTo other addresses the pages may talk to (Llama Chat: the model)
+#      serverParts      the files in this folder to load, in this order
+#      whenClosing      what to do when the app closes, e.g. "Stop-Model"
+#      paths            the folders it uses, relative to the app's folder
+#    config\limits.json   numbers that tune how the app works (Get-Limit; the pages
+#                         get them from /api/config)
+#    config\settings.json the user's choices (Settings.ps1; not in Git)
 #
 #  Each part lives in its own file; Routes.ps1 lists the app's addresses
 #  (/api/...) and the function that answers each.
@@ -26,13 +31,30 @@ Add-Type -AssemblyName System.Web   # for reading addresses with Chinese text in
 
 $AppDir    = Split-Path -Parent $PSScriptRoot     # e.g. ...\llama\Llama Studio\Llama Chat
 $StudioDir = Split-Path -Parent $AppDir           # ...\llama\Llama Studio
-$ModelsDir = Join-Path $StudioDir 'models'        # the models (.gguf), used by every app
-$EngineDir = Join-Path $StudioDir 'bin'           # llama.cpp builds, e.g. bin\llama-b13171-bin-win-cuda-13.5-x64
+$ConfigDir = Join-Path $AppDir 'config'           # app.json, limits.json, settings.json
+$App = [IO.File]::ReadAllText((Join-Path $ConfigDir 'app.json')) | ConvertFrom-Json
+
+# A path from app.json "paths", relative to the app's folder, as a full path
+function Resolve-AppPath([string]$name) {
+    $relative = [string]$App.paths.$name
+    if (-not $relative) { throw "config\app.json has no ""paths"": ""$name""." }
+    return [IO.Path]::GetFullPath((Join-Path $AppDir $relative))
+}
+$ModelsDir = Resolve-AppPath 'models'             # the models (.gguf), used by every app
+$EngineDir = Resolve-AppPath 'engine'             # llama.cpp builds, e.g. bin\llama-b13171-bin-win-cuda-13.5-x64
+$DataDir   = Resolve-AppPath 'data'               # this app's logs, chats, downloads, work in progress
 $WebDir    = Join-Path $AppDir 'web'              # the pages
-$DataDir   = Join-Path $AppDir 'data'             # this app's settings, logs, work in progress
 New-Item -ItemType Directory -Force $DataDir, $EngineDir | Out-Null
 
-$App = [IO.File]::ReadAllText((Join-Path $AppDir 'app.json')) | ConvertFrom-Json
+# The numbers that tune the app (config\limits.json). Get-Limit 'keepRequests' -> 50.
+# A name that is not there stops the app at once: a typo must not pass unseen.
+$LimitsFile = Join-Path $ConfigDir 'limits.json'
+$Limits = $(if (Test-Path $LimitsFile) { [IO.File]::ReadAllText($LimitsFile) | ConvertFrom-Json } else { New-Object PSObject })
+function Get-Limit([string]$name) {
+    if (-not $Limits.PSObject.Properties[$name]) { throw "config\limits.json has no ""$name""." }
+    return $Limits.$name
+}
+
 $ControlPort      = [int]$App.port
 $StartPage        = [string]$App.startPage
 $PageMayConnectTo = @($App.pageMayConnectTo)
@@ -75,6 +97,8 @@ $Routes = [ordered]@{
     '/api/hello'   = { $script:lastHello = Get-Date; Send-Json $context @{ ok = $true } }
     '/api/closing' = { if ($lastHello) { $script:lastHello = (Get-Date).AddSeconds(4 - $GoneAfter) }; Send-Json $context @{ ok = $true } }
     '/api/quit'    = { Send-Json $context @{ ok = $true }; $script:keepRunning = $false }   # stops at once (used by tests)
+    # What the pages need from config\: the ports and limits.json (web/js/config.js)
+    '/api/config'  = { Send-Json $context @{ title = $App.title; port = $ControlPort; modelPort = $App.modelPort; limits = $Limits } }
 }
 foreach ($address in $AppRoutes.Keys) {
     if ($Routes.Contains($address)) { throw "The address $address is listed twice" }

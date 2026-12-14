@@ -20,7 +20,7 @@
 #    Invoke-PageScript $window '(() => ...)()'   runs JavaScript in its page, returns the value
 #    Wait-PageValue $window '...' { param($v) $v -eq 'x' }   asks again until the check is true
 #    Stop-TestWindow $window          closes it as the user would; its server stops by itself
-#    Save-AppSettings / Restore-AppSettings   a page saves its choices in data\settings.json:
+#    Save-AppSettings / Restore-AppSettings   a page saves its choices in config\settings.json:
 #                                     keep the user's file and put it back (in finally)
 #
 #  Rules the helpers keep (see CLAUDE.md): never touch an app the user has open,
@@ -51,7 +51,7 @@ function Complete-Test {
 
 function Get-AppInfo([string]$appName) {
     $folder = Join-Path $StudioDir $appName
-    $app = [IO.File]::ReadAllText((Join-Path $folder 'app.json')) | ConvertFrom-Json
+    $app = [IO.File]::ReadAllText((Join-Path $folder 'config\app.json')) | ConvertFrom-Json
     return @{ name = $appName; folder = $folder; port = [int]$app.port; modelPort = [int]$app.modelPort }
 }
 
@@ -236,12 +236,12 @@ function Stop-TestWindow($window) {
 
 # ---------- The user's settings file ----------
 
-# The page saves its choices in data\settings.json. A test that clicks in the page
+# The page saves its choices in config\settings.json. A test that clicks in the page
 # keeps the user's file first and puts it back afterwards, exactly as it was.
-# Another file of data\ the test changes can be kept the same way, e.g.
-# Save-AppSettings 'Llama Code' 'requests.json' (the dashboard's last answers).
-function Save-AppSettings([string]$appName, [string]$fileName = 'settings.json') {
-    $file = Join-Path (Get-AppInfo $appName).folder "data\$fileName"
+# Another file the test changes can be kept the same way (its path in the app's folder),
+# e.g. Save-AppSettings 'Llama Code' 'data\requests.json' (the dashboard's last answers).
+function Save-AppSettings([string]$appName, [string]$fileInApp = 'config\settings.json') {
+    $file = Join-Path (Get-AppInfo $appName).folder $fileInApp
     $kept = @{ file = $file; bytes = $null }
     if (Test-Path $file) { $kept.bytes = [IO.File]::ReadAllBytes($file) }
     return $kept

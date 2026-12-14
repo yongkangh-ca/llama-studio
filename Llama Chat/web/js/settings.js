@@ -1,6 +1,6 @@
 // =====================================================================
 //  Settings: the Settings window and the toggles under the message box.
-//  They are saved by the control server in data\settings.json.
+//  They are saved by the control server in config\settings.json.
 // =====================================================================
 
 import { $ } from './util.js';
@@ -14,7 +14,7 @@ const SETTING_IDS = [
   'thinkingToggle', 'toolsToggle', 'filesToggle', // toggles under the message box
 ];
 
-let saved = {};   // id -> value, as stored in data\settings.json
+let saved = {};   // id -> value, as stored in config\settings.json
 
 export async function loadSettings() {
   try {

@@ -4,6 +4,7 @@
     "icon": "code.ico",
     "port": 8789,
     "modelPort": 8081,
+    "paths": { "models": "..\\models", "engine": "..\\bin", "data": "data" },
     "startPage": "code.html",
     "pageMayConnectTo": [],
     "serverParts": ["Http.ps1", "Settings.ps1", "ModelFiles.ps1", "Engine.ps1",

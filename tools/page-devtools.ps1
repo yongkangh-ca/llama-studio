@@ -26,7 +26,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($RunFile) { $Run = [IO.File]::ReadAllText($RunFile) }
 $StudioDir = Split-Path -Parent $PSScriptRoot
-$appInfo = [IO.File]::ReadAllText((Join-Path $StudioDir "Llama $App\app.json")) | ConvertFrom-Json
+$appInfo = [IO.File]::ReadAllText((Join-Path $StudioDir "Llama $App\config\app.json")) | ConvertFrom-Json
 
 # Find the app's page among the pages DevTools knows
 try { $pages = Invoke-RestMethod "http://127.0.0.1:$DevToolsPort/json" }

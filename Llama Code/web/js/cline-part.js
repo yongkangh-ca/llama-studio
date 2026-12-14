@@ -12,10 +12,16 @@
 import { $ } from './util.js';
 import { callControl } from './api.js';
 import { timeAgo } from './format.js';
+import { limit } from './config.js';
 
-const EVERY_MS = 5000;
 const LEVEL_WORDS = { ok: 'OK', warn: 'Check', bad: 'Wrong' };
-const STATUS_WORDS = { running: 'Working', completed: 'Done', failed: 'Stopped', cancelled: 'Cancelled', aborted: 'Cancelled' };
+// Cline's task states (sessions\<id>\<id>.json "status") in words. Seen with Cline 4.1.28:
+// "pending" between steps, while Cline asks the user to approve a step; "idle" when it has
+// answered and waits for the user's next message (also at the end of a task).
+const STATUS_WORDS = {
+  running: 'Working', pending: 'Waiting for your OK', idle: 'Waiting for you',
+  completed: 'Done', failed: 'Stopped', cancelled: 'Cancelled', aborted: 'Cancelled',
+};
 
 let asking = false;   // the "are you sure" box is open: don't redraw under it
 
@@ -24,7 +30,7 @@ export async function setupClinePart() {
   $('clineConfirmYes').onclick = setUp;
   $('clineConfirmNo').onclick = closeQuestion;
   await checkCline();
-  setInterval(checkCline, EVERY_MS);
+  setInterval(checkCline, limit('clineEveryMs'));   // config\limits.json
 }
 
 async function checkCline() {

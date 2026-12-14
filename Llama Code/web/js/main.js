@@ -5,7 +5,8 @@
 //  model and the computer are doing. The plan is in LLAMA-CODE-DESIGN.md
 //  (Llama Studio folder). Each part of the page has its own file:
 //
-//    settings.js        the page's choices, kept in data\settings.json
+//    config.js          the config folder's ports and limits (/api/config)
+//    settings.js        the page's choices, kept in config\settings.json
 //    model-part.js      Model: pick, load, eject; state; memory hint
 //    dashboard.js       Dashboard: context, speed, memory, the last answers
 //    cline-part.js      Cline: set up for this model?, the Set up button, its tasks
@@ -19,12 +20,14 @@
 // =====================================================================
 
 import { $ } from './util.js';
+import { loadConfig } from './config.js';
 import { loadSettings } from './settings.js';
 import { setupModelPart, shortModelName } from './model-part.js';
 import { setupDashboard } from './dashboard.js';
 import { setupClinePart } from './cline-part.js';
 import { setupConnectionPart, showConnection } from './connection-part.js';
 
+await loadConfig();     // first: the other parts use its limits (config\limits.json)
 await loadSettings();
 setupConnectionPart();   // before the model part: its first state fills the Connection part
 await setupModelPart(showTopBar);

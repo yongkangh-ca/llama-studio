@@ -16,19 +16,17 @@
 import { $ } from './util.js';
 import { callControl } from './api.js';
 import { formatBytes } from './format.js';
+import { limit } from './config.js';
 
-const EVERY_MS = 2000;
-const WARN_FREE_BYTES = 3 * 1024 ** 3;     // less free memory than this: yellow (as in model-part.js)
-const DANGER_FREE_BYTES = 1 * 1024 ** 3;   // less than this: red
-const CONTEXT_WARN = 0.8;                  // the context this full: yellow (Cline will soon shorten it)
-const CONTEXT_DANGER = 0.95;               // this full: red
-const GPU_WARN = 0.95;                     // graphics memory this full: yellow (the rest goes to slow memory)
+// The warning limits and how often to ask are in config\limits.json (limit(...)):
+// warnFreeGB, dangerFreeGB, contextWarn, contextDanger, gpuWarn, dashboardEveryMs
+const GB = 1024 ** 3;
 
 let lastShownRequest = '';   // the newest answer in the table, to redraw it only when it changes
 
 export async function setupDashboard() {
   await checkDashboard();
-  setInterval(checkDashboard, EVERY_MS);
+  setInterval(checkDashboard, limit('dashboardEveryMs'));
 }
 
 async function checkDashboard() {
@@ -89,8 +87,8 @@ function showContext(activity) {
   const share = activity.contextUsed / activity.contextSize;
   let level = '';
   let note = activity.contextUsed ? `${Math.round(share * 100)}% of the context` : 'Empty: no request yet';
-  if (share >= CONTEXT_DANGER) { level = 'danger'; note = `Full (${Math.round(share * 100)}%): Cline must shorten the conversation`; }
-  else if (share >= CONTEXT_WARN) { level = 'warn'; note = `Almost full (${Math.round(share * 100)}%)`; }
+  if (share >= limit('contextDanger')) { level = 'danger'; note = `Full (${Math.round(share * 100)}%): Cline must shorten the conversation`; }
+  else if (share >= limit('contextWarn')) { level = 'warn'; note = `Almost full (${Math.round(share * 100)}%)`; }
   setMeter('dashContext', share, level,
     `${activity.contextUsed.toLocaleString()} of ${activity.contextSize.toLocaleString()} tokens`, note);
 }
@@ -101,7 +99,7 @@ function showGpu(computer) {
     return;
   }
   const share = computer.gpuUsed / computer.gpuTotal;
-  const level = share >= GPU_WARN ? 'warn' : '';
+  const level = share >= limit('gpuWarn') ? 'warn' : '';
   const note = level ? 'Almost full: more of the model runs from slower memory' : computer.gpuName;
   setMeter('dashGpu', share, level, `${formatBytes(computer.gpuUsed)} of ${formatBytes(computer.gpuTotal)}`, note);
 }
@@ -112,8 +110,8 @@ function showMemory(computer, modelMemory) {
   const free = computer.freeMemory;
   let level = '';
   let note = `${formatBytes(free)} free`;
-  if (free < DANGER_FREE_BYTES) { level = 'danger'; note = `Only ${formatBytes(free)} free: the computer may get very slow`; }
-  else if (free < WARN_FREE_BYTES) { level = 'warn'; note = `Only ${formatBytes(free)} free`; }
+  if (free < limit('dangerFreeGB') * GB) { level = 'danger'; note = `Only ${formatBytes(free)} free: the computer may get very slow`; }
+  else if (free < limit('warnFreeGB') * GB) { level = 'warn'; note = `Only ${formatBytes(free)} free`; }
   if (modelMemory) note += ` · llama-server uses ${formatBytes(modelMemory)}`;
   setMeter('dashMemory', used / computer.totalMemory, level,
     `${formatBytes(used)} of ${formatBytes(computer.totalMemory)} used`, note);

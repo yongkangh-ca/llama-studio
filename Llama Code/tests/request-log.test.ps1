@@ -14,6 +14,9 @@ New-Item -ItemType Directory -Force $DataDir | Out-Null
 $LogFile = Join-Path $DataDir 'server.log'
 # Any running process will do as "llama-server": only its Id and StartTime are used
 $Model = @{ Process = (Get-Process -Id $PID); Name = 'Test-Model-Q4.gguf' }
+# Get-Limit as Server.ps1 has it, from Llama Code's real config\limits.json
+$Limits = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\config\limits.json')) | ConvertFrom-Json
+function Get-Limit([string]$name) { return $Limits.$name }
 . (Join-Path $PSScriptRoot '..\server\RequestLog.ps1')
 
 # Lines as llama-server writes them (two answers; the second mostly from the cache)
@@ -65,18 +68,19 @@ try {
     Update-RequestLog
     Test-Check 'reading again adds nothing' (@(Get-RequestHistory).Count -eq 2)
 
-    # Only the last 50 are kept
+    # Only the last $KeepRequests are kept ("keepRequests" in config\limits.json)
+    $more = $KeepRequests + 10
     $many = @()
-    foreach ($i in 1..60) { $many += [ordered]@{ at = "2026-01-01 00:00:$i"; readTokens = $i } }
+    foreach ($i in 1..$more) { $many += [ordered]@{ at = "2026-01-01 00:00:$i"; readTokens = $i } }
     Add-Requests $many
     $kept = @(Get-RequestHistory)
-    Test-Check 'only the last 50 answers are kept' ($kept.Count -eq 50 -and $kept[-1].readTokens -eq 60) "count=$($kept.Count)"
+    Test-Check 'only the last keepRequests answers are kept' ($kept.Count -eq $KeepRequests -and $kept[-1].readTokens -eq $more) "count=$($kept.Count)"
 
     # A new llama-server: its log starts again from the beginning
     $Model.Process = Get-Process -Id ((Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId)
     [IO.File]::WriteAllText($LogFile, $firstPart.Replace("`r`n", "`n"))
     Update-RequestLog
-    Test-Check 'a new model: its log is read from the start' (@(Get-RequestHistory).Count -eq 50 -and @(Get-RequestHistory)[-1].readTokens -eq 1236)
+    Test-Check 'a new model: its log is read from the start' (@(Get-RequestHistory).Count -eq $KeepRequests -and @(Get-RequestHistory)[-1].readTokens -eq 1236)
 } finally {
     Remove-Item -Recurse -Force $DataDir
 }

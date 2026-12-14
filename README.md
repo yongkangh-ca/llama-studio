@@ -34,11 +34,14 @@ and where everything is.
 llama/
 ├─ Llama Studio/            this app
 │   ├─ Llama Chat/          Llama Chat: Llama Chat.bat, its background service, window and pages
-│   │   └─ data/            your chats and Llama Chat's settings (created by the app)
+│   │   ├─ config/          how it runs (app.json, limits.json) and your settings (settings.json)
+│   │   └─ data/            your chats (created by the app)
 │   ├─ Llama Explore/       Llama Explore: Llama Explore.bat, its background service, window and pages
-│   │   └─ data/            downloads and Llama Explore's settings (created by the app)
+│   │   ├─ config/          how it runs, and your settings
+│   │   └─ data/            downloads (created by the app)
 │   └─ Llama Code/          Llama Code: Llama Code.bat, its background service, window and pages
-│       └─ data/            Llama Code's settings and its last 50 answers (created by the app)
+│       ├─ config/          how it runs, and your settings
+│       └─ data/            its last 50 answers and the model's log (created by the app)
     ├─ models/              the models: models\<author>\<model>\*.gguf
     └─ bin/                 llama.cpp, which runs the models: bin\llama-b<number>-bin-win-...
 ```
@@ -118,10 +121,12 @@ the next time you load a model. The build before it is kept: to go back, delete 
 
 Each chat is one file in `Llama Chat\data\chats`; the **Chat files** button opens that folder.
 Deleting a chat in the app moves its file to the Recycle Bin.
-Settings are in `Llama Chat\data\settings.json` and `Llama Explore\data\settings.json`.
+Your settings are in each app's `config\settings.json`. The other files in `config` set how the
+app runs: `app.json` (ports, folders) and `limits.json` (numbers such as the memory warnings,
+each explained in it). Change those only if you know what they do; restart the app afterwards.
 
-To back up everything, close the apps and copy the `data` folders of `Llama Chat`, `Llama Explore`
-and `Llama Code`.
+To back up everything, close the apps and copy the `data` and `config` folders of `Llama Chat`,
+`Llama Explore` and `Llama Code`.
 
 ## Safety
 

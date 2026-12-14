@@ -4,7 +4,7 @@
 #  The app's .bat file starts this. It starts the app's control server
 #  (server\Server.ps1) if it is not running yet, then shows the app's page
 #  in a plain window. What is different for each app (name, icon, port,
-#  page) is in its app.json.
+#  page) is in its config\app.json.
 #
 #  It uses WebView2, the web page engine that comes with Windows 11. This
 #  is not the Edge browser: no tabs, no translate pop-ups, no shopping or
@@ -14,17 +14,17 @@
 #
 #  Links to web sites open in your normal browser, not in this window.
 #  A page can open another app of Llama Studio with window.open('/open-app/<name>'):
-#  "otherApps" in app.json says where that app's folder is.
+#  "otherApps" in config\app.json says where that app's folder is.
 # =====================================================================
 
 $ErrorActionPreference = 'Stop'
 
 $AppDir     = Split-Path -Parent $PSScriptRoot    # e.g. ...\Llama Studio\Llama Chat
 $LibDir     = Join-Path $PSScriptRoot 'webview2'
-$DataDir    = Join-Path $AppDir 'data'
+$App        = [IO.File]::ReadAllText((Join-Path $AppDir 'config\app.json')) | ConvertFrom-Json
+$DataDir    = [IO.Path]::GetFullPath((Join-Path $AppDir $App.paths.data))   # as Server.ps1 finds it
 New-Item -ItemType Directory -Force $DataDir | Out-Null
 
-$App        = [IO.File]::ReadAllText((Join-Path $AppDir 'app.json')) | ConvertFrom-Json
 $ServerUrl  = "http://127.0.0.1:$($App.port)/"
 $PageUrl    = $ServerUrl + $App.startPage
 $WindowFile = Join-Path $DataDir 'window.json'    # remembers the window's size and place
@@ -146,7 +146,7 @@ function Open-InBrowser($address) {
 }
 
 # Opens another app of Llama Studio: its own window\Window.ps1, in the folder
-# "otherApps" in app.json names. If it is open already, that copy only brings
+# "otherApps" in config\app.json names. If it is open already, that copy only brings
 # its window to the front.
 # Started through "conhost --headless" (see the app's .bat file): PowerShell then
 # gets no console window at all, so no terminal flashes up. Not

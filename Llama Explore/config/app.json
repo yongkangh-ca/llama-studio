@@ -3,6 +3,7 @@
     "windowId": "LlamaStudio.Explore",
     "icon": "explore.ico",
     "port": 8788,
+    "paths": { "models": "..\\models", "engine": "..\\bin", "data": "data" },
     "startPage": "explore.html",
     "pageMayConnectTo": [],
     "serverParts": ["Http.ps1", "Settings.ps1", "ModelFiles.ps1", "Engine.ps1",
