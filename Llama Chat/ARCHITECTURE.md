@@ -1,0 +1,187 @@
+# How Llama Chat is built
+
+Llama Chat loads one model and chats with it. This file is the map of this app only, for
+people and AI assistants who change it. The map of all of Llama Studio (both apps, the shared
+folders, security, PowerShell 5.1 pitfalls) is [../ARCHITECTURE.md](../ARCHITECTURE.md): read
+that first.
+
+## The big picture
+
+```
+ Llama Chat.bat ──► window\Window.ps1          the window (WebView2), shows web\chat.html
+                      │ starts it if it is not running yet
+                      ▼
+                    server\Server.ps1          control server, http://127.0.0.1:8787
+                      │ starts and stops
+                      ▼
+                    llama-server.exe           the model, http://127.0.0.1:8080 ("modelPort")
+
+ web\chat.html ── chats directly with llama-server (/v1/chat/completions, streamed)
+               └─ asks the control server for everything else (POST /api/...)
+```
+
+- **The page does the chatting.** `conversation.js` sends the chat to llama-server and shows
+  the answer as it streams in. When the model asks for a tool, the page runs it
+  (`web/js/tools/`) and asks the model again (one "round" per question to the model).
+- **The control server** starts and stops llama-server, saves chats and settings, reads files
+  and fetches web pages for the tools. Its addresses are in `server/Routes.ps1`.
+- **When the window closes**, the server runs `whenClosing` from `app.json`: `Stop-Model`
+  ejects the model, so it never keeps memory after the app is gone.
+
+## One model on the computer
+
+The computer can hold only one model in graphics memory and normal memory. So:
+
+- Loading another model in Llama Chat stops the one before (`Start-Model` calls `Stop-Model`).
+- If another app (Llama Code, later) has a model loaded, loading is refused with a message
+  that names the app: `Assert-NoOtherModel` in `server/ModelRunner.ps1`. Llama Chat never stops
+  a model it did not start.
+- The app that starts a model writes `bin\running-model.json`:
+  `{ app, appPid, pid, port, model }` (`appPid`: its control server; `pid`: llama-server).
+  It removes the file when it ejects. Other apps read it to know who has the model.
+- A model whose app is no longer open (the app crashed or was stopped by force) is "left
+  behind": the next app that loads a model stops it, so it can't block loading forever.
+- A llama-server with no note in `running-model.json` (an older app, or started by hand) is
+  never stopped: the app it belongs to is guessed from its port (8080 Llama Chat, 8081 Llama Code).
+- Each app runs its model on its own port, `"modelPort"` in `app.json`. Llama Chat's is 8080;
+  `web/js/api.js` (`MODEL_URL`) and `"pageMayConnectTo"` in `app.json` use the same number:
+  change all three together.
+
+## Files
+
+```
+Llama Chat/
+├─ ARCHITECTURE.md        this file
+├─ CLAUDE.md              short rules for AI assistants working here
+├─ Llama Chat.bat         starts the app (window\Window.ps1, through conhost --headless)
+├─ app.json               title, ports (port 8787, modelPort 8080), server files, whenClosing
+├─ llama.ico
+├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
+│   ├─ Server.ps1         (copy) start-up, app.json, the common addresses, the request loop
+│   ├─ Http.ps1           (copy) requests, replies, security rules
+│   ├─ Settings.ps1       (copy) data\settings.json
+│   ├─ ModelFiles.ps1     (copy) the models folder, the models in it, the running model
+│   ├─ Engine.ps1         (copy) which llama.cpp build is used
+│   ├─ Routes.ps1         this app's addresses (/api/...) and the function behind each
+│   ├─ ModelRunner.ps1    starting and stopping llama-server.exe; status; one model on the computer
+│   ├─ Chats.ps1          chats: one file each in data\chats
+│   ├─ WebPages.ps1       fetching web pages for the web tools (public sites only)
+│   └─ Files.ps1          reading files for the model, only in the allowed folders
+├─ window/                Window.ps1 (copy), the WebView2 files, webview-data (browser cache, not in Git)
+├─ web/
+│   ├─ chat.html          the page
+│   ├─ css/               base.css, markdown.css (copies), chat.css
+│   ├─ js/                start with main.js: it lists every file and its job
+│   │   └─ tools/         the tools the model can use; start with registry.js
+│   └─ vendor/            libraries, never edited
+└─ data/                  everything of the user's (not in Git; never delete or rewrite)
+    ├─ chats/             one file per chat: "<yyyy-MM-dd> <title>.json"
+    ├─ settings.json      the Settings window, toggles, last model, model names, speed-ups
+    ├─ window.json        the window's size and place
+    ├─ server.log         llama-server's messages (shown when a model fails to load)
+    └─ server.out.log     llama-server's other output, with the speed of each answer
+```
+
+## Addresses (server/Routes.ps1)
+
+| Address | What it does |
+|---|---|
+| `/api/models` | The models and helper files on this computer |
+| `/api/status` | The model: running, ready, crashed, its name, vision, speed-up file |
+| `/api/load` | Load a model: `{ model, ctx, ngl, flashAttn, draft }`. Error: `{ error }`, shown by the page |
+| `/api/unload` | Eject the model |
+| `/api/log` | The last 60 lines of llama-server's messages |
+| `/api/chats`, `/api/chats/read`, `/save`, `/delete`, `/folder` | Chat files |
+| `/api/pagesettings` | Read and save the page's settings |
+| `/api/fetch` | A web page for the web tools |
+| `/api/files/list`, `/api/files/read` | Folders and files for the file tools |
+
+All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTURE.md).
+
+## Where to change things
+
+| To change... | look in |
+|---|---|
+| how llama-server is started (its flags) | `Start-Model` in `server/ModelRunner.ps1` |
+| the one-model rule | `Assert-NoOtherModel`, `Get-ModelOwner` in `server/ModelRunner.ps1` |
+| the speed-up file | `Get-SpeedupType` in `server/ModelRunner.ps1`; the choice: `web/js/model-picker.js` |
+| what is sent to the model, reading the answer, timing numbers | `web/js/conversation.js` |
+| how messages look | `web/js/messages.js`, `web/css/chat.css` |
+| a tool for the model | a new file in `web/js/tools/`, then `registry.js` (see below) |
+| auto-compact (summarizing long chats) | `web/js/compaction.js` |
+| a setting in the Settings window | `web/chat.html` (the field) + `SETTING_IDS` in `web/js/settings.js` |
+
+### Adding a tool
+
+A tool is an object with three parts (see `web/js/tools/calculator.js`):
+
+```js
+{
+  definition: { name, description, parameters },   // what the model sees (JSON Schema)
+  run: async (args) => 'text for the model',        // what it does
+  describe: (args) => ['Searched the web for', args.query],   // the line shown in the chat
+}
+```
+
+Add it to `availableTools()` in `registry.js`. The calculator and date tools are always offered;
+Web and Files can be turned off. If a tool needs to read or fetch something, the page can't do
+that itself: add an address in `server/Routes.ps1` and a function in a file in `server/`.
+
+## The data files
+
+**A chat** (`data\chats\*.json`), saved whole after every change:
+
+```js
+{
+  id, title, renamed,                 // renamed: the user chose the title (no automatic title)
+  msgs: [
+    { role: 'user', content, attachments: [{ type: 'image', dataUrl } | { type: 'file', name, text }] },
+    { role: 'assistant', content, reasoning, thinkSeconds, stat, tools: [{ name, args, result }],
+      timing },                       // stat: the text under the answer; timing: its numbers (below)
+  ],
+  summary: { text, upTo },            // auto-compact: messages before index upTo are summarized
+  contextUsed: { tokens, messageCount, summaryUpTo },   // last measured size, for the meter
+}
+```
+
+`timing` (made by `makeTiming` in conversation.js; answers from before 2026-12-13 have none), to
+compare models and speed-up files later:
+
+| Field | Meaning |
+|---|---|
+| `at` | When the answer finished, `"2026-12-13 10:05:12"` (this computer's time) |
+| `model`, `speedup` | File name of the model, and of the speed-up file (or null) |
+| `totalSeconds` | From sending the question to the end of the answer |
+| `firstTokenSeconds` | Until the first word (or thinking) appeared |
+| `tokens`, `tokensPerSecond` | Tokens written (thinking included), and how fast |
+| `readTokens`, `readTokensPerSecond` | Tokens of the question read, without those remembered from earlier messages |
+| `rounds` | Times the model was asked: more than 1 when it used tools (the numbers add up all rounds) |
+| `stopped` | You pressed Stop: token numbers are rough, reading numbers 0 |
+| `guessesRight` | Only with a speed-up file: percent of its guesses that were right |
+
+**settings.json**: `page` holds every field listed in `SETTING_IDS`, plus the last model used,
+`modelNames` (the user's own names for models) and `speedups` (the speed-up file chosen for each
+model).
+
+## Testing
+
+Close Llama Chat first (port 8787), and stop only what you started.
+
+- **The server alone**: start `server\Server.ps1` with
+  `powershell -NoProfile -ExecutionPolicy Bypass -File "...\Llama Chat\server\Server.ps1"`.
+  It keeps running until it gets a first `/api/hello` (then 30 seconds after the last one), so
+  stop it with `POST /api/unload` and then `POST /api/quit`. Stopping it by force skips the
+  eject: llama-server keeps running (then it is "left behind", see above).
+- **The one-model rule**: dot-source `ModelRunner.ps1` in another PowerShell with
+  `$App = @{ title = 'Llama Code'; modelPort = 8081 }`, `$DataDir`, `$EngineDir`, and call
+  `Assert-NoOtherModel`: it must refuse while Llama Chat has a model.
+- **Don't hold a process object of llama-server** in a test script (`Get-Process`,
+  `Wait-Process`): after it is stopped, Windows keeps it in the process list until the handle is
+  let go. Ask with `Get-CimInstance Win32_Process` instead.
+- **The page**: start `Llama Chat.bat` with
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334` and run JavaScript in the
+  page over the DevTools protocol. Wrap page code in `(() => { ... })()`; after loading, check
+  the model with `POST /api/status`, not the page; the Load button changes from Eject to Load
+  only at the next status check. More lessons: ROADMAP.md, 2026-12-13 "Record the model test
+  and how to drive Llama Chat".
+- Requests with Chinese text must be sent as UTF-8 bytes from Windows PowerShell 5.1.

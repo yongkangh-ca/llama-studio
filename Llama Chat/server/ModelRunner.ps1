@@ -1,9 +1,15 @@
 # =====================================================================
-#  ModelRunner: running a model in Llama Chat  (loaded by Server.ps1)
+#  ModelRunner: running a model  (loaded by Server.ps1)
 #
-#  Starts llama-server.exe with the chosen model (port 8080), tells whether
-#  it is ready, and stops it. One model at a time: loading another stops the
-#  one before. The list of models is in ModelFiles.ps1.
+#  Starts llama-server.exe with the chosen model, tells whether it is ready,
+#  and stops it. The port is the app's "modelPort" in app.json (Llama Chat
+#  8080, Llama Code 8081). The list of models is in ModelFiles.ps1.
+#
+#  One model at a time on the whole computer: the graphics card and memory
+#  hold only one. Loading another model in this app stops the one before.
+#  If another app has a model loaded, loading is refused (Assert-NoOtherModel):
+#  no app ever stops a model it did not start. The app that started the model
+#  says so in bin\running-model.json.
 #
 #  Speed-up (speculative decoding): a small helper file (from
 #  models\<author>\helper\<model>, downloaded in Llama Explore) guesses the next few words, and the big model
@@ -14,9 +20,11 @@
 # is loaded (so a new build is used as soon as it is installed). On a new
 # computer there is none until it is installed in Llama Explore.
 
-$ModelPort   = 8080                                  # llama-server.exe listens here (web/js/api.js uses it too)
-$LogFile     = Join-Path $DataDir 'server.log'       # llama-server's messages (shown if loading fails)
-$OutFile      = Join-Path $DataDir 'server.out.log'
+$ModelPort = [int]$App.modelPort                     # llama-server.exe listens here (Llama Chat's web/js/api.js uses it too)
+$LogFile   = Join-Path $DataDir 'server.log'         # llama-server's messages (shown if loading fails)
+$OutFile   = Join-Path $DataDir 'server.out.log'
+$OwnerFile = Join-Path $EngineDir 'running-model.json'   # which app started the model that runs now
+if (-not $ModelPort) { throw 'app.json has no "modelPort".' }
 
 # Everything about the model that is running now
 $Model = @{
@@ -35,6 +43,7 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $dra
     $engine = Get-Engine   # with none installed: a message that says where to install it
     $specType = $null
     if ($draftPath) { $specType = Get-SpeedupType $draftPath }   # checks the file first
+    Assert-NoOtherModel                                            # another app's model: refuse
     Stop-Model
     $arguments = @(
         '-m', "`"$modelPath`"",
@@ -42,7 +51,8 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $dra
         '--host', '127.0.0.1',
         '--port', [string]$ModelPort,
         '--jinja',          # use the model's own chat template (needed for tools)
-        '--no-webui'        # we have our own page
+        '--no-webui',       # we have our own page
+        '--metrics'         # numbers for a dashboard at /metrics (without it: error 501)
     )
     if ("$gpuLayers" -match '^\d+$') { $arguments += @('-ngl', [string]$gpuLayers) }
     if ($flashAttention)            { $arguments += @('-fa', 'on') }
@@ -70,6 +80,67 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $dra
     $Model.Vision = [bool]$visionFile
     $Model.Draft  = $(if ($specType) { Split-Path $draftPath -Leaf } else { $null })
     $Model.Ready  = $false
+
+    # Tell the other apps who started this model ($PID: this control server)
+    $owner = @{ app = $App.title; appPid = $PID; pid = $Model.Process.Id; port = $ModelPort; model = $Model.Name }
+    [IO.File]::WriteAllText($OwnerFile, ($owner | ConvertTo-Json))
+}
+
+# ---------- One model on the computer ----------
+
+# Throws if a model that this app did not start is running. A model left
+# behind by an app that is no longer open (it crashed, or was stopped by
+# force) is stopped instead, so it does not block loading forever.
+function Assert-NoOtherModel {
+    $servers = @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" -ErrorAction SilentlyContinue)
+    foreach ($server in $servers) {
+        $isOurs = $Model.Process -and -not $Model.Process.HasExited -and $server.ProcessId -eq $Model.Process.Id
+        if ($isOurs) { continue }   # Stop-Model stops it
+
+        # A llama-server that is stopping, or has stopped while some program still
+        # holds a handle to it, stays in the process list for a while, with no
+        # command line. It has given back its memory, so it does not count.
+        if (-not $server.CommandLine) { continue }
+
+        $owner = Get-ModelOwner $server
+        if ($owner.leftBehind) {
+            try { Stop-Process -Id $server.ProcessId -Force -ErrorAction Stop } catch {}
+            Wait-ProcessGone $server.ProcessId
+            Remove-Item -LiteralPath $OwnerFile -ErrorAction SilentlyContinue
+            continue
+        }
+        throw "$($owner.model) is loaded in $($owner.app). This computer runs one model at a time: " +
+              "eject it in $($owner.app) first."
+    }
+}
+
+# Waits up to 15 seconds until a stopped process has given back its memory.
+# It asks Windows by number (CIM) instead of Wait-Process, because a process
+# object kept here would keep the stopped process in the list.
+function Wait-ProcessGone($processId) {
+    for ($i = 0; $i -lt 30; $i++) {
+        $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+        if (-not $process -or -not $process.CommandLine) { return }
+        Start-Sleep -Milliseconds 500
+    }
+}
+
+# Who started a running llama-server: from bin\running-model.json, or else from
+# its port. leftBehind: the app that started it is closed.
+function Get-ModelOwner($server) {
+    $commandLine = [string]$server.CommandLine
+    $model = if ($commandLine -match '-m\s+"([^"]+)"') { Split-Path $Matches[1] -Leaf } else { 'A model' }
+    $port  = if ($commandLine -match '--port\s+(\d+)') { [int]$Matches[1] } else { 0 }
+
+    $file = $null
+    try { $file = [IO.File]::ReadAllText($OwnerFile) | ConvertFrom-Json } catch {}
+    if ($file -and [int]$file.pid -eq $server.ProcessId) {
+        $appOpen = [bool](Get-Process -Id ([int]$file.appPid) -ErrorAction SilentlyContinue)
+        return @{ app = [string]$file.app; model = $model; leftBehind = -not $appOpen }
+    }
+    # No note about it: maybe an older app, or llama-server started by hand. Never stop it.
+    $app = switch ($port) { 8080 { 'Llama Chat' } 8081 { 'Llama Code' } default { 'another program' } }
+    return @{ app = $app; model = $model; leftBehind = $false }
 }
 
 # The kind of speed-up helper, from its file name, as llama-server's --spec-type
@@ -94,6 +165,13 @@ function Stop-Model {
         try {
             $Model.Process.Kill()
             $Model.Process.WaitForExit(5000) | Out-Null
+        } catch {}
+    }
+    # Remove the note about who started the model, if it is about ours
+    if ($Model.Process) {
+        try {
+            $file = [IO.File]::ReadAllText($OwnerFile) | ConvertFrom-Json
+            if ([int]$file.pid -eq $Model.Process.Id) { Remove-Item -LiteralPath $OwnerFile -ErrorAction SilentlyContinue }
         } catch {}
     }
     $Model.Process = $null

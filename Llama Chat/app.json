@@ -3,6 +3,7 @@
     "windowId": "LlamaStudio.Chat",
     "icon": "llama.ico",
     "port": 8787,
+    "modelPort": 8080,
     "startPage": "chat.html",
     "pageMayConnectTo": ["http://127.0.0.1:8080"],
     "serverParts": ["Http.ps1", "Settings.ps1", "ModelFiles.ps1", "Engine.ps1",

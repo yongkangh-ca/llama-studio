@@ -22,7 +22,7 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
                                  │ starts it if it is not running yet
                                  ▼
                                Llama Chat\server\Server.ps1        http://127.0.0.1:8787
-                                 │  starts and stops ──► llama-server.exe   the model, port 8080
+                                 │  starts and stops ──► llama-server.exe   the model, port 8080 ("modelPort")
 
  Llama Explore\Llama Explore.bat ──► Llama Explore\window\Window.ps1   window: explore.html
                                  │
@@ -58,6 +58,13 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
   minimized page's timers are slowed down for so long that the server thought the app was closed.
   When the window is gone, the server runs `whenClosing` (Llama Chat ejects the model; Llama
   Explore pauses downloads) and stops.
+- **One model on the whole computer.** The graphics card and memory hold only one model. An
+  app that has a model writes `bin\running-model.json` (which app, which model, which port);
+  any other app refuses to load until that model is ejected, and never stops it. Each app runs
+  its model on its own port (`"modelPort"` in app.json: Llama Chat 8080, Llama Code 8081 later).
+  Details: "One model on the computer" in `Llama Chat/ARCHITECTURE.md`.
+- **Each app folder has its own `ARCHITECTURE.md` and `CLAUDE.md`** for what is true of that
+  app only (Llama Chat has them; Llama Explore will get them). This file is the map of the whole.
 - **The two apps never call each other's server.** Llama Explore learns which model Llama Chat
   has loaded by looking at the running llama-server.exe (`Get-RunningModel` in `ModelFiles.ps1`),
   so it won't delete that model or the llama.cpp build in use. Llama Chat reloads its model list
@@ -71,45 +78,16 @@ Llama Studio/
 ├─ ARCHITECTURE.md            this file
 ├─ CLAUDE.md                  working rules for AI assistants
 │
-├─ Llama Chat/                load a model and chat with it
+├─ Llama Chat/                load a model and chat with it. Its own map: Llama Chat/ARCHITECTURE.md
 │   ├─ Llama Chat.bat         starts it (window\Window.ps1)
 │   ├─ app.json               what makes this app different (see above)
-│   ├─ llama.ico              its icon
-│   ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
-│   │   ├─ Server.ps1         (copy) start-up, app.json, the common addresses, the request loop
-│   │   ├─ Http.ps1           (copy) reading requests, sending replies, security rules (who may
-│   │   │                     call /api/, Content-Security-Policy, which files may be served)
-│   │   ├─ Settings.ps1       (copy) data\settings.json
-│   │   ├─ ModelFiles.ps1     (copy) the models folder, the models in it, the running model
-│   │   ├─ Engine.ps1         (copy) which llama.cpp build is installed and used
-│   │   ├─ Routes.ps1         its addresses (/api/...) and the function that answers each
-│   │   ├─ Chats.ps1          chats: one file each in data\chats
-│   │   ├─ ModelRunner.ps1    starting/stopping llama-server.exe; status
-│   │   ├─ WebPages.ps1       fetching web pages for the model's web tools (public sites only)
-│   │   └─ Files.ps1          reading files for the model, only in the folders allowed in Settings
-│   ├─ window/
-│   │   ├─ Window.ps1         (copy) the app window (WinForms + WebView2); starts the server
-│   │   ├─ webview2/          Microsoft's WebView2 SDK files (NuGet Microsoft.Web.WebView2)
-│   │   └─ webview-data/      WebView2's working files (private mode: nothing of yours)
-│   ├─ web/
-│   │   ├─ chat.html          the page ("/" leads here)
-│   │   ├─ css/               base.css (copy: colors, text, buttons), markdown.css (copy), chat.css
-│   │   ├─ js/                start with main.js, which lists every file
-│   │   │   ├─ explore-button.js  the Explore models button (opens Llama Explore)
-│   │   │   ├─ file-reader.js an attached file -> text or picture (PDF, Word, text, images)
-│   │   │   └─ tools/         the tools the model can use. Start with registry.js.
-│   │   │       ├─ registry.js    which tools exist and when they are offered
-│   │   │       ├─ calculator.js  (+ calculator-worker.js, the sandbox)
-│   │   │       ├─ web-tools.js   web_search, open_webpage
-│   │   │       ├─ file-tools.js  list_folder, read_file
-│   │   │       └─ permission.js  the "Allow this?" window
-│   │   └─ vendor/            ready-made libraries, never edited: marked, DOMPurify, KaTeX,
-│   │                         highlight.js, pdf.js, mammoth
-│   └─ data/                  created by the app; everything of yours is here
-│       ├─ chats/             one file per chat: "<yyyy-MM-dd> <title>.json"
-│       ├─ settings.json      page: the Settings window, toggles, last model, model names
-│       ├─ window.json        the window's size and place
-│       └─ server.log         llama-server's messages (shown when a model fails to load)
+│   ├─ ARCHITECTURE.md, CLAUDE.md   this app's map and rules
+│   ├─ server/                the control server: Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1,
+│   │                         Engine.ps1 (copies); Routes.ps1, ModelRunner.ps1, Chats.ps1,
+│   │                         WebPages.ps1, Files.ps1
+│   ├─ window/                Window.ps1 (copy), the WebView2 SDK, webview-data (browser cache)
+│   ├─ web/                   chat.html; css/; js/ (start with main.js; tools/ for the model's tools)
+│   └─ data/                  everything of the user's: chats/, settings.json, window.json, server.log
 │
 └─ Llama Explore/             find, download and delete models; install llama.cpp
     ├─ Llama Explore.bat      starts it (window\Window.ps1)
@@ -156,68 +134,19 @@ bin\llama-b<build>-bin-win-<kind>\   llama.cpp; the highest build number is used
 |-----------------------------------------------|-----------------------------------------------------------|
 | what an address like `/api/...` does          | the app's `server/Routes.ps1`, then the function it calls |
 | an app's title, icon, port, server files      | the app's `app.json`                                      |
-| how llama-server is started (flags)           | `Start-Model` in `Llama Chat/server/ModelRunner.ps1`      |
-| the speed-up file (speculative decoding)      | `Get-SpeedupType` in `ModelRunner.ps1`; the choice: `Llama Chat/web/js/model-picker.js` |
-| what is sent to the model, reading the answer | `Llama Chat/web/js/conversation.js`                       |
-| how messages look                             | `Llama Chat/web/js/messages.js`, `Llama Chat/web/css/chat.css` |
-| add a tool for the model                      | a new file in `Llama Chat/web/js/tools/`, then add it in `registry.js` (see below) |
-| auto-compact (summarizing long chats)         | `Llama Chat/web/js/compaction.js`                         |
-| a setting in the Settings window              | `Llama Chat/web/chat.html` (the field) + `SETTING_IDS` in `Llama Chat/web/js/settings.js` |
+| anything in Llama Chat (the model, chatting, tools, settings) | "Where to change things" in `Llama Chat/ARCHITECTURE.md` |
 | colors                                        | the variables at the top of `web/css/base.css` (both copies) |
 | Hugging Face search and model facts           | `Llama Explore/server/HuggingFace.ps1`, `Llama Explore/web/js/discover.js` |
 | how downloads work                            | `Llama Explore/server/ModelDownloads.ps1`, `Llama Explore/server/jobs/DownloadModel.ps1` |
 | llama.cpp updates                             | `Llama Explore/server/EngineUpdates.ps1`, `.../jobs/UpdateEngine.ps1`, `Llama Explore/web/js/llama-cpp.js` |
 | what may be loaded or called (security)       | `server/Http.ps1` (both copies)                           |
 
-### Adding a tool
-
-A tool is an object with three parts (see `Llama Chat/web/js/tools/calculator.js`):
-
-```js
-{
-  definition: { name, description, parameters },   // what the model sees (JSON Schema)
-  run: async (args) => 'text for the model',        // what it does
-  describe: (args) => ['Searched the web for', args.query],   // the line shown in the chat
-}
-```
-
-Add it to `availableTools()` in `registry.js`. If it needs to read or fetch something, the page
-can't do that itself: add an address in `Llama Chat/server/Routes.ps1` and a function in a file in `Llama Chat/server`.
-
 ## The data files
 
-**A chat** (`Llama Chat\data\chats\*.json`), saved whole after every change:
+Llama Chat's chats and settings: see "The data files" in
+[Llama Chat/ARCHITECTURE.md](Llama%20Chat/ARCHITECTURE.md).
 
-```js
-{
-  id, title, renamed,                 // renamed: the user chose the title (no automatic title)
-  msgs: [
-    { role: 'user', content, attachments: [{ type: 'image', dataUrl } | { type: 'file', name, text }] },
-    { role: 'assistant', content, reasoning, thinkSeconds, stat, tools: [{ name, args, result }],
-      timing },                       // stat: the text under the answer; timing: its numbers (below)
-  ],
-  summary: { text, upTo },            // auto-compact: messages before index upTo are summarized
-  contextUsed: { tokens, messageCount, summaryUpTo },   // last measured size, for the meter
-}
-```
-
-`timing` (made by `makeTiming` in conversation.js; answers from before 2026-12-13 have none), to
-compare models and speed-up files later:
-
-| Field | Meaning |
-|---|---|
-| `at` | When the answer finished, `"2026-12-13 10:05:12"` (this computer's time) |
-| `model`, `speedup` | File name of the model, and of the speed-up file (or null) |
-| `totalSeconds` | From sending the question to the end of the answer |
-| `firstTokenSeconds` | Until the first word (or thinking) appeared |
-| `tokens`, `tokensPerSecond` | Tokens written (thinking included), and how fast |
-| `readTokens`, `readTokensPerSecond` | Tokens of the question read, without those remembered from earlier messages |
-| `rounds` | Times the model was asked: more than 1 when it used tools (the numbers add up all rounds) |
-| `stopped` | You pressed Stop: token numbers are rough, reading numbers 0 |
-| `guessesRight` | Only with a speed-up file: percent of its guesses that were right |
-
-**settings.json** of Llama Chat: `page` (every field listed in `SETTING_IDS`, plus the last model
-used, and `modelNames`: your own names for models). Of Llama Explore: `engine` (`latest`: the newest llama.cpp build found on GitHub, `checkedAt`); `engineOptions` (`autoCheck`, `autoInstall`: the two choices on the llama.cpp tab).
+**settings.json** of Llama Explore: `engine` (`latest`: the newest llama.cpp build found on GitHub, `checkedAt`); `engineOptions` (`autoCheck`, `autoInstall`: the two choices on the llama.cpp tab).
 
 ## Security
 

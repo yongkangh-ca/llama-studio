@@ -3,7 +3,7 @@
 A third app in Llama Studio. It runs a model for coding helpers in VS Code (Cline), and shows
 on one page what the model, the coding helper and the computer are doing.
 
-Status: draft for the user to read. Nothing is built yet.
+Status: the user's decisions are in (section 9). Step 1 is built (section 10); the Llama Code app is not.
 
 ---
 
@@ -40,14 +40,16 @@ Like the other two apps (see ARCHITECTURE.md): its own folder `Llama Code` with 
 |---|---|
 | Window title | Llama Code |
 | Control server port | 8789 |
-| Model port | 8080, the same as Llama Chat (so Cline's settings never change) |
+| Model port | **8081**, not Llama Chat's 8080, so it is always clear which app's model a tool talks to. Cline uses `http://127.0.0.1:8081/v1` |
 | Start | `Llama Code.bat` and a desktop shortcut (hidden console, like the others) |
-| When closing | eject the model it started (same heartbeat as the other apps, so a minimized window is fine) |
+| When closing | eject the model it started, like Llama Chat (same heartbeat as the other apps, so a minimized window is fine) |
 
 Shared files are copied in, as today (`compare-copies.ps1` checks them): `Server.ps1`,
 `Http.ps1`, `Settings.ps1`, `ModelFiles.ps1`, `Engine.ps1`, `Window.ps1`, the base CSS and JS
 files. **New shared file:** `ModelRunner.ps1` moves from "Chat only" to "shared", so both apps
-start llama-server the same way (speed-up files included: MTP made code about 21% faster).
+start llama-server the same way (speed-up files included: MTP made code about 21% faster). The
+model port becomes an app difference: `"modelPort"` in `app.json` (8080 for Llama Chat, 8081 for
+Llama Code).
 
 ## 4. The page
 
@@ -55,8 +57,10 @@ One page, four parts.
 
 ### 4.1 Model
 
-- Pick a model (the same list as Llama Chat), context length (default 131,072), GPU layers
-  ("auto"), speed-up file (if the model has one).
+- **No model is picked at first.** The user picks one by hand in Llama Code (the same list as
+  Llama Chat); after that the choice is remembered in `data\settings.json`, like Llama Chat.
+  Nothing loads by itself: the user presses Load.
+- Context length (default 131,072), GPU layers ("auto"), speed-up file (if the model has one).
 - Load / Eject, and the state: loading, ready, working, stopped by a crash (with the log).
 - A hint before loading: the model file size compared with free memory. In the trial, a 31.8 GB
   model on a 31.6 GB computer left almost nothing for VS Code.
@@ -95,8 +99,9 @@ Cline 4.1.28):
 The Cline part shows:
 
 - **Installed?** Version of the Cline extension in VS Code.
-- **Set up for the local model?** Provider, address `http://127.0.0.1:8080/v1`, model name,
-  and whether its context window matches the loaded model. A red line for each thing that is wrong.
+- **Set up for Llama Code?** Provider, address `http://127.0.0.1:8081/v1`, model name, and
+  whether its context window matches the loaded model. A red line for each thing that is wrong.
+  (In the trial Cline was set to Llama Chat's 8080; the button below moves it to 8081.)
 - **Privacy:** telemetry off in all three places (`telemetrySetting`, `telemetryOptOut`, the
   environment variable `CLINE_TELEMETRY_DISABLED`).
 - **Set up Cline** button: does what was done by hand in the trial. Copies the files to a
@@ -113,19 +118,25 @@ The address and model name for any other tool (Continue, Qwen Code, Aider), with
 
 ## 5. Sharing the model with Llama Chat
 
-There is one graphics card and one model port. The rule:
+Each app has its own model port (Llama Chat 8080, Llama Code 8081), so two llama-servers could
+start at the same time. But there is one graphics card, and one model of this size fills it and
+most of the memory. So the rule stays "one model at a time" on the computer:
 
-- **Whoever loads first owns the model.** Before loading, each app looks for a running
-  llama-server (`Get-RunningModel`, already in ModelFiles.ps1).
-- If another app owns it, Load is not possible. The page says which model runs and that the
-  other app must eject it first. No app ever stops a llama-server it did not start.
-- **Both can use it.** Llama Chat could chat with a model Llama Code loaded, and Cline can use a
-  model Llama Chat loaded (that is how the trial ran). To know who started it, the owner app
-  writes a small file `bin\running-model.json` (app, model, port, process id), and removes it
-  when it ejects.
+- **Whoever loads first.** Before loading, each app looks for any running llama-server
+  (`Assert-NoOtherModel` in ModelRunner.ps1 finds it on any port).
+- If the other app has a model loaded, Load is not possible. The page says which model runs, in
+  which app, and that it must be ejected there first. No app ever stops a llama-server it did
+  not start.
+- **Each app uses only its own model.** Llama Chat talks to 8080, Llama Code and Cline to 8081.
+  Cline does not work with a model loaded in Llama Chat any more: load it in Llama Code.
+- To say which app started it, the owner writes a small file `bin\running-model.json` (app,
+  its control server's process id,
+  model, port, llama-server's process id) and removes it when it ejects. If that app is no
+  longer open (it crashed), its model is "left behind" and the next app to load stops it.
+  Without the file (an older app, or started by hand), the model is never stopped, and the
+  port in llama-server's command line tells whose it is: 8080 is Llama Chat, 8081 Llama Code.
 
-This needs a small change in Llama Chat too: today it would start a second llama-server, which
-fails because the port is taken.
+Built in step 1 (`Assert-NoOtherModel` in ModelRunner.ps1); Llama Chat uses it already.
 
 ## 6. Data
 
@@ -149,22 +160,22 @@ warnings on or off), `server.log` (llama-server's messages), `requests.json` (th
    be passed on at once.
 2. **Who VS Code talks to:** list the internet addresses VS Code connects to, to check privacy.
 3. **Start Cline tasks from Llama Code**, with the Cline command-line tool (needs Node.js).
-4. **Keep the model loaded with the window closed** (a tray icon).
+## 9. Decided by the user (2026-12-13)
 
-## 9. Questions for the user
-
-1. When the Llama Code window closes, should the model stop (like Llama Chat), or keep running?
-2. Default model for coding: IQ4_XS (10 of 10 in the test, fastest, less memory) or IQ3_XXS
-   (least memory)?
-3. Is the name "Llama Code" right?
+1. **Model port 8081**, apart from Llama Chat's 8080.
+2. **Closing the window stops the model**, like Llama Chat.
+3. **No default model:** the user picks and loads one by hand in Llama Code.
+4. **The name is Llama Code.**
 
 ## 10. Steps to build
 
-1. Move `ModelRunner.ps1` to the shared files; add `--metrics`; add the "who owns the model" file
-   and check, and use it in Llama Chat. Test: Chat still works alone; Chat refuses to load while
-   another app owns the model.
+1. Move `ModelRunner.ps1` to the shared files, with the model port from `app.json`
+   (`"modelPort"`); add `--metrics`; add the "who has the model" file and check, and use it in
+   Llama Chat. Test: Chat still works alone on 8080; Chat refuses to load while another app has
+   a model loaded. **Done 2026-12-13** (ModelRunner.ps1 is still only in Llama Chat: it is
+   copied into Llama Code in step 2; Llama Chat got its own ARCHITECTURE.md and CLAUDE.md).
 2. Make the `Llama Code` folder from the shared files: window, server, empty page, launcher,
-   shortcut, icon.
+   shortcut, icon, and its own ARCHITECTURE.md and CLAUDE.md from the start.
 3. Model part (4.1). Test: load, eject, crash message, close the window.
 4. Dashboard (4.2). Test with Cline doing a task in the trial project (`C:\Applications\llama\cline-trial`).
 5. Cline part (4.3). Test the button on a copy of the Cline folder first (`CLINE_DIR` points

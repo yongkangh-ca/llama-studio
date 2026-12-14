@@ -2,6 +2,7 @@
 //  Talking to the two local servers:
 //    - the control server (server/Server.ps1), on the same address as this page
 //    - llama-server.exe, which runs the model, on port 8080
+//      (Llama Chat's "modelPort" in app.json: change both together)
 // =====================================================================
 
 const MODEL_URL = 'http://127.0.0.1:8080';
