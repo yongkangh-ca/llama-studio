@@ -77,13 +77,12 @@ the coding. From top to bottom, its page has:
 
 - **Model**: pick a model, its context length (131,072 is a good start for Cline), and **Load**.
   Nothing loads by itself. Closing the window ejects the model.
-- **Dashboard**: what the model does now (reading or writing), how full its context is, graphics
-  memory and memory (yellow under 3 GB free, red under 1 GB), the speed of the last answer, and
-  the last 50 answers.
-- **Cline**: whether Cline is set up for this model (address, model name, context window, key,
-  telemetry off). **Set up Cline…** shows what it will change and asks; it keeps a copy of
-  Cline's settings files next to them first. Then reload VS Code (Ctrl+Shift+P, "Developer:
-  Reload Window"). Below: Cline's newest task (steps, tools, files changed) and the ones before.
+- **Dashboard**: what the model does now (reading or writing), the conversation size (how big
+  the last request was), graphics memory and memory (yellow under 3 GB free, red under 1 GB),
+  the speed of the last answer, and the last 50 answers.
+- **Cline**: whether Cline is connected to this model (address, model name, context window, key,
+  telemetry off), and **How to set up Cline**: the steps in Cline's own settings, with the
+  values to type in and Copy buttons. Llama Code does not change Cline's settings itself.
 - **Connection**: the address, model name, key and context length for any other tool that can
   use an OpenAI-compatible server, with Copy buttons and ready-made settings for Continue, Aider
   and Qwen Code.

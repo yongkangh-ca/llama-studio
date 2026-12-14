@@ -67,8 +67,8 @@
         <div class="dash-state"><span id="dashStateDot" class="dot"></span><span id="dashState">–</span></div>
         <div id="dashStateDetail" class="meter-note"></div>
       </div>
-      <div class="dash-tile" title="How much of the context (the model's memory for a conversation) is used">
-        <div class="tile-label">Context</div>
+      <div class="dash-tile" title="How big the conversation the model got last is. Each request carries the whole conversation (instructions, files read, every step), so this is not tied to a project: a new Cline task starts small, and a long task grows until it reaches the context length.">
+        <div class="tile-label">Conversation size</div>
         <div id="dashContextValue" class="meter-value">–</div>
         <div class="meter"><div id="dashContextFill" class="meter-fill"></div></div>
         <div id="dashContextNote" class="meter-note"></div>
@@ -115,43 +115,42 @@
   <!-- Cline, the coding helper in VS Code (js/cline-part.js) -->
   <section class="code-part cline-part">
     <h2>Cline</h2>
+    <p id="clineSummary" class="cline-summary"></p>
     <ul id="clineChecks" class="cline-checks"></ul>
-    <div class="model-row">
-      <button id="clineSetupButton" type="button" class="primary">Set up Cline…</button>
-      <span id="clineSetupHint" class="hint"></span>
-    </div>
-    <div id="clineConfirm" class="cline-confirm" hidden>
-      <p>Llama Code will change Cline's settings in <code id="clineFolder"></code>:</p>
-      <ul id="clineChanges"></ul>
-      <p class="hint">A copy of Cline's settings files is saved next to them first. Its keys and tasks are not touched.
-        Afterwards, reload VS Code so Cline reads the new settings.</p>
-      <div class="model-row">
-        <button id="clineConfirmYes" type="button" class="primary">Yes, set up Cline</button>
-        <button id="clineConfirmNo" type="button" class="ghost">Cancel</button>
-      </div>
-    </div>
-    <p id="clineResult" class="cline-result" hidden></p>
 
-    <h3>Tasks</h3>
-    <p id="clineNoTasks" class="hint">No Cline tasks yet.</p>
-    <div id="clineCurrent" class="cline-task" hidden>
-      <div class="task-head"><span id="clineTaskStatus" class="task-status"></span><span id="clineTaskTitle" class="task-title"></span></div>
-      <div id="clineTaskFacts" class="meter-note"></div>
-      <div id="clineTaskTools" class="meter-note"></div>
-      <div id="clineTaskFilesLabel" class="meter-note"></div>
-      <ul id="clineTaskFiles" class="task-files"></ul>
-    </div>
-    <div id="clineTaskList" class="dash-history" hidden>
-      <table>
-        <thead><tr><th>Started</th><th>Task</th><th>Status</th><th title="Tokens Cline sent to the model">Sent</th><th title="Tokens the model wrote">Written</th></tr></thead>
-        <tbody id="clineTasks"></tbody>
-      </table>
-    </div>
+    <details id="clineHowTo" class="cline-how-to">
+      <summary>How to set up Cline for this model</summary>
+      <p class="hint">Llama Code only reads Cline's settings; you change them in Cline itself.
+        The checks above turn OK as you go (they are read again every few seconds).</p>
+      <ol class="cline-steps">
+        <li>In VS Code, install the extension <b>Cline</b> (by saoudrizwan) and open it once.</li>
+        <li>In Cline, open its <b>Settings</b> (the gear at the top of its panel).</li>
+        <li>Set <b>API Provider</b> to <b>OpenAI Compatible</b>.</li>
+        <li><b>Base URL</b>: <code id="clineStepAddress"></code>
+          <button type="button" class="ghost" data-copy="clineStepAddress">Copy</button></li>
+        <li><b>API Key</b>: <code id="clineStepKey"></code>
+          <button type="button" class="ghost" data-copy="clineStepKey">Copy</button>
+          <span class="hint">any text works: llama-server does not check it</span></li>
+        <li><b>Model ID</b>: <code id="clineStepModel"></code>
+          <button id="clineStepModelCopy" type="button" class="ghost" data-copy="clineStepModel">Copy</button></li>
+        <li>Under <b>Model Configuration</b>: <b>Context Window Size</b> <code id="clineStepContext"></code>
+          <button id="clineStepContextCopy" type="button" class="ghost" data-copy="clineStepContext">Copy</button>,
+          and <b>Supports Images</b> off.
+          <span class="hint">Never more than the model's: long tasks would fail.</span></li>
+        <li>If Plan mode and Act mode use different models, set both the same way.</li>
+        <li>Privacy: in Cline's Settings, turn off <b>telemetry</b> (error and usage reporting). Then, in a
+          Command Prompt, run <code id="clineStepTelemetry">setx CLINE_TELEMETRY_DISABLED 1</code>
+          <button type="button" class="ghost" data-copy="clineStepTelemetry">Copy</button>
+          and close and open VS Code again.</li>
+      </ol>
+      <p class="hint">After you load another model or change its context length here, change the Model ID
+        and the Context Window Size in Cline too.</p>
+    </details>
   </section>
   <!-- What other coding tools need to use the model (js/connection-part.js) -->
   <section class="code-part connection-part">
     <h2>Connection</h2>
-    <p class="hint">For any tool that can use an OpenAI-compatible server. Cline is set up above.</p>
+    <p class="hint">For any tool that can use an OpenAI-compatible server. For Cline, see the steps above.</p>
     <dl class="conn-values">
       <dt>Address</dt>
       <dd><code id="connAddress"></code><button type="button" class="ghost" data-copy="connAddress">Copy</button></dd>

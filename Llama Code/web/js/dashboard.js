@@ -2,7 +2,7 @@
 //  The Dashboard part of the page: what the model and the computer are doing.
 //
 //    - working or idle, and whether it reads the request or writes the answer
-//    - how full the context is (a bar)
+//    - the conversation size: how big the last request was, of the context length (a bar)
 //    - graphics memory, the computer's memory, and llama-server's own memory
 //    - the last answer: reading and writing speed, how much came from the cache
 //    - the last 50 answers, newest first
@@ -86,7 +86,10 @@ function showContext(activity) {
   }
   const share = activity.contextUsed / activity.contextSize;
   let level = '';
-  let note = activity.contextUsed ? `${Math.round(share * 100)}% of the context` : 'Empty: no request yet';
+  // The size of the conversation sent last: a new task starts small again
+  let note = activity.contextUsed
+    ? `${Math.round(share * 100)}% of the context length. The last conversation sent; a new task starts small`
+    : 'No request yet';
   if (share >= limit('contextDanger')) { level = 'danger'; note = `Full (${Math.round(share * 100)}%): Cline must shorten the conversation`; }
   else if (share >= limit('contextWarn')) { level = 'warn'; note = `Almost full (${Math.round(share * 100)}%)`; }
   setMeter('dashContext', share, level,

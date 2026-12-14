@@ -1,6 +1,6 @@
 # =====================================================================
-#  The Cline part, through the control server: the checks, the tasks, and
-#  the "Set up Cline" button. No model is loaded.
+#  The Cline part, through the control server: the checks of Cline's settings,
+#  read only (Llama Code never writes them). No model is loaded.
 #
 #  Uses a made-up Cline folder in TEMP (CLINE_DIR) and a made-up VS Code
 #  extensions folder (VSCODE_EXTENSIONS), shaped like the real ones of
@@ -16,8 +16,7 @@
 . (Join-Path $PSScriptRoot 'FakeCline.ps1')   # the made-up Cline folder: $fakeData, $fakeKey...
 
 $realBefore = Get-RealClineHash
-$secretsBefore = Get-FileHash "$fakeData\secrets.json"
-$tasksBefore = Get-FolderHash "$fakeData\sessions"
+$fakeBefore = Get-FolderHash $fakeData
 $userSettings = Save-AppSettings 'Llama Code'
 $server = $null
 try {
@@ -31,69 +30,33 @@ try {
     $reply = Invoke-AppApi $server '/api/cline'
     $replyText = $reply | ConvertTo-Json -Depth 10
     $checks = @{}
-    foreach ($check in $reply.setup.checks) { $checks[$check.name] = $check }
-    Test-Check 'the version comes from VS Code''s extension list' ($reply.setup.version -eq '4.1.28') $reply.setup.version
-    Test-Check 'the model to set up is the one picked, without .gguf and the part number' ($reply.setup.target.name -eq 'Test-Model-Q4' -and $reply.setup.target.contextSize -eq 65536) ($reply.setup.target | ConvertTo-Json -Compress)
+    foreach ($check in $reply.checks) { $checks[$check.name] = $check }
+    Test-Check 'the version comes from VS Code''s extension list' ($reply.version -eq '4.1.28') $reply.version
+    Test-Check 'the model to check against is the one picked, without .gguf and the part number' ($reply.target.name -eq 'Test-Model-Q4' -and $reply.target.contextSize -eq 65536) ($reply.target | ConvertTo-Json -Compress)
     Test-Check 'address 8080 is wrong' ($checks.Address.level -eq 'bad')
     Test-Check 'another model name: a warning' ($checks.Model.level -eq 'warn')
     Test-Check 'a context window bigger than the model''s is wrong' ($checks.Context.level -eq 'bad') $checks.Context.text
-    Test-Check 'telemetry: off in 2 of 3 places is wrong' ($checks.Privacy.level -eq 'bad' -and $checks.Privacy.text -like '*2 of 3*') $checks.Privacy.text
+    Test-Check 'telemetry: Cline''s setting and the variable are off: OK' ($checks.Privacy.level -eq 'ok') $checks.Privacy.text
     Test-Check 'a key is there' ($checks.Key.level -eq 'ok')
     Test-Check 'no key and no secret is ever sent to the page' ($replyText -notmatch $fakeKey -and $replyText -notmatch $fakeSecret)
-    Test-Check 'not ready' (-not $reply.setup.ready)
+    Test-Check 'not ready' (-not $reply.ready)
 
-    Write-Output '--- The tasks'
-    $tasks = @($reply.tasks)
-    Test-Check 'two tasks, the newest first' ($tasks.Count -eq 2 -and $tasks[0].title -eq 'Fix the bug' -and $tasks[1].title -eq 'Older task')
-    Test-Check 'the newest: status and tokens' ($tasks[0].status -eq 'running' -and $tasks[0].tokensIn -eq 16502 -and $tasks[0].cacheReads -eq 91531)
-    $steps = $tasks[0].steps
-    Test-Check 'the newest: 3 steps (answers)' ($steps.answers -eq 3) "answers=$($steps.answers)"
-    $editor = @($steps.tools) | Where-Object { $_.name -eq 'editor' }
-    Test-Check 'the newest: tools used, counted' ($editor.count -eq 3 -and @($steps.tools).Count -eq 2) ($steps.tools | ConvertTo-Json -Compress)
-    Test-Check 'the newest: files changed, each once (not the file only read)' (@($steps.files).Count -eq 2 -and @($steps.files)[0] -eq 'C:\work\app.js') (@($steps.files) -join ', ')
+    Write-Output '--- Read only: nothing in Cline''s folder changes'
+    $status = try { (Invoke-WebRequest "http://127.0.0.1:$($server.port)/api/cline/setup" -Method Post -UseBasicParsing -Headers @{ 'X-Llama-Studio' = '1' } -Body '{"confirm":true}').StatusCode } catch { [int]$_.Exception.Response.StatusCode }
+    Test-Check 'no address to set Cline up any more (404)' ($status -eq 404) "status=$status"
+    Test-Check 'Cline''s folder did not change' ((Get-FolderHash $fakeData) -eq $fakeBefore)
 
-    Write-Output '--- Set up, refused without a yes'
-    $refused = Invoke-AppApi $server '/api/cline/setup' @{ confirm = $false }
-    Test-Check 'refused without confirm' ($refused.error -eq 'Not confirmed')
-    Test-Check 'nothing written' ((Get-ChildItem $fakeData -Directory -Filter 'backup-*').Count -eq 0 -and
-        ([IO.File]::ReadAllText("$fakeData\globalState.json") -match '8080'))
-    $plan = Invoke-AppApi $server '/api/cline/plan'
-    Test-Check 'the plan says what will change' (@($plan.changes).Count -ge 3 -and (@($plan.changes) -join ' ') -match '8081') (@($plan.changes) -join ' | ')
-
-    Write-Output '--- Set up, with a yes'
-    $originals = @{}
-    foreach ($file in 'globalState.json', 'settings\providers.json', 'settings\models.json', 'settings\global-settings.json') {
-        $originals[(Split-Path $file -Leaf)] = (Get-FileHash "$fakeData\$file").Hash
-    }
-    $done = Invoke-AppApi $server '/api/cline/setup' @{ confirm = $true }
-    Test-Check 'set up answers with the backup folder' ($done.backup -and (Test-Path $done.backup)) ($done | ConvertTo-Json -Compress)
-    $backupOk = $true
-    foreach ($name in $originals.Keys) {
-        $copy = Join-Path $done.backup $name
-        if (-not (Test-Path $copy) -or (Get-FileHash $copy).Hash -ne $originals[$name]) { $backupOk = $false }
-    }
-    Test-Check 'the backup has the 4 files as they were' $backupOk
-
-    $state = [IO.File]::ReadAllText("$fakeData\globalState.json") | ConvertFrom-Json
-    Test-Check 'globalState: address 8081, model and context' ($state.openAiBaseUrl -eq 'http://127.0.0.1:8081/v1' -and
-        $state.actModeOpenAiModelId -eq 'Test-Model-Q4' -and $state.planModeOpenAiModelId -eq 'Test-Model-Q4' -and
-        $state.actModeOpenAiModelInfo.contextWindow -eq 65536 -and $state.planModeOpenAiModelInfo.contextWindow -eq 65536)
-    Test-Check 'globalState: the longest answer kept (32,768)' ($state.actModeOpenAiModelInfo.maxTokens -eq 32768)
-    Test-Check 'globalState: everything else kept' ($state.dismissedBanners.bannerId -eq 'some-banner' -and $state.mode -eq 'act' -and $state.clineVersion -eq '4.1.28')
-    $providers = [IO.File]::ReadAllText("$fakeData\settings\providers.json") | ConvertFrom-Json
-    $local = $providers.providers.'openai-compatible'.settings
-    Test-Check 'providers: address and model; the key and the other provider kept' ($local.baseUrl -eq 'http://127.0.0.1:8081/v1' -and
-        $local.model -eq 'Test-Model-Q4' -and $local.apiKey -eq $fakeKey -and $providers.providers.cline.settings.model -eq 'some/cloud-model')
-    $models = [IO.File]::ReadAllText("$fakeData\settings\models.json") | ConvertFrom-Json
-    Test-Check 'models: the new model with its context' ($models.providers.'openai-compatible'.models.'Test-Model-Q4'.contextWindow -eq 65536)
-    $global = [IO.File]::ReadAllText("$fakeData\settings\global-settings.json") | ConvertFrom-Json
-    Test-Check 'global-settings: telemetry off, the rest kept' ($global.telemetryOptOut -eq $true -and $global.autoUpdateEnabled -eq $true)
-    Test-Check 'secrets.json not touched' ((Get-FileHash "$fakeData\secrets.json").Hash -eq $secretsBefore.Hash)
-    Test-Check 'the tasks not touched' ((Get-FolderHash "$fakeData\sessions") -eq $tasksBefore)
-
+    Write-Output '--- After the user set Cline up by hand'
+    $state = [IO.File]::ReadAllText("$fakeData\globalState.json").Replace('http://127.0.0.1:8080/v1', 'http://127.0.0.1:8081/v1').Replace('Old-Model', 'Test-Model-Q4').Replace('"contextWindow":131072', '"contextWindow":65536')
+    Write-FakeFile "$fakeData\globalState.json" $state
     $after = Invoke-AppApi $server '/api/cline'
-    $bad = @($after.setup.checks | Where-Object { $_.level -ne 'ok' } | ForEach-Object { $_.text })
-    Test-Check 'after set up: every check is OK' ($after.setup.ready -and $bad.Count -eq 0) ($bad -join ' | ')
+    $bad = @($after.checks | Where-Object { $_.level -ne 'ok' } | ForEach-Object { $_.text })
+    Test-Check 'every check is OK' ($after.ready -and $bad.Count -eq 0) ($bad -join ' | ')
+
+    Write-Output '--- Telemetry on in Cline''s settings'
+    Write-FakeFile "$fakeData\globalState.json" $state.Replace('"telemetrySetting":"disabled"', '"telemetrySetting":"enabled"')
+    $privacy = @((Invoke-AppApi $server '/api/cline').checks | Where-Object { $_.name -eq 'Privacy' })[0]
+    Test-Check 'only the variable set: a warning' ($privacy.level -eq 'warn') $privacy.text
 } finally {
     Stop-TestServer $server
     Remove-Item Env:\CLINE_DIR, Env:\VSCODE_EXTENSIONS -ErrorAction SilentlyContinue

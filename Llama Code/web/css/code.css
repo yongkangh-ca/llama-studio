@@ -94,9 +94,6 @@ body.code-page { flex-direction: column; }
 /* ---------- Cline part (js/cline-part.js) ---------- */
 
 .cline-part { grid-column: 1 / -1; }
-.cline-part h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 8px; }
-.cline-part #clineSetupButton { flex: none; }
-.cline-part #clineSetupHint { margin: 0; }
 
 /* One line per check: a word (OK / Check / Wrong) in a colored badge, then what it found */
 .cline-checks { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -109,24 +106,17 @@ body.code-page { flex-direction: column; }
 .cline-check.bad  .check-badge { background: var(--danger); }
 .cline-check.bad  { color: var(--danger); }
 
-.cline-confirm { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
-.cline-confirm p { margin: 4px 0 8px; font-size: 13.5px; }
-.cline-confirm ul { margin: 0 0 8px; padding-left: 20px; font-size: 13.5px; }
-.cline-result { font-size: 13px; margin: 0 0 8px; color: var(--ok); overflow-wrap: anywhere; }
-.cline-result.error { color: var(--danger); }
+.cline-summary { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.cline-summary.ok { color: var(--ok); }
+.cline-summary.bad { color: var(--danger); }
 
-.cline-task { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
-.task-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-.task-title { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
-.task-status { flex: none; font-size: 11.5px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--border); }
-.task-status.running { background: var(--accent); color: #fff; }
-.task-status.completed { background: var(--ok); color: #fff; }
-.task-status.pending { background: var(--warn); color: #fff; }   /* Cline waits for an OK: look at VS Code */
-.task-status.idle { background: var(--ok); color: #fff; }
-.task-status.failed { background: var(--warn); color: #fff; }
-.task-files { margin: 2px 0 0; padding-left: 20px; font: 12px/1.5 Consolas, monospace; overflow-wrap: anywhere; }
-#clineTaskList td:nth-child(2) { text-align: left; white-space: normal; overflow-wrap: anywhere; }
-#clineTaskList th:nth-child(2) { text-align: left; }
+/* The steps to set Cline up by hand, with the values to type in */
+.cline-how-to summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+.cline-how-to p { margin: 6px 0; }
+.cline-steps { margin: 6px 0 8px; padding-left: 22px; font-size: 13.5px; line-height: 1.9; }
+.cline-steps code { overflow-wrap: anywhere; }
+.cline-steps code.muted { color: var(--muted); }
+.cline-steps button { padding: 1px 8px; font-size: 12px; }
 
 /* ---------- Connection part (js/connection-part.js) ---------- */
 

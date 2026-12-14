@@ -1,7 +1,8 @@
 # =====================================================================
-#  The Cline part of Llama Code's real window, clicked as a user would:
-#  the checks show what is wrong, "Set up Cline…" asks first, Cancel writes
-#  nothing, Yes sets Cline up, and the tasks show. No model is loaded.
+#  The Cline part of Llama Code's real window: the checks show what is
+#  wrong, the steps to set Cline up open by themselves and hold the values to
+#  type in, and the checks turn OK when Cline's settings are right. Nothing
+#  in Cline's folder is written by the app. No model is loaded.
 #
 #  Uses the made-up Cline folder of FakeCline.ps1; the real one must not
 #  change. Keeps the user's config\settings.json and puts it back.
@@ -13,12 +14,12 @@
 . (Join-Path $PSScriptRoot 'FakeCline.ps1')
 
 $realBefore = Get-RealClineHash
+$fakeBefore = Get-FolderHash $fakeData
 $userSettings = Save-AppSettings 'Llama Code'
 $window = $null
 
 $readBadges = "(() => [...document.querySelectorAll('#clineChecks .check-badge')].map((b) => b.textContent).join(','))()"
-$readHidden = { param($id) "(() => document.getElementById('$id').hidden)()" }
-function Get-Backups { @(Get-ChildItem $fakeData -Directory -Filter 'backup-*').Count }
+function Read-Text([string]$id) { Invoke-PageScript $window "(() => document.getElementById('$id').textContent)()" }
 
 try {
     Write-FakeFile $userSettings.file '{"page":{"model":"C:\\models\\someone\\Test-Model-Q4-00001-of-00002.gguf","contextSize":"65536"}}'
@@ -31,33 +32,25 @@ try {
     Test-Check 'the checks show what is wrong' ($badges -like 'OK,*' -and $badges -like '*Wrong*') $badges
     $addressLine = Invoke-PageScript $window "(() => [...document.querySelectorAll('#clineChecks li.bad')].map((l) => l.textContent).join(' | '))()"
     Test-Check 'the wrong address is named' ($addressLine -like '*8080*') $addressLine
+    Test-Check 'the summary says: not connected' ((Read-Text 'clineSummary') -like 'Cline is not connected*')
 
-    Write-Output '--- The tasks'
-    Test-Check 'the newest task with its title' ((Invoke-PageScript $window "(() => document.getElementById('clineTaskTitle').textContent)()") -eq 'Fix the bug')
-    Test-Check 'its status in words' ((Invoke-PageScript $window "(() => document.getElementById('clineTaskStatus').textContent)()") -eq 'Working')
-    Test-Check 'the files it changed' ((Invoke-PageScript $window "(() => document.querySelectorAll('#clineTaskFiles li').length)()") -eq '2')
-    Test-Check 'the older task in the table' ((Invoke-PageScript $window "(() => document.querySelectorAll('#clineTasks tr').length)()") -eq '1')
-    Test-Check 'the state "idle" in words' ((Invoke-PageScript $window "(() => document.querySelector('#clineTasks tr td:nth-child(3)').textContent)()") -eq 'Waiting for you')
+    Write-Output '--- The steps'
+    Test-Check 'they open by themselves when Cline is not connected' ((Invoke-PageScript $window "(() => document.getElementById('clineHowTo').open)()") -eq 'True')
+    Test-Check 'the address to type in' ((Read-Text 'clineStepAddress') -eq 'http://127.0.0.1:8081/v1')
+    Test-Check 'the key' ((Read-Text 'clineStepKey') -eq 'local')
+    Test-Check 'the model picked, as Cline names it' ((Read-Text 'clineStepModel') -eq 'Test-Model-Q4')
+    Test-Check 'the context window' ((Read-Text 'clineStepContext') -eq '65536')
+    Test-Check 'no Set up button: the app does not change Cline' ((Invoke-PageScript $window "(() => document.querySelectorAll('.cline-part button.primary').length)()") -eq '0')
 
-    Write-Output '--- Set up: asks first; Cancel writes nothing'
-    Invoke-PageScript $window "(() => { document.getElementById('clineSetupButton').click(); return 1; })()" | Out-Null
-    $asked = Wait-PageValue $window (& $readHidden 'clineConfirm') { param($v) $v -eq 'False' } 10
-    Test-Check 'the question shows' ($asked -eq 'False')
-    $changes = Invoke-PageScript $window "(() => document.getElementById('clineChanges').textContent)()"
-    Test-Check 'it lists the changes' ($changes -like '*8081*' -and $changes -like '*Test-Model-Q4*') $changes
-    Invoke-PageScript $window "(() => { document.getElementById('clineConfirmNo').click(); return 1; })()" | Out-Null
-    Test-Check 'Cancel closes it' ((Invoke-PageScript $window (& $readHidden 'clineConfirm')) -eq 'True')
-    Test-Check 'Cancel wrote nothing' ((Get-Backups) -eq 0 -and ([IO.File]::ReadAllText("$fakeData\globalState.json") -match '8080'))
-
-    Write-Output '--- Set up: Yes'
-    Invoke-PageScript $window "(() => { document.getElementById('clineSetupButton').click(); return 1; })()" | Out-Null
-    Wait-PageValue $window (& $readHidden 'clineConfirm') { param($v) $v -eq 'False' } 10 | Out-Null
-    Invoke-PageScript $window "(() => { document.getElementById('clineConfirmYes').click(); return 1; })()" | Out-Null
-    $result = Wait-PageValue $window "(() => document.getElementById('clineResult').textContent)()" { param($v) $v -like 'Done*' -or $v -like 'Not*' } 10
-    Test-Check 'it says done, where the backup is, and to reload VS Code' ($result -like 'Done*backup-before-llama-code-*Reload Window*') $result
-    Test-Check 'one backup made' ((Get-Backups) -eq 1)
-    $badges = Wait-PageValue $window $readBadges { param($v) $v -notlike '*Wrong*' -and $v -notlike '*Check*' } 10
-    Test-Check 'every check is OK now' ($badges -notlike '*Wrong*' -and $badges -notlike '*Check*') $badges
+    Write-Output '--- The user sets Cline up by hand'
+    $state = [IO.File]::ReadAllText("$fakeData\globalState.json").Replace('http://127.0.0.1:8080/v1', 'http://127.0.0.1:8081/v1').Replace('Old-Model', 'Test-Model-Q4').Replace('"contextWindow":131072', '"contextWindow":65536')
+    Write-FakeFile "$fakeData\globalState.json" $state
+    $badges = Wait-PageValue $window $readBadges { param($v) $v -notlike '*Wrong*' -and $v -notlike '*Check*' } 15
+    Test-Check 'every check turns OK by itself' ($badges -notlike '*Wrong*' -and $badges -notlike '*Check*') $badges
+    Test-Check 'the summary says: connected' ((Read-Text 'clineSummary') -eq 'Cline is connected to this model.')
+    Test-Check 'the app wrote nothing in Cline''s folder (no new file, no backup)' (
+        @(Get-ChildItem $fakeData -Recurse -File).Count -eq @($fakeBefore -split "`n").Count -and
+        @(Get-ChildItem $fakeData -Directory -Filter 'backup-*').Count -eq 0)
 } finally {
     Stop-TestWindow $window
     Remove-Item Env:\CLINE_DIR, Env:\VSCODE_EXTENSIONS -ErrorAction SilentlyContinue

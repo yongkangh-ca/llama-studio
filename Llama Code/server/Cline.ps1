@@ -1,21 +1,18 @@
 # =====================================================================
-#  Cline: is the coding helper Cline set up for Llama Code's model, and what
-#  is it doing  (loaded by Server.ps1)
+#  Cline: is the coding helper Cline connected to Llama Code's model?
+#  (loaded by Server.ps1)
 #
-#  Cline is an extension for VS Code. It keeps its settings and its tasks in
-#  files under %USERPROFILE%\.cline\data (found with Cline 4.1.28):
+#  Cline is an extension for VS Code. It keeps its settings in files under
+#  %USERPROFILE%\.cline\data (found with Cline 4.1.28):
 #
 #    globalState.json               the provider of plan and act mode, the address,
 #                                   the model name and its context window, telemetry
 #    settings\providers.json        address, key and model of each provider
-#    settings\models.json           the models Cline knows, with their context window
 #    settings\global-settings.json  telemetryOptOut
 #    secrets.json                   keys: NEVER read for anything but "is a key there"
-#    sessions\<id>\<id>.json        one task: title, status, model, tokens
-#    sessions\<id>\<id>.messages.json   its steps: text, tools used, files changed
 #
-#  Reading is always allowed. Writing happens only in Set-ClineForLlamaCode, which
-#  the page calls after the user said yes, and which copies the files first.
+#  Only read, never written: the user sets Cline up in Cline's own settings,
+#  with the steps the page shows (js/cline-part.js).
 #  The environment variable CLINE_DIR points to another folder instead of
 #  %USERPROFILE%\.cline (the tests use a made-up one); VSCODE_EXTENSIONS, as in
 #  VS Code, to another extensions folder.
@@ -27,8 +24,6 @@ $VsCodeExtensionsDir = $(if ($env:VSCODE_EXTENSIONS) { $env:VSCODE_EXTENSIONS } 
 $ClineExtensionId = 'saoudrizwan.claude-dev'
 $ClineProvider = 'openai'                       # "OpenAI Compatible" in Cline's globalState.json
 $ClineProviderName = 'openai-compatible'        # the same, in settings\providers.json and models.json
-$ClineMaxTokens = Get-Limit 'clineMaxTokens'     # the longest answer, if Cline has no number yet (config\limits.json)
-$ClineTasksShown = Get-Limit 'clineTasksShown'
 
 # A JSON file of Cline's as an object, or $null if it is not there or broken
 function Read-ClineFile([string]$relativePath) {
@@ -64,7 +59,7 @@ function Get-ClineTargetModel {
     return $null
 }
 
-# ---------- Is Cline there, and set up for Llama Code? ----------
+# ---------- Is Cline there, and connected to Llama Code? ----------
 
 # The version of the Cline extension in VS Code, or '' if it is not installed
 function Get-ClineVersion {
@@ -106,9 +101,9 @@ function Get-ClineTelemetry {
     }
 }
 
-# Everything the Cline part shows at the top. Each check: @{ name; level ('ok'|'warn'|'bad'); text }.
+# Everything the Cline part shows. Each check: @{ name; level ('ok'|'warn'|'bad'); text }.
 # Nothing in it comes from secrets.json but "a key is there".
-function Get-ClineSetup {
+function Get-ClineConnection {
     $version = Get-ClineVersion
     $found = Test-Path (Join-Path $ClineDataDir 'globalState.json')
     $target = Get-ClineTargetModel
@@ -154,10 +149,18 @@ function Get-ClineSetup {
                      else { @{ name = 'Key'; level = 'warn'; text = 'No key typed in. Cline wants one: type any text as "API Key" in its settings.' } })
     }
 
+    # Telemetry: Cline's own switch (either of its two files) and the environment variable
     $telemetry = Get-ClineTelemetry
-    $off = @($telemetry.setting, $telemetry.optOut, $telemetry.variable | Where-Object { $_ }).Count
-    $checks += $(if ($off -eq 3) { @{ name = 'Privacy'; level = 'ok'; text = 'Telemetry is off in all three places' } }
-                 else { @{ name = 'Privacy'; level = 'bad'; text = "Telemetry is off in $off of 3 places (Cline's setting, telemetryOptOut, CLINE_TELEMETRY_DISABLED)" } })
+    $switchOff = $telemetry.setting -or $telemetry.optOut
+    if ($switchOff -and $telemetry.variable) {
+        $checks += @{ name = 'Privacy'; level = 'ok'; text = 'Telemetry is off (Cline''s setting and CLINE_TELEMETRY_DISABLED)' }
+    } elseif ($switchOff) {
+        $checks += @{ name = 'Privacy'; level = 'warn'; text = 'Telemetry is off in Cline''s settings, but CLINE_TELEMETRY_DISABLED=1 is not set' }
+    } elseif ($telemetry.variable) {
+        $checks += @{ name = 'Privacy'; level = 'warn'; text = 'CLINE_TELEMETRY_DISABLED=1 is set, but telemetry is still on in Cline''s settings' }
+    } else {
+        $checks += @{ name = 'Privacy'; level = 'bad'; text = 'Telemetry is on: Cline sends use data to its makers' }
+    }
 
     return @{
         installed = [bool]$version
@@ -171,180 +174,4 @@ function Get-ClineSetup {
         checks    = $checks
         ready     = -not ($checks | Where-Object { $_.level -eq 'bad' })
     }
-}
-
-# ---------- Set up Cline (only after the user said yes) ----------
-
-# What Set-ClineForLlamaCode would change, in words, for the page to ask about
-function Get-ClineSetupPlan {
-    $target = Get-ClineTargetModel
-    if (-not $target) { return @{ error = 'Pick a model first: Cline is set up for the model picked here.' } }
-    if (-not (Test-Path (Join-Path $ClineDataDir 'globalState.json'))) { return @{ error = "Cline's settings were not found in $ClineDataDir. Open Cline in VS Code once." } }
-    $changes = @(
-        "Provider: OpenAI Compatible, address $(Get-ClineAddress)",
-        "Model: $($target.name), context window $($target.contextSize.ToString('N0'))",
-        'Telemetry off (Cline''s setting and telemetryOptOut)'
-    )
-    if (-not (Get-ClineTelemetry).variable) { $changes += 'The environment variable CLINE_TELEMETRY_DISABLED=1 (for your user)' }
-    return @{ changes = $changes; folder = $ClineDataDir; target = $target }
-}
-
-# Copies Cline's settings files to a backup folder, then writes Llama Code's model into them
-# and turns telemetry off. Never touches secrets.json or the tasks.
-# Returns @{ backup; changed } or @{ error }.
-function Set-ClineForLlamaCode {
-    $plan = Get-ClineSetupPlan
-    if ($plan.error) { return $plan }
-    $target = $plan.target
-    $address = Get-ClineAddress
-    $files = @('globalState.json', 'settings\providers.json', 'settings\models.json', 'settings\global-settings.json')
-
-    # 1. The backup, next to Cline's files (like the ones made by hand in the trial)
-    $backup = Join-Path $ClineDataDir ('backup-before-llama-code-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-    New-Item -ItemType Directory -Force $backup | Out-Null
-    foreach ($file in $files) {
-        $path = Join-Path $ClineDataDir $file
-        if (Test-Path $path) { Copy-Item $path (Join-Path $backup (Split-Path $file -Leaf)) }
-    }
-
-    # 2. globalState.json: plan and act mode use the local model
-    $state = Read-ClineFile 'globalState.json'
-    $oldInfo = $state.actModeOpenAiModelInfo
-    $maxTokens = $ClineMaxTokens
-    if ($oldInfo -and $oldInfo.maxTokens -gt 0 -and $oldInfo.maxTokens -lt $target.contextSize) { $maxTokens = [int]$oldInfo.maxTokens }
-    $modelInfo = [ordered]@{
-        maxTokens = $maxTokens; contextWindow = $target.contextSize; supportsImages = $false
-        supportsPromptCache = $false; inputPrice = 0; outputPrice = 0; cacheWritesPrice = 0; cacheReadsPrice = 0
-        description = 'Local model in Llama Code (llama.cpp)'
-    }
-    foreach ($mode in 'planMode', 'actMode') {
-        Set-JsonValue $state "${mode}ApiProvider" $ClineProvider
-        Set-JsonValue $state "${mode}OpenAiModelId" $target.name
-        Set-JsonValue $state "${mode}OpenAiModelInfo" $modelInfo
-    }
-    Set-JsonValue $state 'openAiBaseUrl' $address
-    Set-JsonValue $state 'telemetrySetting' 'disabled'
-    Write-ClineFile 'globalState.json' $state
-
-    # 3. settings\providers.json: the OpenAI-compatible provider's address and model (its key stays)
-    $providers = Read-ClineFile 'settings\providers.json'
-    if (-not $providers) { $providers = [pscustomobject]@{ version = 1; modes = [pscustomobject]@{}; providers = [pscustomobject]@{} } }
-    if (-not $providers.providers) { Set-JsonValue $providers 'providers' ([pscustomobject]@{}) }
-    $entry = $providers.providers.$ClineProviderName
-    if (-not $entry) { $entry = [pscustomobject]@{ settings = [pscustomobject]@{ provider = $ClineProviderName } }; Set-JsonValue $providers.providers $ClineProviderName $entry }
-    if (-not $entry.settings) { Set-JsonValue $entry 'settings' ([pscustomobject]@{ provider = $ClineProviderName }) }
-    Set-JsonValue $entry.settings 'model' $target.name
-    Set-JsonValue $entry.settings 'baseUrl' $address
-    Set-JsonValue $entry 'updatedAt' ((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ'))
-    Write-ClineFile 'settings\providers.json' $providers
-
-    # 4. settings\models.json: the model, with its context window
-    $models = Read-ClineFile 'settings\models.json'
-    if (-not $models) { $models = [pscustomobject]@{ version = 1; providers = [pscustomobject]@{} } }
-    if (-not $models.providers) { Set-JsonValue $models 'providers' ([pscustomobject]@{}) }
-    if (-not $models.providers.$ClineProviderName) { Set-JsonValue $models.providers $ClineProviderName ([pscustomobject]@{ models = [pscustomobject]@{} }) }
-    if (-not $models.providers.$ClineProviderName.models) { Set-JsonValue $models.providers.$ClineProviderName 'models' ([pscustomobject]@{}) }
-    Set-JsonValue $models.providers.$ClineProviderName.models $target.name ([ordered]@{
-        maxTokens = $maxTokens; contextWindow = $target.contextSize; supportsVision = $false
-        cacheReadsPrice = 0; cacheWritesPrice = 0 })
-    Write-ClineFile 'settings\models.json' $models
-
-    # 5. settings\global-settings.json and the environment variable: telemetry off
-    $global = Read-ClineFile 'settings\global-settings.json'
-    if (-not $global) { $global = [pscustomobject]@{} }
-    Set-JsonValue $global 'telemetryOptOut' $true
-    Write-ClineFile 'settings\global-settings.json' $global
-    if (-not (Get-ClineTelemetry).variable) {
-        [Environment]::SetEnvironmentVariable('CLINE_TELEMETRY_DISABLED', '1', 'User')
-    }
-
-    return @{ backup = $backup; changed = $plan.changes }
-}
-
-# Sets a value on an object read from JSON, adding the name if it is not there yet
-function Set-JsonValue($object, [string]$name, $value) {
-    if ($object.PSObject.Properties[$name]) { $object.$name = $value }
-    else { $object | Add-Member -NotePropertyName $name -NotePropertyValue $value }
-}
-
-function Write-ClineFile([string]$relativePath, $object) {
-    $path = Join-Path $ClineDataDir $relativePath
-    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
-    $json = ConvertTo-Json -InputObject $object -Depth 50
-    [IO.File]::WriteAllText($path, $json, (New-Object Text.UTF8Encoding $false))
-}
-
-# ---------- Cline's tasks (read only) ----------
-
-# The steps of a task are read again only when its file changed (they can be large)
-$ClineStepsCache = @{}
-
-# The newest tasks, newest first; the first one with its steps.
-function Get-ClineTasks {
-    $sessionsDir = Join-Path $ClineDataDir 'sessions'
-    if (-not (Test-Path $sessionsDir)) { return @() }
-    # A task's folder name starts with the time it started (milliseconds): the newest sort last
-    $folders = Get-ChildItem $sessionsDir -Directory | Sort-Object Name -Descending | Select-Object -First $ClineTasksShown
-    $tasks = @()
-    foreach ($folder in $folders) {
-        $file = Join-Path $folder.FullName "$($folder.Name).json"
-        if (-not (Test-Path $file)) { continue }
-        try { $session = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { continue }
-        $info = $session.metadata
-        $title = [string]$(if ($info -and $info.title) { $info.title } else { $session.prompt })
-        if ($title.Length -gt 200) { $title = $title.Substring(0, 200) + '…' }
-        $task = [ordered]@{
-            id         = $folder.Name
-            title      = $title
-            status     = [string]$session.status
-            startedAt  = [string]$session.started_at
-            endedAt    = [string]$session.ended_at
-            model      = [string]$session.model
-            folder     = [string]$session.cwd
-            tokensIn   = [long]$(if ($info) { $info.tokensIn } else { 0 })
-            tokensOut  = [long]$(if ($info) { $info.tokensOut } else { 0 })
-            cacheReads = [long]$(if ($info) { $info.cacheReads } else { 0 })
-        }
-        if ($tasks.Count -eq 0) { $task.steps = Get-ClineTaskSteps (Join-Path $folder.FullName "$($folder.Name).messages.json") }
-        $tasks += $task
-    }
-    return $tasks
-}
-
-# A task's steps: how many answers, the tools used (how often) and the files changed
-function Get-ClineTaskSteps([string]$file) {
-    if (-not (Test-Path $file)) { return $null }
-    $item = Get-Item $file
-    $stamp = "$($item.LastWriteTimeUtc.Ticks)/$($item.Length)"
-    $kept = $ClineStepsCache[$file]
-    if ($kept -and $kept.stamp -eq $stamp) { return $kept.steps }
-
-    try { $parsed = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { return $null }
-    $answers = 0
-    $tools = [ordered]@{}
-    $changedFiles = New-Object Collections.Generic.List[string]
-    $lastAt = 0
-    foreach ($message in @($parsed.messages)) {
-        if ($message.ts) { $lastAt = [long]$message.ts }
-        if ($message.role -ne 'assistant') { continue }
-        $answers++
-        foreach ($part in @($message.content)) {
-            if ($part.type -ne 'tool_use') { continue }
-            $name = [string]$part.name
-            $tools[$name] = 1 + $(if ($tools.Contains($name)) { $tools[$name] } else { 0 })
-            # Tools that change a file (editor, write_to_file, replace_in_file...) name it in "path"
-            if ($name -match '(?i)edit|write|replace|patch|create' -and $part.input -and $part.input.path) {
-                $path = [string]$part.input.path
-                if (-not $changedFiles.Contains($path)) { $changedFiles.Add($path) }
-            }
-        }
-    }
-    $steps = @{
-        answers = $answers
-        tools   = @($tools.Keys | ForEach-Object { @{ name = $_; count = $tools[$_] } })
-        files   = @($changedFiles)
-        lastAt  = $lastAt   # milliseconds since 1970, as JavaScript counts
-    }
-    $ClineStepsCache[$file] = @{ stamp = $stamp; steps = $steps }
-    return $steps
 }

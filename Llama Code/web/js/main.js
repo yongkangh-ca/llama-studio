@@ -8,8 +8,8 @@
 //    config.js          the config folder's ports and limits (/api/config)
 //    settings.js        the page's choices, kept in config\settings.json
 //    model-part.js      Model: pick, load, eject; state; memory hint
-//    dashboard.js       Dashboard: context, speed, memory, the last answers
-//    cline-part.js      Cline: set up for this model?, the Set up button, its tasks
+//    dashboard.js       Dashboard: conversation size, speed, memory, the last answers
+//    cline-part.js      Cline: connected to this model?, and how to set it up
 //    connection-part.js Connection: address, model name, key, context, for other tools
 //
 //  This file starts them, and fills the top bar.

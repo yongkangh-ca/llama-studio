@@ -5,7 +5,7 @@ on one page what the model, the coding helper and the computer are doing.
 
 Status: the user's decisions are in (section 9). All 6 steps are built (section 10): the Model,
 Dashboard, Cline and Connection parts. What is built is described in Llama Code/ARCHITECTURE.md.
-Still to do: press "Set up Cline" for real and watch the dashboard while Cline works (step 4).
+Changed on 2026-12-13, after it was built: the Cline part only checks the connection and shows how to set Cline up by hand; the Set up button and the task list were taken out (see 4.3 and ROADMAP.md).
 
 ---
 
@@ -98,7 +98,11 @@ Cline 4.1.28):
 | `sessions\<id>\<id>.json` | one task: title, status, model, tokens in/out, tokens from the cache |
 | `sessions\<id>\<id>.messages.json` | the steps: what Cline said, which tools it used, on which files |
 
-The Cline part shows:
+Changed on 2026-12-13 (the user's decision): the Cline part only shows whether Cline is
+connected and the steps to set it up in Cline itself. The Set up button and the task list
+below were built, then taken out. Llama Code no longer writes Cline's files.
+
+The Cline part showed:
 
 - **Installed?** Version of the Cline extension in VS Code.
 - **Set up for Llama Code?** Provider, address `http://127.0.0.1:8081/v1`, model name, and
@@ -150,8 +154,7 @@ warnings on or off), `server.log` (llama-server's messages), `requests.json` (th
 - The control server listens on 127.0.0.1 only and needs the `X-Llama-Studio` header, like the
   other apps (`Http.ps1`).
 - llama-server listens on 127.0.0.1 only: other computers cannot use the model.
-- Llama Code writes outside its folder only with the Set up Cline button, after asking, and
-  always with a backup.
+- Llama Code does not write outside its folder: it only reads Cline's settings.
 - It never sends anything to the internet.
 
 ## 8. Later (not in the first version)
