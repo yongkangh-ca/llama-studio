@@ -40,6 +40,26 @@ Four parts, each with one job:
    Keep the changes with `git commit -am "..."`, or throw them away with `git checkout .`.
    VSCodium's Source Control panel stays empty for sandbox folders, on purpose: see "Rules".
 
+## Watching Claude's assignments
+
+Claude can give the local model small assignments and review them (the `local-model-helper`
+skill, `tools\give-assignment.ps1`). They all happen in the sandbox folder
+`~/projects/homework`, one folder per assignment: `task.md` (Claude's assignment),
+`answer.md` (the model's homework), `review.md` (Claude's review). Git keeps each step.
+
+- **See the files:** in VSCodium, open `\\wsl.localhost\agent-sandbox\home\agent\projects\homework`.
+- **See the conversations:** in the sandbox terminal, go to the folder:
+  ```
+  cd ~/projects/homework
+  ```
+  Then start OpenCode, press `Ctrl+P` and choose "Switch session":
+  each assignment is a session with its name.
+  ```
+  opencode
+  ```
+- **See the history:** `git log` in that folder.
+- **See it work now:** Llama Code's Dashboard shows the model reading and writing.
+
 ## What OpenCode may do
 
 - **Allowed:** read and write project files, run commands, install project packages
