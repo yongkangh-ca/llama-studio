@@ -85,6 +85,7 @@ Llama Studio/
 ├─ ARCHITECTURE.md            this file
 ├─ CLAUDE.md                  working rules for AI assistants
 ├─ ROADMAP.md                 what was done, when and why (newest first)
+├─ mistake_note.md            walls helpers hit, and how they got past them
 ├─ LLAMA-CODE-DESIGN.md       the plan for Llama Code, with the user's decisions
 │
 ├─ Llama Chat/                load a model and chat with it
