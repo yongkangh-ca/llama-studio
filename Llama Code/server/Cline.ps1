@@ -15,12 +15,20 @@
 #  with the steps the page shows (js/cline-part.js).
 #  The environment variable CLINE_DIR points to another folder instead of
 #  %USERPROFILE%\.cline (the tests use a made-up one); VSCODE_EXTENSIONS, as in
-#  VS Code, to another extensions folder.
+#  VS Code, to another extensions folder, and VSCODIUM_EXTENSIONS the same for VSCodium.
+#
+#  Cline can be in VS Code or in VSCodium (VS Code built from its open source
+#  code, without Microsoft's telemetry). Both keep Cline's settings in the same
+#  .cline folder; only their extensions folders differ.
 # =====================================================================
 
 $ClineDir = $(if ($env:CLINE_DIR) { $env:CLINE_DIR } else { Join-Path $env:USERPROFILE '.cline' })
 $ClineDataDir = Join-Path $ClineDir 'data'
-$VsCodeExtensionsDir = $(if ($env:VSCODE_EXTENSIONS) { $env:VSCODE_EXTENSIONS } else { Join-Path $env:USERPROFILE '.vscode\extensions' })
+# Where each editor keeps its extensions
+$EditorExtensionDirs = [ordered]@{
+    'VS Code'  = $(if ($env:VSCODE_EXTENSIONS) { $env:VSCODE_EXTENSIONS } else { Join-Path $env:USERPROFILE '.vscode\extensions' })
+    'VSCodium' = $(if ($env:VSCODIUM_EXTENSIONS) { $env:VSCODIUM_EXTENSIONS } else { Join-Path $env:USERPROFILE '.vscode-oss\extensions' })
+}
 $ClineExtensionId = 'saoudrizwan.claude-dev'
 $ClineProvider = 'openai'                       # "OpenAI Compatible" in Cline's globalState.json
 $ClineProviderName = 'openai-compatible'        # the same, in settings\providers.json and models.json
@@ -61,9 +69,19 @@ function Get-ClineTargetModel {
 
 # ---------- Is Cline there, and connected to Llama Code? ----------
 
-# The version of the Cline extension in VS Code, or '' if it is not installed
-function Get-ClineVersion {
-    $list = Join-Path $VsCodeExtensionsDir 'extensions.json'   # VS Code's own list of what is installed
+# Each editor Cline is installed in: @(@{ editor = 'VS Code'; version = '4.1.28' }, ...)
+function Get-ClineInstalls {
+    $installs = @()
+    foreach ($editor in $EditorExtensionDirs.Keys) {
+        $version = Get-ClineVersion $EditorExtensionDirs[$editor]
+        if ($version) { $installs += @{ editor = $editor; version = $version } }
+    }
+    return $installs
+}
+
+# The version of the Cline extension in one editor's extensions folder, or '' if it is not there
+function Get-ClineVersion([string]$extensionsDir) {
+    $list = Join-Path $extensionsDir 'extensions.json'   # the editor's own list of what is installed
     if (Test-Path $list) {
         try {
             $parsed = [IO.File]::ReadAllText($list) | ConvertFrom-Json
@@ -72,9 +90,10 @@ function Get-ClineVersion {
         } catch {}
     }
     # No list: the newest folder named saoudrizwan.claude-dev-<version>
-    $folder = Get-ChildItem $VsCodeExtensionsDir -Directory -Filter "$ClineExtensionId-*" -ErrorAction SilentlyContinue |
+    $folder = Get-ChildItem $extensionsDir -Directory -Filter "$ClineExtensionId-*" -ErrorAction SilentlyContinue |
               Sort-Object Name -Descending | Select-Object -First 1
-    if ($folder) { return $folder.Name.Substring($ClineExtensionId.Length + 1) }
+    # Only the numbers: VSCodium names it "saoudrizwan.claude-dev-4.1.28-universal"
+    if ($folder -and $folder.Name.Substring($ClineExtensionId.Length + 1) -match '^\d+(\.\d+)*') { return $Matches[0] }
     return ''
 }
 
@@ -104,15 +123,24 @@ function Get-ClineTelemetry {
 # Everything the Cline part shows. Each check: @{ name; level ('ok'|'warn'|'bad'); text }.
 # Nothing in it comes from secrets.json but "a key is there".
 function Get-ClineConnection {
-    $version = Get-ClineVersion
+    $installs = @(Get-ClineInstalls)
+    $version = $(if ($installs.Count) { $installs[0].version } else { '' })
     $found = Test-Path (Join-Path $ClineDataDir 'globalState.json')
     $target = Get-ClineTargetModel
     $address = Get-ClineAddress
     $checks = @()
     $current = @{ provider = ''; address = ''; model = ''; contextWindow = 0 }
 
-    if ($version) { $checks += @{ name = 'Cline'; level = 'ok'; text = "Cline $version is installed in VS Code" } }
-    else { $checks += @{ name = 'Cline'; level = 'bad'; text = 'Cline is not installed in VS Code (extension "Cline" by saoudrizwan)' } }
+    if ($installs.Count -eq 0) {
+        $checks += @{ name = 'Cline'; level = 'bad'; text = 'Cline is not installed in VS Code or VSCodium (extension "Cline" by saoudrizwan)' }
+    } elseif (@($installs | ForEach-Object { $_.version } | Select-Object -Unique).Count -eq 1) {
+        # The same version everywhere: "Cline 4.1.28 is installed in VS Code and VSCodium"
+        $where = ($installs | ForEach-Object { $_.editor }) -join ' and '
+        $checks += @{ name = 'Cline'; level = 'ok'; text = "Cline $version is installed in $where" }
+    } else {
+        $where = ($installs | ForEach-Object { "$($_.version) in $($_.editor)" }) -join ', '
+        $checks += @{ name = 'Cline'; level = 'ok'; text = "Cline is installed: $where" }
+    }
 
     if (-not $found) {
         $checks += @{ name = 'Settings'; level = 'bad'; text = "Cline's settings were not found in $ClineDataDir. Open Cline in VS Code once." }
@@ -161,17 +189,32 @@ function Get-ClineConnection {
     } else {
         $checks += @{ name = 'Privacy'; level = 'bad'; text = 'Telemetry is on: Cline sends use data to its makers' }
     }
+    # Up to here: are Cline's settings right? Wrong ones are 'bad'.
+    $setUp = -not ($checks | Where-Object { $_.level -eq 'bad' })
+
+    # Right settings are not enough: Cline gets an answer only while the model is loaded here
+    $status = Get-ModelStatus
+    if ($status.ready) {
+        $checks += @{ name = 'Loaded'; level = 'ok'; text = 'The model is loaded: Cline can use it' }
+    } elseif ($status.running) {
+        $checks += @{ name = 'Loaded'; level = 'warn'; text = 'The model is still loading' }
+    } else {
+        $checks += @{ name = 'Loaded'; level = 'warn'; text = 'No model is loaded: press Load above' }
+    }
 
     return @{
         installed = [bool]$version
         version   = $version
+        editors   = $installs                    # each editor Cline is in, with its version
         found     = $found
         folder    = $ClineDataDir
         address   = $address
         target    = $target
         current   = $current
         telemetry = $telemetry
-        checks    = $checks
-        ready     = -not ($checks | Where-Object { $_.level -eq 'bad' })
+        checks     = $checks
+        setUp      = $setUp                      # Cline's settings are right
+        modelReady = [bool]$status.ready         # the model is loaded and answers
+        connected  = $setUp -and $status.ready   # both: Cline can use the model now
     }
 }

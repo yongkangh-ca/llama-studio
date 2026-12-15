@@ -108,6 +108,7 @@ body.code-page { flex-direction: column; }
 
 .cline-summary { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 .cline-summary.ok { color: var(--ok); }
+.cline-summary.warn { color: var(--warn); }
 .cline-summary.bad { color: var(--danger); }
 
 /* The steps to set Cline up by hand, with the values to type in */

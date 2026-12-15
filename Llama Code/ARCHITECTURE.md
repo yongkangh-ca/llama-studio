@@ -164,18 +164,26 @@ Cline is an extension for VS Code. It keeps its settings in files under
 | `secrets.json` | only whether `openAiApiKey` is there. Never sent to the page |
 
 - **The checks** (read every 5 seconds, `clineEveryMs`), each with a word and a color (OK, Check,
-  Wrong), and a line above them: connected or not. Cline installed (VS Code's
-  `extensions\extensions.json`), provider, address (`http://127.0.0.1:8081/v1`), model name and
+  Wrong). Cline installed, in VS Code (`%USERPROFILE%\.vscode\extensions`) or VSCodium
+  (`%USERPROFILE%\.vscode-oss\extensions`): each editor's `extensions.json`, else the newest
+  `saoudrizwan.claude-dev-<version>` folder (VSCodium adds `-universal`); the line names the
+  editors it is in. Both editors share Cline's settings in `.cline`. Then provider, address (`http://127.0.0.1:8081/v1`), model name and
   context window against the model loaded here (else the one picked on the page), a key typed
   in, telemetry off (Cline's switch, `telemetrySetting` or `telemetryOptOut`, and the user's
   environment variable `CLINE_TELEMETRY_DISABLED`; one of the two is Check). A context window
-  bigger than the model's is Wrong (long tasks fail); smaller is Check.
-- **How to set up Cline** (a box that opens by itself once, when Cline is not connected): the
+  bigger than the model's is Wrong (long tasks fail); smaller is Check. Last, **Loaded**: the
+  model is loaded and answers (OK), still loading, or not loaded (Check).
+- **The line above the checks** has three states: red "not set up" (a Wrong among the setting
+  checks: `setUp` false); yellow "set up for this model, load the model to use it" (`setUp`, but
+  no model ready); green "connected: it can use the model now" (`connected` = `setUp` and
+  `modelReady`). Right settings alone do not mean Cline gets an answer.
+- **How to set up Cline** (a box that opens by itself once, when Cline is not set up): the
   steps in Cline's own settings, with this app's address, the key `local`, the model name and
   the context window filled in, each with a Copy button.
 - **For tests**: the environment variable `CLINE_DIR` points the server to another Cline folder
-  (instead of `%USERPROFILE%\.cline`), and `VSCODE_EXTENSIONS` (as in VS Code) to another
-  extensions folder. `tests\FakeCline.ps1` makes made-up ones.
+  (instead of `%USERPROFILE%\.cline`), `VSCODE_EXTENSIONS` (as in VS Code) to another
+  extensions folder, and `VSCODIUM_EXTENSIONS` the same for VSCodium. `tests\FakeCline.ps1`
+  makes made-up ones (VSCodium's empty at first).
 
 ## The Connection part (web/js/connection-part.js)
 
@@ -200,7 +208,7 @@ The model addresses are the same as Llama Chat's, so the model part can work the
 | `/api/log` | The last 60 lines of llama-server's messages |
 | `/api/computer` | Free and total memory; graphics card name, total and used memory (bytes) |
 | `/api/dashboard` | All the dashboard shows: `running`, `ready`, `model`, `activity` (`working`, `phase` reading/writing, `written`, `contextUsed`, `contextSize`), `computer` (as `/api/computer`), `modelMemory` (llama-server's, bytes), `requests` (the last 50, oldest first) |
-| `/api/cline` | Is Cline connected: `checks` of `{ name, level, text }`, `ready`, `version`, `address`, `target` model (name, context), `current` values, `telemetry`. Read only |
+| `/api/cline` | Is Cline connected: `checks` of `{ name, level, text }`, `setUp` (settings right), `modelReady`, `connected` (both), `version`, `address`, `target` model (name, context), `current` values, `telemetry`. Read only |
 | `/api/pagesettings` | Read and save the page's choices: `model`, `contextSize`, `gpuLayers`, `flashAttention`, `speedups` (per model path) |
 
 All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTURE.md).
@@ -242,9 +250,12 @@ Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/RE
   answer. No model.
 - `tests\cline.test.ps1`: the Cline part through the server, on the made-up Cline folder of
   `tests\FakeCline.ps1`: the checks, no key or secret sent, the old setup address is gone (404),
-  nothing in Cline's folder changes, all OK once the settings are right. No model.
+  nothing in Cline's folder changes, set up once the settings are right but not connected
+  without a model. No model.
 - `tests\cline-page.test.ps1`: the same in the real window: Wrong shows, the steps open with the
-  values filled in, no Set up button, the checks turn OK by themselves. No model.
+  values filled in, no Set up button, the setting checks turn OK by themselves and the line
+  turns yellow ("load the model"). No model. (`page.model-test.ps1` checks that "Loaded" turns
+  OK with a model.)
 - Both check that the real Cline folder did not change, and need `CLINE_TELEMETRY_DISABLED=1`
   for the user already (the test does not change the user's environment).
 - `tests\request-log.test.ps1`: `RequestLog.ps1` alone, with made-up log lines in a temporary

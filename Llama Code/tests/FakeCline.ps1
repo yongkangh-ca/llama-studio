@@ -5,8 +5,9 @@
 #  Makes, in TEMP, a Cline folder shaped like the real one of Cline 4.1.28 as it
 #  was after the trial (set to Llama Chat's 8080, one telemetry switch still on),
 #  and a VS Code extensions folder with Cline in it. A test points
-#  the app to them with $env:CLINE_DIR = $fakeCline and
-#  $env:VSCODE_EXTENSIONS = $fakeExtensions, and removes $fakeRoot at the end.
+#  the app to them with $env:CLINE_DIR = $fakeCline, $env:VSCODE_EXTENSIONS =
+#  $fakeExtensions and $env:VSCODIUM_EXTENSIONS = $fakeCodiumExtensions (an empty
+#  VSCodium extensions folder), and removes $fakeRoot at the end.
 #
 #  Get-RealClineHash: the settings files of the user's real Cline folder. A test
 #  compares it before and after: it must not change.
@@ -21,7 +22,8 @@ if ([Environment]::GetEnvironmentVariable('CLINE_TELEMETRY_DISABLED', 'User') -n
 $fakeRoot = Join-Path $env:TEMP "llama-code-cline-test-$PID"
 $fakeCline = Join-Path $fakeRoot '.cline'
 $fakeData = Join-Path $fakeCline 'data'
-$fakeExtensions = Join-Path $fakeRoot 'extensions'
+$fakeExtensions = Join-Path $fakeRoot 'extensions'               # VS Code's (Cline is in it)
+$fakeCodiumExtensions = Join-Path $fakeRoot 'codium-extensions'  # VSCodium's (empty at first)
 $fakeKey = 'test-key-not-real-1234'
 $fakeSecret = 'test-secret-not-real-5678'
 
@@ -51,6 +53,7 @@ Write-FakeFile "$fakeData\settings\providers.json" ('{"version":1,"modes":{},"pr
 Write-FakeFile "$fakeData\settings\models.json" '{"version":1,"providers":{"openai-compatible":{"models":{"Old-Model":{"maxTokens":32768,"contextWindow":131072}}}}}'
 Write-FakeFile "$fakeData\settings\global-settings.json" '{"autoUpdateEnabled":true,"telemetryOptOut":false}'
 Write-FakeFile "$fakeData\secrets.json" ('{"openAiApiKey":"' + $fakeSecret + '"}')
+New-Item -ItemType Directory -Force $fakeCodiumExtensions | Out-Null
 Write-FakeFile "$fakeExtensions\extensions.json" '[{"identifier":{"id":"some.other-extension"},"version":"1.0.0"},{"identifier":{"id":"saoudrizwan.claude-dev"},"version":"4.1.28"}]'
 
 # The real Cline folder: only its settings files (Cline itself writes its logs

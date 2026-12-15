@@ -36,11 +36,19 @@ async function checkCline() {
 }
 
 function showChecks(connection) {
+  // Three states: settings wrong (red); settings right but no model loaded (yellow); both (green)
   const summary = $('clineSummary');
-  summary.textContent = connection.ready
-    ? 'Cline is connected to this model.'
-    : 'Cline is not connected to this model yet: see what is wrong below, and the steps to set it up.';
-  summary.className = 'cline-summary ' + (connection.ready ? 'ok' : 'bad');
+  let level = 'bad';
+  let words = 'Cline is not set up for this model yet: see what is wrong below, and the steps to set it up.';
+  if (connection.connected) {
+    level = 'ok';
+    words = 'Cline is connected: it can use the model now.';
+  } else if (connection.setUp) {
+    level = 'warn';
+    words = 'Cline is set up for this model. Load the model to use it.';
+  }
+  summary.textContent = words;
+  summary.className = 'cline-summary ' + level;
 
   const list = $('clineChecks');
   list.innerHTML = '';
@@ -56,7 +64,7 @@ function showChecks(connection) {
     list.append(row);
   }
 
-  if (!connection.ready && !openedOnce) {
+  if (!connection.setUp && !openedOnce) {
     openedOnce = true;
     $('clineHowTo').open = true;
   }

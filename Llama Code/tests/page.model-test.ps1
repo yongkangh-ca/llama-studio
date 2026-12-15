@@ -81,6 +81,9 @@ try {
     Test-Check 'dashboard: the conversation size bar has numbers' ($context -like '* of 16,384 tokens') $context
     $sizeWords = Invoke-PageScript $window "(() => [document.querySelector('#dashContextValue').parentElement.querySelector('.tile-label').textContent, document.getElementById('dashContextNote').textContent].join('|'))()"
     Test-Check 'dashboard: the bar is named "Conversation size" and says a new task starts small' ($sizeWords -like 'Conversation size|*a new task starts small') $sizeWords
+    # The Cline part's last check follows the model (read every few seconds)
+    $loadedLine = Wait-PageValue $window "(() => [...document.querySelectorAll('#clineChecks li')].pop().className)()" { param($v) $v -eq 'cline-check ok' } 15
+    Test-Check 'Cline part: "the model is loaded" turns OK' ($loadedLine -eq 'cline-check ok') $loadedLine
     $shortName = [IO.Path]::GetFileNameWithoutExtension($modelPath) -replace '-00001-of-\d{5}$', ''
     $connection = Invoke-PageScript $window "(() => [document.getElementById('connModel').textContent, document.getElementById('connContext').textContent, document.getElementById('connModelCopy').disabled].join('|'))()"
     Test-Check 'connection: the model name and context length' ($connection -eq "$shortName|16384|false") $connection
