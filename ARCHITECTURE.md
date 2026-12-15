@@ -86,6 +86,8 @@ Llama Studio/
 ├─ CLAUDE.md                  working rules for AI assistants
 ├─ ROADMAP.md                 what was done, when and why (newest first)
 ├─ mistake_note.md            walls helpers hit, and how they got past them
+├─ docs/                      guides for things around the apps
+│   └─ agent-sandbox.md       coding with OpenCode in the WSL sandbox, with VSCodium
 ├─ LLAMA-CODE-DESIGN.md       the plan for Llama Code, with the user's decisions
 │
 ├─ Llama Chat/                load a model and chat with it
