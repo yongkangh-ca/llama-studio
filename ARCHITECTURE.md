@@ -17,7 +17,7 @@ port, its own window, its own pages and its own data.
 |---|---|---|---|
 | **Llama Chat** | 8787 | 8080 | Load a model and chat with it |
 | **Llama Explore** | 8788 | (none) | Find, download and delete models; install and update llama.cpp |
-| **Llama Code** | 8789 | 8081 | Run a model for coding helpers in VS Code (Cline): dashboard, Cline set-up, settings for other tools |
+| **Llama Code** | 8789 | 8081 | Run a model for coding agents (OpenCode in the WSL sandbox): dashboard, settings for tools |
 
 They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama Studio`.
 
@@ -53,7 +53,7 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
   (chats, settings, the model's files), fetch web pages, download models, update llama.cpp.
 - **Llama Chat's page chats with the model itself** (port 8080, OpenAI-style
   `/v1/chat/completions`, in `model-api.js`). Llama Code's page talks only to its control server;
-  Cline in VS Code talks to Llama Code's model on 8081.
+  OpenCode, in the WSL sandbox, talks to Llama Code's model on 8081 (`docs/agent-sandbox.md`).
 - **Addresses**: each app lists its own `/api/...` addresses and the code that answers them in its
   `server\Routes.ps1` (`$AppRoutes`). The few every app has (`/api/hello`, `/api/closing`,
   `/api/quit`) are in `Server.ps1`.
@@ -92,7 +92,7 @@ Llama Studio/
 │
 ├─ Llama Chat/                load a model and chat with it
 ├─ Llama Explore/             find, download and delete models; install llama.cpp
-├─ Llama Code/                run a model for Cline in VS Code; dashboard, Cline set-up, connection
+├─ Llama Code/                run a model for coding agents; dashboard, connection
 │   Each app folder has the same shape:
 │   ├─ <App>.bat              starts it (window\Window.ps1)
 │   ├─ config/                app.json, limits.json, settings.json (the user's; not in Git): see above

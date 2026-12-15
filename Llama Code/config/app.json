@@ -8,7 +8,7 @@
     "startPage": "code.html",
     "pageMayConnectTo": [],
     "serverParts": ["Http.ps1", "Settings.ps1", "ModelFiles.ps1", "Engine.ps1",
-                    "ModelRunner.ps1", "ModelActivity.ps1", "RequestLog.ps1", "Computer.ps1", "Cline.ps1", "Routes.ps1"],
+                    "ModelRunner.ps1", "ModelActivity.ps1", "RequestLog.ps1", "Computer.ps1", "Routes.ps1"],
     "whenClosing": ["Update-RequestLog", "Stop-Model"],
     "otherApps": {}
 }

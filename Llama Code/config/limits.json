@@ -9,18 +9,16 @@
     "statusEveryMs": 2000,
     "computerEveryMs": 10000,
     "dashboardEveryMs": 2000,
-    "clineEveryMs": 5000,
     "_about": {
-        "defaultContext": "Context length picked for a new model (tokens). Cline sends a lot each time; also what the Cline part checks against before a model was loaded",
+        "defaultContext": "Context length picked for a new model (tokens). Coding agents send a lot each time",
         "warnFreeGB": "Free memory below this (GB): yellow warning, in the Model part and the Dashboard",
         "dangerFreeGB": "Free memory below this (GB): red warning",
         "contextWarn": "The context this full (0 to 1): the Dashboard's bar turns yellow",
-        "contextDanger": "The context this full: red (Cline must shorten its conversation)",
+        "contextDanger": "The context this full: red (the coding agent must shorten its conversation)",
         "gpuWarn": "Graphics memory this full: yellow (more of the model runs from slower memory)",
         "keepRequests": "How many answers data\\requests.json keeps for the Dashboard",
         "statusEveryMs": "How often the page asks for the model's state (milliseconds)",
         "computerEveryMs": "How often the Model part asks for memory numbers (nvidia-smi is slow)",
-        "dashboardEveryMs": "How often the Dashboard asks for its numbers",
-        "clineEveryMs": "How often the Cline part reads Cline's settings (so the checks turn OK as the user sets Cline up)"
+        "dashboardEveryMs": "How often the Dashboard asks for its numbers"
     }
 }

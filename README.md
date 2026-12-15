@@ -4,9 +4,9 @@ Run local AI models with llama.cpp, on Windows. Llama Studio is three apps:
 
 - **Llama Chat** (`Llama Chat\Llama Chat.bat`): load a model and chat with it.
 - **Llama Explore** (`Llama Explore\Llama Explore.bat`): find, download and delete models, and install llama.cpp.
-- **Llama Code** (`Llama Code\Llama Code.bat`): run a model for coding helpers in VS Code (Cline), on
-  its own address `http://127.0.0.1:8081/v1`, with a dashboard, a button that sets Cline up, and
-  the settings for other coding tools.
+- **Llama Code** (`Llama Code\Llama Code.bat`): run a model for coding agents (OpenCode in a
+  sandbox), on its own address `http://127.0.0.1:8081/v1`, with a dashboard and the settings
+  for coding tools.
 
 They are separate apps: each has its own folder, its own background service and its own data.
 They only share the `models` folder and llama.cpp. Llama Chat's **Explore models** button opens
@@ -72,18 +72,16 @@ in Chinese, **No speed-up** may be faster.
 
 ## Coding (Llama Code)
 
-Llama Code runs a model for coding helpers in VS Code. It is not an editor: VS Code and Cline do
-the coding. From top to bottom, its page has:
+Llama Code runs a model for coding agents. It is not an editor: OpenCode does the coding, in a
+WSL sandbox, and you watch it in VSCodium. How to use them together:
+[docs/agent-sandbox.md](docs/agent-sandbox.md). From top to bottom, Llama Code's page has:
 
-- **Model**: pick a model, its context length (131,072 is a good start for Cline), and **Load**.
+- **Model**: pick a model, its context length (131,072 is a good start for coding agents), and **Load**.
   Nothing loads by itself. Closing the window ejects the model.
 - **Dashboard**: what the model does now (reading or writing), the conversation size (how big
   the last request was), graphics memory and memory (yellow under 3 GB free, red under 1 GB),
   the speed of the last answer, and the last 50 answers.
-- **Cline**: whether Cline is connected to this model (address, model name, context window, key,
-  telemetry off), and **How to set up Cline**: the steps in Cline's own settings, with the
-  values to type in and Copy buttons. Llama Code does not change Cline's settings itself.
-- **Connection**: the address, model name, key and context length for any other tool that can
+- **Connection**: the address, model name, key and context length for any tool that can
   use an OpenAI-compatible server, with Copy buttons and ready-made settings for Continue, Aider
   and Qwen Code.
 

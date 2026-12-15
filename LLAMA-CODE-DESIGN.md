@@ -7,6 +7,10 @@ Status: the user's decisions are in (section 9). All 6 steps are built (section 
 Dashboard, Cline and Connection parts. What is built is described in Llama Code/ARCHITECTURE.md.
 Changed on 2026-12-13, after it was built: the Cline part only checks the connection and shows how to set Cline up by hand; the Set up button and the task list were taken out (see 4.3 and ROADMAP.md).
 
+**Changed on 2026-12-15: Cline is gone.** The user moved to OpenCode in a WSL sandbox, watched
+in VSCodium (`docs/agent-sandbox.md`), and removed Cline and the Cline part. The page now has
+three parts: Model, Dashboard and Connection. Below, Cline is kept only as the history of the plan.
+
 ---
 
 ## 1. Why
@@ -85,7 +89,7 @@ Updated every 2 seconds while the window is open.
 Llama Code adds `--metrics` when it starts llama-server, so later versions can also use the
 `/metrics` numbers (today they answer 501 without it).
 
-### 4.3 Cline
+### 4.3 Cline (removed on 2026-12-15)
 
 Cline keeps everything in files under `C:\Users\<you>\.cline\data` (found on 2026-12-13,
 Cline 4.1.28):
@@ -171,6 +175,8 @@ warnings on or off), `server.log` (llama-server's messages), `requests.json` (th
 2. **Closing the window stops the model**, like Llama Chat.
 3. **No default model:** the user picks and loads one by hand in Llama Code.
 4. **The name is Llama Code.**
+5. (2026-12-15) **No Cline.** The coding agent is OpenCode, in the WSL sandbox `agent-sandbox`;
+   it reaches only the model on 8081. Cline was uninstalled and its part removed.
 
 ## 10. Steps to build
 

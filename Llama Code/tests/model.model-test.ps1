@@ -27,7 +27,7 @@ try {
     Test-Check 'activity: the context size is the one asked for' ($status.activity.contextSize -eq 8192) "$($status.activity | ConvertTo-Json -Compress)"
     Test-Check 'activity: not working yet' ($status.activity.working -eq $false)
 
-    Write-Output '--- A request, as Cline would send it'
+    Write-Output '--- A request, as a coding agent would send it'
     # In the background, so the test can watch the model work
     $request = Start-Job -ArgumentList $code.modelPort -ScriptBlock {
         param($port)

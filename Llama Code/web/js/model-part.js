@@ -16,7 +16,7 @@ import { limit } from './config.js';
 
 // How often to ask, the default context length and the memory warnings are in
 // config\limits.json (limit(...)): statusEveryMs, computerEveryMs (nvidia-smi is slow),
-// defaultContext (Cline sends a lot each time), warnFreeGB, dangerFreeGB
+// defaultContext (coding agents send a lot each time), warnFreeGB, dangerFreeGB
 const GB = 1024 ** 3;
 
 let models = [];        // from /api/models: { path, name, size, bytes }

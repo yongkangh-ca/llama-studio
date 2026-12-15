@@ -67,7 +67,7 @@ try {
     $saved = [IO.File]::ReadAllText($userSettings.file) | ConvertFrom-Json
     Test-Check 'the choice is saved for next time' ($saved.page.model -eq $modelPath -and $saved.page.contextSize -eq '16384')
 
-    Write-Output '--- The dashboard: an answer, as Cline would ask for it'
+    Write-Output '--- The dashboard: an answer, as a coding agent would ask for it'
     $dashState = Wait-PageValue $window "(() => document.getElementById('dashState').textContent)()" { param($v) $v -eq 'Idle' } 10
     Test-Check 'dashboard: the model is idle' ($dashState -eq 'Idle') $dashState
     $body = @{ messages = @(@{ role = 'user'; content = 'Say hello in five words.' }); max_tokens = 40
@@ -81,9 +81,6 @@ try {
     Test-Check 'dashboard: the conversation size bar has numbers' ($context -like '* of 16,384 tokens') $context
     $sizeWords = Invoke-PageScript $window "(() => [document.querySelector('#dashContextValue').parentElement.querySelector('.tile-label').textContent, document.getElementById('dashContextNote').textContent].join('|'))()"
     Test-Check 'dashboard: the bar is named "Conversation size" and says a new task starts small' ($sizeWords -like 'Conversation size|*a new task starts small') $sizeWords
-    # The Cline part's last check follows the model (read every few seconds)
-    $loadedLine = Wait-PageValue $window "(() => [...document.querySelectorAll('#clineChecks li')].pop().className)()" { param($v) $v -eq 'cline-check ok' } 15
-    Test-Check 'Cline part: "the model is loaded" turns OK' ($loadedLine -eq 'cline-check ok') $loadedLine
     $shortName = [IO.Path]::GetFileNameWithoutExtension($modelPath) -replace '-00001-of-\d{5}$', ''
     $connection = Invoke-PageScript $window "(() => [document.getElementById('connModel').textContent, document.getElementById('connContext').textContent, document.getElementById('connModelCopy').disabled].join('|'))()"
     Test-Check 'connection: the model name and context length' ($connection -eq "$shortName|16384|false") $connection

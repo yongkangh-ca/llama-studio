@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- Llama Code: runs a model for coding helpers in VS Code (Cline) and shows
+<!-- Llama Code: runs a model for coding agents (OpenCode in the sandbox) and shows
      what the model and the computer are doing. Run by js/main.js.
-     Four parts, each with its own js file: Model, Dashboard, Cline and
+     Three parts, each with its own js file: Model, Dashboard and
      Connection (LLAMA-CODE-DESIGN.md, section 4). -->
 <html lang="en" translate="no">
 <head>
@@ -38,7 +38,7 @@
     </div>
     <div class="model-choices">
       <label>Context length
-        <select id="contextSize" title="How much one conversation can hold. Cline sends a lot: 131,072 is a good start.">
+        <select id="contextSize" title="How much one conversation can hold. Coding agents send a lot: 131,072 is a good start.">
           <option value="16384">16,384</option>
           <option value="32768">32,768</option>
           <option value="65536">65,536</option>
@@ -67,7 +67,7 @@
         <div class="dash-state"><span id="dashStateDot" class="dot"></span><span id="dashState">–</span></div>
         <div id="dashStateDetail" class="meter-note"></div>
       </div>
-      <div class="dash-tile" title="How big the conversation the model got last is. Each request carries the whole conversation (instructions, files read, every step), so this is not tied to a project: a new Cline task starts small, and a long task grows until it reaches the context length.">
+      <div class="dash-tile" title="How big the conversation the model got last is. Each request carries the whole conversation (instructions, files read, every step), so this is not tied to a project: a new task starts small, and a long task grows until it reaches the context length.">
         <div class="tile-label">Conversation size</div>
         <div id="dashContextValue" class="meter-value">–</div>
         <div class="meter"><div id="dashContextFill" class="meter-fill"></div></div>
@@ -101,7 +101,7 @@
     <p id="dashLastWhen" class="hint"></p>
 
     <h3>Last 50 answers</h3>
-    <p id="dashHistoryEmpty" class="hint">No answers yet. They show up here when Cline (or another helper) uses the model.</p>
+    <p id="dashHistoryEmpty" class="hint">No answers yet. They show up here when a coding agent (OpenCode, for example) uses the model.</p>
     <div class="dash-history">
       <table id="dashHistoryTable" hidden>
         <thead><tr>
@@ -112,46 +112,10 @@
       </table>
     </div>
   </section>
-  <!-- Cline, the coding helper in VS Code (js/cline-part.js) -->
-  <section class="code-part cline-part">
-    <h2>Cline</h2>
-    <p id="clineSummary" class="cline-summary"></p>
-    <ul id="clineChecks" class="cline-checks"></ul>
-
-    <details id="clineHowTo" class="cline-how-to">
-      <summary>How to set up Cline for this model</summary>
-      <p class="hint">Llama Code only reads Cline's settings; you change them in Cline itself.
-        The checks above turn OK as you go (they are read again every few seconds).</p>
-      <ol class="cline-steps">
-        <li>In VS Code or VSCodium, install the extension <b>Cline</b> (by saoudrizwan) and open it once.
-          Both use the same Cline settings, so setting it up once is enough.</li>
-        <li>In Cline, open its <b>Settings</b> (the gear at the top of its panel).</li>
-        <li>Set <b>API Provider</b> to <b>OpenAI Compatible</b>.</li>
-        <li><b>Base URL</b>: <code id="clineStepAddress"></code>
-          <button type="button" class="ghost" data-copy="clineStepAddress">Copy</button></li>
-        <li><b>API Key</b>: <code id="clineStepKey"></code>
-          <button type="button" class="ghost" data-copy="clineStepKey">Copy</button>
-          <span class="hint">any text works: llama-server does not check it</span></li>
-        <li><b>Model ID</b>: <code id="clineStepModel"></code>
-          <button id="clineStepModelCopy" type="button" class="ghost" data-copy="clineStepModel">Copy</button></li>
-        <li>Under <b>Model Configuration</b>: <b>Context Window Size</b> <code id="clineStepContext"></code>
-          <button id="clineStepContextCopy" type="button" class="ghost" data-copy="clineStepContext">Copy</button>,
-          and <b>Supports Images</b> off.
-          <span class="hint">Never more than the model's: long tasks would fail.</span></li>
-        <li>If Plan mode and Act mode use different models, set both the same way.</li>
-        <li>Privacy: in Cline's Settings, turn off <b>telemetry</b> (error and usage reporting). Then, in a
-          Command Prompt, run <code id="clineStepTelemetry">setx CLINE_TELEMETRY_DISABLED 1</code>
-          <button type="button" class="ghost" data-copy="clineStepTelemetry">Copy</button>
-          and close and open VS Code again.</li>
-      </ol>
-      <p class="hint">After you load another model or change its context length here, change the Model ID
-        and the Context Window Size in Cline too.</p>
-    </details>
-  </section>
   <!-- What other coding tools need to use the model (js/connection-part.js) -->
   <section class="code-part connection-part">
     <h2>Connection</h2>
-    <p class="hint">For any tool that can use an OpenAI-compatible server. For Cline, see the steps above.</p>
+    <p class="hint">For any tool that can use an OpenAI-compatible server. For OpenCode in the agent sandbox, see docs\agent-sandbox.md in the Llama Studio folder.</p>
     <dl class="conn-values">
       <dt>Address</dt>
       <dd><code id="connAddress"></code><button type="button" class="ghost" data-copy="connAddress">Copy</button></dd>

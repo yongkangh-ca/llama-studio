@@ -90,7 +90,7 @@ function showContext(activity) {
   let note = activity.contextUsed
     ? `${Math.round(share * 100)}% of the context length. The last conversation sent; a new task starts small`
     : 'No request yet';
-  if (share >= limit('contextDanger')) { level = 'danger'; note = `Full (${Math.round(share * 100)}%): Cline must shorten the conversation`; }
+  if (share >= limit('contextDanger')) { level = 'danger'; note = `Full (${Math.round(share * 100)}%): the coding agent must shorten the conversation`; }
   else if (share >= limit('contextWarn')) { level = 'warn'; note = `Almost full (${Math.round(share * 100)}%)`; }
   setMeter('dashContext', share, level,
     `${activity.contextUsed.toLocaleString()} of ${activity.contextSize.toLocaleString()} tokens`, note);

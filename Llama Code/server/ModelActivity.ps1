@@ -3,7 +3,7 @@
 #
 #  Asks llama-server's /slots address. A "slot" is one conversation the model
 #  can work on. llama-server opens 4 by default; they share one context (its
-#  memory for conversations), and a request (from Cline, for example) goes to
+#  memory for conversations), and a request (from a coding agent, for example) goes to
 #  any of them. So all slots are looked at: the one working now, or else the
 #  one that worked last.
 # =====================================================================

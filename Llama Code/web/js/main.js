@@ -1,7 +1,7 @@
 // =====================================================================
 //  Llama Code (code.html) - start here
 //
-//  Runs a model for coding helpers in VS Code (Cline) and shows what the
+//  Runs a model for coding agents (OpenCode in the sandbox) and shows what the
 //  model and the computer are doing. The plan is in LLAMA-CODE-DESIGN.md
 //  (Llama Studio folder). Each part of the page has its own file:
 //
@@ -9,7 +9,6 @@
 //    settings.js        the page's choices, kept in config\settings.json
 //    model-part.js      Model: pick, load, eject; state; memory hint
 //    dashboard.js       Dashboard: conversation size, speed, memory, the last answers
-//    cline-part.js      Cline: connected to this model?, and how to set it up
 //    connection-part.js Connection: address, model name, key, context, for other tools
 //
 //  This file starts them, and fills the top bar.
@@ -24,7 +23,6 @@ import { loadConfig } from './config.js';
 import { loadSettings } from './settings.js';
 import { setupModelPart, shortModelName } from './model-part.js';
 import { setupDashboard } from './dashboard.js';
-import { setupClinePart } from './cline-part.js';
 import { setupConnectionPart, showConnection } from './connection-part.js';
 
 await loadConfig();     // first: the other parts use its limits (config\limits.json)
@@ -32,7 +30,6 @@ await loadSettings();
 setupConnectionPart();   // before the model part: its first state fills the Connection part
 await setupModelPart(showTopBar);
 await setupDashboard();
-await setupClinePart();
 
 // Called with each new state of the model (every 2 seconds).
 // Top right: one short line; the Model part has the details.

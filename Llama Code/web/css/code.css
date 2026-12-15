@@ -14,7 +14,7 @@ body.code-page { flex-direction: column; }
 .code-top .brand { padding: 0; }
 .code-top #modelState { margin-left: auto; text-align: right; }
 
-/* ---------- The four parts: model, dashboard, Cline, connection ---------- */
+/* ---------- The three parts: model, dashboard, connection ---------- */
 
 .code-parts {
   flex: 1; overflow-y: auto; padding: 20px;
@@ -90,34 +90,6 @@ body.code-page { flex-direction: column; }
 .dash-history th:first-child, .dash-history td:first-child { text-align: left; }
 .dash-history th { position: sticky; top: 0; background: var(--bg); color: var(--muted); font-weight: 600; }
 .dash-history tbody tr:hover { background: var(--code-bg); }
-
-/* ---------- Cline part (js/cline-part.js) ---------- */
-
-.cline-part { grid-column: 1 / -1; }
-
-/* One line per check: a word (OK / Check / Wrong) in a colored badge, then what it found */
-.cline-checks { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.cline-check { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; overflow-wrap: anywhere; }
-.check-badge {
-  flex: none; min-width: 48px; text-align: center; font-size: 11.5px; font-weight: 600;
-  padding: 1px 6px; border-radius: 6px; color: #fff; background: var(--ok);
-}
-.cline-check.warn .check-badge { background: var(--warn); }
-.cline-check.bad  .check-badge { background: var(--danger); }
-.cline-check.bad  { color: var(--danger); }
-
-.cline-summary { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
-.cline-summary.ok { color: var(--ok); }
-.cline-summary.warn { color: var(--warn); }
-.cline-summary.bad { color: var(--danger); }
-
-/* The steps to set Cline up by hand, with the values to type in */
-.cline-how-to summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
-.cline-how-to p { margin: 6px 0; }
-.cline-steps { margin: 6px 0 8px; padding-left: 22px; font-size: 13.5px; line-height: 1.9; }
-.cline-steps code { overflow-wrap: anywhere; }
-.cline-steps code.muted { color: var(--muted); }
-.cline-steps button { padding: 1px 8px; font-size: 12px; }
 
 /* ---------- Connection part (js/connection-part.js) ---------- */
 

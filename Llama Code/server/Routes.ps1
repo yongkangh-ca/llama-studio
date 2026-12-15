@@ -20,7 +20,7 @@ $AppRoutes = [ordered]@{
     # The model: load, eject, status (ModelRunner.ps1)
     '/api/status' = {
         $status = Get-ModelStatus
-        $status.modelPort = $ModelPort   # the page shows it: Cline must use this port
+        $status.modelPort = $ModelPort   # the page shows it: coding agents must use this port
         # Working on a request? How full is its context? (ModelActivity.ps1)
         $status.activity = $(if ($status.ready) { Get-ModelActivity } else { $null })
         # Another app's model, which blocks loading here: @{ app; model } or $null
@@ -64,9 +64,6 @@ $AppRoutes = [ordered]@{
             requests    = @(Get-RequestHistory)
         }
     }
-
-    # Cline (Cline.ps1): is it connected to this model? Read only: Llama Code never writes Cline's files.
-    '/api/cline' = { Send-Json $context (Get-ClineConnection) }
 
     # The page's choices (the model, context length...). With a body: save them. (Settings.ps1)
     '/api/pagesettings' = {

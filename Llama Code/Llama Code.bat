@@ -1,6 +1,6 @@
 @echo off
 rem ================================================================
-rem  Starts Llama Code: runs a model for coding helpers in VS Code (Cline),
+rem  Starts Llama Code: runs a model for coding agents (OpenCode in the sandbox),
 rem  and shows what the model and the computer are doing.
 rem  window\Window.ps1 also starts its control server (server\Server.ps1).
 rem  "conhost --headless" runs PowerShell without any console window, so no

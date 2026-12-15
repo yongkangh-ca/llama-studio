@@ -37,7 +37,7 @@ try {
     Test-Check 'only one llama-server runs' (@(Get-LlamaServers).Count -eq 1)
     Test-Check 'the note says Llama Code has it' ((Read-ModelOwnerFile).app -eq 'Llama Code')
     $health = Invoke-WebRequest 'http://127.0.0.1:8081/health' -UseBasicParsing
-    Test-Check 'Cline could talk to it: /health on 8081' ($health.StatusCode -eq 200)
+    Test-Check 'A coding agent could talk to it: /health on 8081' ($health.StatusCode -eq 200)
     $metrics = Invoke-WebRequest 'http://127.0.0.1:8081/metrics' -UseBasicParsing
     Test-Check '/metrics answers (for the dashboard)' ($metrics.StatusCode -eq 200)
 

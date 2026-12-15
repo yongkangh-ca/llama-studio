@@ -1,15 +1,16 @@
 # How Llama Code is built
 
-Llama Code runs a model for coding helpers in VS Code (Cline), on its own port, and shows what
-the model, the coding helper and the computer are doing. It is not an editor: VS Code and Cline
-do the coding. This file is the map of this app only, for people and AI assistants who change
-it. The map of all of Llama Studio is [../ARCHITECTURE.md](../ARCHITECTURE.md): read that first.
-The plan, and the user's decisions, are in [../LLAMA-CODE-DESIGN.md](../LLAMA-CODE-DESIGN.md).
+Llama Code runs a model for coding agents, on its own port, and shows what the model and the
+computer are doing. It is not an editor: the coding agent (OpenCode, in the WSL sandbox; see
+[../docs/agent-sandbox.md](../docs/agent-sandbox.md)) does the coding. This file is the map of
+this app only, for people and AI assistants who change it. The map of all of Llama Studio is
+[../ARCHITECTURE.md](../ARCHITECTURE.md): read that first. The plan, and the user's decisions,
+are in [../LLAMA-CODE-DESIGN.md](../LLAMA-CODE-DESIGN.md).
 
-**State (2026-12-13): all 6 steps of the design are built.** The page has four parts: Model
-(pick a model, Load, Eject, see what it does), Dashboard (conversation size, speeds, memory, the
-last 50 answers), Cline (is Cline connected to this model, and the steps to set it up by hand)
-and Connection (address, model name, key and context length for other tools).
+**State (2026-12-15):** the page has three parts: Model (pick a model, Load, Eject, see what it
+does), Dashboard (conversation size, speeds, memory, the last 50 answers) and Connection
+(address, model name, key and context length for any tool). The Cline part was removed on
+2026-12-15: the user moved from Cline to OpenCode in the sandbox.
 
 ## The big picture
 
@@ -22,11 +23,12 @@ and Connection (address, model name, key and context length for other tools).
                      ▼
                    llama-server.exe            the model, http://127.0.0.1:8081 ("modelPort")
                      ▲
- VS Code + Cline ────┘ OpenAI-style address http://127.0.0.1:8081/v1
+ OpenCode (sandbox) ──┘ OpenAI-style address http://127.0.0.1:8081/v1
 ```
 
 - **Llama Code's model runs on 8081**, Llama Chat's on 8080, so it is always clear which app's
-  model a tool talks to. Cline uses `http://127.0.0.1:8081/v1`.
+  model a tool talks to. OpenCode uses `http://127.0.0.1:8081/v1`; the sandbox may reach only
+  this port on Windows.
 - **No model at first.** The user picks one in Llama Code; the choice is remembered in
   `config\settings.json` for next time. Nothing loads by itself: only the Load button loads.
 - **One model on the computer.** If Llama Chat has a model loaded, Llama Code can't load one, and
@@ -34,8 +36,6 @@ and Connection (address, model name, key and context length for other tools).
   "One model on the computer" in [../Llama Chat/ARCHITECTURE.md](../Llama%20Chat/ARCHITECTURE.md).
 - **Closing the window ejects the model** (`whenClosing`: `Stop-Model`), like Llama Chat. The
   window says hello every 5 seconds, so a minimized window keeps the model loaded.
-- **Llama Code never writes Cline's files.** It only reads them to check the connection; the
-  user changes Cline's settings in Cline. It never reads out a key: only "is a key there".
 - **The page talks only to its control server.** `pageMayConnectTo` is empty: the page never
   calls the model itself. What the model is doing comes through the control server too
   (`/api/status` and `/api/dashboard` ask llama-server's `/slots`, and read its log).
@@ -59,18 +59,16 @@ Llama Code/
 │   ├─ ModelActivity.ps1  what the model is doing: working, reading or writing, context used (/slots)
 │   ├─ RequestLog.ps1     the answers, read from llama-server's log, kept in data\requests.json
 │   ├─ Computer.ps1       free memory and graphics memory now (CIM, nvidia-smi)
-│   ├─ Cline.ps1          Cline: is it connected to this model (reads its settings, never writes)
 │   └─ Routes.ps1         this app's addresses (/api/...)
 ├─ window/                Window.ps1 and the WebView2 files (copies), webview-data (not in Git)
 ├─ web/
-│   ├─ code.html          the page: the Model, Dashboard, Cline and Connection parts
+│   ├─ code.html          the page: the Model, Dashboard and Connection parts
 │   ├─ css/               base.css (copy), code.css
 │   └─ js/                start with main.js; api.js, util.js, format.js are copies
 │       ├─ config.js      (copy, with Llama Chat) ports and limits from config\ (/api/config)
 │       ├─ settings.js    the page's choices, kept in config\settings.json
 │       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
 │       ├─ dashboard.js   the Dashboard: state, conversation size, memory bars; last answer; last 50 answers
-│       ├─ cline-part.js  the Cline part: the checks, and the steps to set Cline up by hand
 │       └─ connection-part.js  the Connection part: values with Copy buttons, settings for other tools
 ├─ tests/                 see "Testing" below
 └─ data/                  created by the app (not in Git): window.json,
@@ -110,8 +108,8 @@ Asks `/api/dashboard` every 2 seconds and shows:
   (llama-server opens 4; they share the context), the one working, or else the newest.
 - **Conversation size**: how big the last request was (and the answer so far), of the context
   length, as a bar. Each request carries the whole conversation, so this follows whichever task
-  asked last: a new Cline task starts small. Yellow from 80%, red from 95%
-  ("Cline must shorten the conversation").
+  asked last: a new task starts small. Yellow from 80%, red from 95%
+  ("the coding agent must shorten the conversation").
 - **Graphics memory**: used of total (nvidia-smi). Yellow from 95%: more of the model then runs
   from the computer's slower memory.
 - **Memory**: used of total, the free memory, and llama-server's own memory (its working set).
@@ -147,44 +145,6 @@ into `data\server.log` for every answer (the time is minutes.seconds.ms.µs sinc
   stopped: in `/api/unload`, `/api/load`, and first in `whenClosing`.
 - Only the last 50 are kept in `data\requests.json`. They stay after an eject.
 
-## The Cline part (web/js/cline-part.js, server/Cline.ps1)
-
-The part only shows whether Cline is connected to this app's model, and how to set Cline up.
-Llama Code does not change Cline's settings and does not show Cline's tasks (the user decided
-this on 2026-12-13: Cline is set up in Cline itself).
-
-Cline is an extension for VS Code. It keeps its settings in files under
-`%USERPROFILE%\.cline\data` (Cline 4.1.28). Llama Code only reads them:
-
-| File | What Llama Code reads |
-|---|---|
-| `globalState.json` | `actModeApiProvider`/`planModeApiProvider` (`openai` = OpenAI Compatible), `openAiBaseUrl`, `actModeOpenAiModelId`, `actModeOpenAiModelInfo.contextWindow`, `telemetrySetting` |
-| `settings\providers.json` | whether `providers."openai-compatible".settings.apiKey` is there |
-| `settings\global-settings.json` | `telemetryOptOut` |
-| `secrets.json` | only whether `openAiApiKey` is there. Never sent to the page |
-
-- **The checks** (read every 5 seconds, `clineEveryMs`), each with a word and a color (OK, Check,
-  Wrong). Cline installed, in VS Code (`%USERPROFILE%\.vscode\extensions`) or VSCodium
-  (`%USERPROFILE%\.vscode-oss\extensions`): each editor's `extensions.json`, else the newest
-  `saoudrizwan.claude-dev-<version>` folder (VSCodium adds `-universal`); the line names the
-  editors it is in. Both editors share Cline's settings in `.cline`. Then provider, address (`http://127.0.0.1:8081/v1`), model name and
-  context window against the model loaded here (else the one picked on the page), a key typed
-  in, telemetry off (Cline's switch, `telemetrySetting` or `telemetryOptOut`, and the user's
-  environment variable `CLINE_TELEMETRY_DISABLED`; one of the two is Check). A context window
-  bigger than the model's is Wrong (long tasks fail); smaller is Check. Last, **Loaded**: the
-  model is loaded and answers (OK), still loading, or not loaded (Check).
-- **The line above the checks** has three states: red "not set up" (a Wrong among the setting
-  checks: `setUp` false); yellow "set up for this model, load the model to use it" (`setUp`, but
-  no model ready); green "connected: it can use the model now" (`connected` = `setUp` and
-  `modelReady`). Right settings alone do not mean Cline gets an answer.
-- **How to set up Cline** (a box that opens by itself once, when Cline is not set up): the
-  steps in Cline's own settings, with this app's address, the key `local`, the model name and
-  the context window filled in, each with a Copy button.
-- **For tests**: the environment variable `CLINE_DIR` points the server to another Cline folder
-  (instead of `%USERPROFILE%\.cline`), `VSCODE_EXTENSIONS` (as in VS Code) to another
-  extensions folder, and `VSCODIUM_EXTENSIONS` the same for VSCodium. `tests\FakeCline.ps1`
-  makes made-up ones (VSCodium's empty at first).
-
 ## The Connection part (web/js/connection-part.js)
 
 What any other tool needs to use the model, each with a Copy button (`copyText` in util.js):
@@ -208,7 +168,6 @@ The model addresses are the same as Llama Chat's, so the model part can work the
 | `/api/log` | The last 60 lines of llama-server's messages |
 | `/api/computer` | Free and total memory; graphics card name, total and used memory (bytes) |
 | `/api/dashboard` | All the dashboard shows: `running`, `ready`, `model`, `activity` (`working`, `phase` reading/writing, `written`, `contextUsed`, `contextSize`), `computer` (as `/api/computer`), `modelMemory` (llama-server's, bytes), `requests` (the last 50, oldest first) |
-| `/api/cline` | Is Cline connected: `checks` of `{ name, level, text }`, `setUp` (settings right), `modelReady`, `connected` (both), `version`, `address`, `target` model (name, context), `current` values, `telemetry`. Read only |
 | `/api/pagesettings` | Read and save the page's choices: `model`, `contextSize`, `gpuLayers`, `flashAttention`, `speedups` (per model path) |
 
 All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTURE.md).
@@ -234,8 +193,6 @@ answer it also writes `n_gen = ..., tg = ... t/s` every 3 seconds (not used yet)
 | "working", reading/writing and context numbers | `server/ModelActivity.ps1` |
 | the answers read from the log, how many are kept | `server/RequestLog.ps1` (how many: `keepRequests` in `config/limits.json`) |
 | the dashboard (bars, warning limits, the table) | `web/js/dashboard.js`, `code.html`, `code.css` |
-| what is checked in Cline | `server/Cline.ps1` (`Get-ClineConnection`) |
-| the Cline part of the page, the steps to set Cline up | `web/js/cline-part.js` |
 | the Connection part, the settings for other tools | `web/js/connection-part.js` |
 | which other app has the model | `Find-OtherModels` in `server/ModelRunner.ps1` (a copy) |
 | the icon | `tools\make-app-icon.ps1` (run from PowerShell, not Git Bash) |
@@ -248,16 +205,6 @@ Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/RE
 - `tests\server.test.ps1`: the server alone: model port 8081, no model at start, no activity,
   `otherModel`, `/api/computer`, the page, the page may not talk to port 8080, settings and log
   answer. No model.
-- `tests\cline.test.ps1`: the Cline part through the server, on the made-up Cline folder of
-  `tests\FakeCline.ps1`: the checks, no key or secret sent, the old setup address is gone (404),
-  nothing in Cline's folder changes, set up once the settings are right but not connected
-  without a model. No model.
-- `tests\cline-page.test.ps1`: the same in the real window: Wrong shows, the steps open with the
-  values filled in, no Set up button, the setting checks turn OK by themselves and the line
-  turns yellow ("load the model"). No model. (`page.model-test.ps1` checks that "Loaded" turns
-  OK with a model.)
-- Both check that the real Cline folder did not change, and need `CLINE_TELEMETRY_DISABLED=1`
-  for the user already (the test does not change the user's environment).
 - `tests\request-log.test.ps1`: `RequestLog.ps1` alone, with made-up log lines in a temporary
   folder: tokens, speeds, cache, time, a line cut in half, only 50 kept, a new model. No model.
 - `tests\model.model-test.ps1`: through the server: load, `activity` (context size, working and
