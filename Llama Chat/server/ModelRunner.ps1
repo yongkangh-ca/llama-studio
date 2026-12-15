@@ -52,7 +52,11 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $dra
         '--port', [string]$ModelPort,
         '--jinja',          # use the model's own chat template (needed for tools)
         '--no-webui',       # we have our own page
-        '--metrics'         # numbers for a dashboard at /metrics (without it: error 501)
+        '--metrics',        # numbers for a dashboard at /metrics (without it: error 501)
+        # The prompt cache keeps old conversations in normal memory (default 8 GB). It
+        # grows with every new conversation and is never given back: about 0.9 GB per
+        # coding task (measured 2026-12-15). promptCacheMiB in config\limits.json.
+        '--cache-ram', [string][int](Get-Limit 'promptCacheMiB')
     )
     if ("$gpuLayers" -match '^\d+$') { $arguments += @('-ngl', [string]$gpuLayers) }
     if ($flashAttention)            { $arguments += @('-fa', 'on') }

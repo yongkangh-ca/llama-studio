@@ -1,5 +1,7 @@
 # Personal data (each app's data folder): chats, logs, download and update state
 data/
+# The local model's assignments, task and answer (Llama Code\logs, tools\give-assignment.ps1)
+/Llama Code/logs/
 
 # The user's choices (each app's config\settings.json). The rest of config\ is in Git.
 **/config/settings.json

@@ -1,31 +1,33 @@
 # =====================================================================
-#  Gives an assignment to the local model through OpenCode in the WSL sandbox,
-#  so the user can watch it: in OpenCode (a session with the assignment's
-#  name), in the sandbox folder ~/projects/homework/<date>-<name>/
-#  (task.md, answer.md, review.md) and in its Git history.
+#  Gives an assignment to the model loaded in Llama Code (port 8081) and keeps
+#  a log the user can read: one file per assignment in Llama Code\logs\
+#  (<date>-<name>.md) with the task, the answer and, later, the review.
 #  For AI helpers (the skill .claude\skills\local-model-helper). It never
 #  loads, ejects or changes a model: the user loads one in Llama Code.
 #
 #  Run (from the Llama Studio folder):
 #    powershell -NoProfile -ExecutionPolicy Bypass -File tools\give-assignment.ps1 -Check
 #        is a model loaded? Prints its name and context length.
-#    powershell -NoProfile -ExecutionPolicy Bypass -File tools\give-assignment.ps1 -Name add-function -TaskFile task.md
-#        makes the folder, puts task.md in it, lets OpenCode do it, prints answer.md,
-#        commits both. Prints the folder name for the review.
-#    powershell -NoProfile -ExecutionPolicy Bypass -File tools\give-assignment.ps1 -Folder 2026-12-15-0230-add-function -ReviewFile review.md
-#        puts your review into that folder and commits it.
-#  More: -TimeoutMinutes 20.
+#    powershell -NoProfile -ExecutionPolicy Bypass -File tools\give-assignment.ps1 -Name format-size -TaskFile task.md
+#        sends the task (a UTF-8 text file), prints the answer and writes the log.
+#        Prints the log's name for the review.
+#    powershell -NoProfile -ExecutionPolicy Bypass -File tools\give-assignment.ps1 -Log 2026-12-15-1710-format-size.md -ReviewFile review.md
+#        adds your review to that log.
+#  More: -Think (let the model think first: better, slower; small models may think
+#  until -MaxTokens and write nothing), -MaxTokens 4096, -TimeoutMinutes 15.
 #
-#  Exit codes: 0 done, 2 no model loaded, 1 another error (also: no answer.md).
+#  Exit codes: 0 done, 2 no model loaded, 1 another error (also: no answer text).
 # =====================================================================
 
 param(
     [switch]$Check,
     [string]$Name,
     [string]$TaskFile,
-    [string]$Folder,
+    [string]$Log,
     [string]$ReviewFile,
-    [int]$TimeoutMinutes = 20
+    [switch]$Think,
+    [int]$MaxTokens = 4096,
+    [int]$TimeoutMinutes = 15
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,106 +35,128 @@ $Utf8 = New-Object System.Text.UTF8Encoding $false   # no BOM
 $StudioDir = Split-Path -Parent $PSScriptRoot
 # Llama Code's model port, from its config (not written into this script)
 $codeApp = [IO.File]::ReadAllText((Join-Path $StudioDir 'Llama Code\config\app.json')) | ConvertFrom-Json
-$ModelUrl = "http://127.0.0.1:$($codeApp.modelPort)"
-$Distro = 'agent-sandbox'
-# The same folder, seen from Windows and from inside the sandbox. Tests use another
-# folder (HOMEWORK_FOLDER), so test homework never mixes with the real homework.
-$homeworkName = if ($env:HOMEWORK_FOLDER) { $env:HOMEWORK_FOLDER } else { 'homework' }
-if ($homeworkName -notmatch '^[a-z0-9-]+$') { Write-Output 'HOMEWORK_FOLDER: small letters, digits and "-" only.'; exit 1 }
-$HomeworkUnc = "\\wsl.localhost\$Distro\home\agent\projects\$homeworkName"
-$HomeworkLinux = "~/projects/$homeworkName"
+$BaseUrl = "http://127.0.0.1:$($codeApp.modelPort)"
+# The logs. Tests use another folder (ASSIGNMENT_LOG_DIR), so they never mix with the real logs.
+$LogDir = if ($env:ASSIGNMENT_LOG_DIR) { $env:ASSIGNMENT_LOG_DIR } else { Join-Path $StudioDir 'Llama Code\logs' }
 
-# Runs a bash command in the sandbox as the user "agent" and returns its output.
-# Only names made of a-z, 0-9 and "-" go into the command, so no quoting can break it.
-function Invoke-Sandbox([string]$command, [int]$timeoutMs = 60000) {
-    $info = New-Object System.Diagnostics.ProcessStartInfo
-    $info.FileName = 'wsl.exe'
-    $info.Arguments = "-d $Distro -- bash -l -c `"$command < /dev/null 2>&1`""
-    $info.UseShellExecute = $false
-    $info.RedirectStandardOutput = $true
-    $info.StandardOutputEncoding = $Utf8
-    $info.EnvironmentVariables['WSL_UTF8'] = '1'
-    $process = [System.Diagnostics.Process]::Start($info)
-    $output = $process.StandardOutput.ReadToEndAsync()   # read while it runs: a full pipe would block it
-    if (-not $process.WaitForExit($timeoutMs)) {
-        $process.Kill()
-        throw "Timed out after $([int]($timeoutMs / 60000)) minutes."
+# One HTTP request. PowerShell 5.1's Invoke-RestMethod can read UTF-8 answers wrong,
+# so the bytes are sent and read as UTF-8 here. Returns the answer as an object.
+function Send-ModelRequest([string]$path, [string]$method = 'GET', [string]$json = $null, [int]$timeoutMs = 5000) {
+    $request = [System.Net.HttpWebRequest]::Create("$BaseUrl$path")
+    $request.Method = $method
+    $request.Timeout = $timeoutMs
+    $request.ReadWriteTimeout = $timeoutMs
+    if ($json) {
+        $bytes = $Utf8.GetBytes($json)
+        $request.ContentType = 'application/json'
+        $request.ContentLength = $bytes.Length
+        $stream = $request.GetRequestStream()
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Close()
     }
-    return $output.Result
-}
-
-function Save-Commit([string]$message) {
-    $null = Invoke-Sandbox "cd $HomeworkLinux && git add -A && git commit -q -m '$message'"
-}
-
-# --- Is a model loaded? (/health answers 200 only when it is ready)
-# Returns a line about the model, or $null.
-function Get-LoadedModel {
+    try { $response = $request.GetResponse() }
+    catch [System.Net.WebException] {
+        # A 400 or 500 answer: llama-server says why in the body, e.g. "the request exceeds
+        # the available context". Without it the error says only "(400) Bad Request".
+        if (-not $_.Exception.Response) { throw }
+        $reader = New-Object System.IO.StreamReader($_.Exception.Response.GetResponseStream(), $Utf8)
+        throw "$($_.Exception.Message) $($reader.ReadToEnd())"
+    }
     try {
-        $props = Invoke-RestMethod "$ModelUrl/props" -TimeoutSec 5
-        $null = Invoke-RestMethod "$ModelUrl/health" -TimeoutSec 5
-        return "Model: $(Split-Path ([string]$props.model_path) -Leaf), context $($props.default_generation_settings.n_ctx) tokens"
-    } catch { return $null }
+        $reader = New-Object System.IO.StreamReader($response.GetResponseStream(), $Utf8)
+        return ($reader.ReadToEnd() | ConvertFrom-Json)
+    } finally { $response.Close() }
 }
 
-# --- The review: put it next to the task and the answer
+function Read-TextFile([string]$path) { return [IO.File]::ReadAllText((Resolve-Path $path).Path, $Utf8) }
+
+# --- The review: add it to the end of the assignment's log
 if ($ReviewFile) {
-    if ($Folder -notmatch '^[a-z0-9-]+$') { Write-Output 'Give -Folder: the folder name the assignment printed.'; exit 1 }
-    $target = Join-Path $HomeworkUnc $Folder
-    if (-not (Test-Path $target)) { Write-Output "No such assignment: $Folder"; exit 1 }
-    $review = [IO.File]::ReadAllText((Resolve-Path $ReviewFile).Path, $Utf8)
-    [IO.File]::WriteAllText((Join-Path $target 'review.md'), $review, $Utf8)
-    Save-Commit "$Folder`: review"
-    Write-Output "Review saved: $target\review.md"
+    $logPath = Join-Path $LogDir ([IO.Path]::GetFileName($Log))
+    if (-not $Log -or -not (Test-Path $logPath)) { Write-Output "Give -Log: the log name the assignment printed (in $LogDir)."; exit 1 }
+    $review = Read-TextFile $ReviewFile
+    [IO.File]::AppendAllText($logPath, "`n## Review (by Claude)`n`n$($review.Trim())`n", $Utf8)
+    Write-Output "Review added: $logPath"
     exit 0
 }
 
-$modelLine = Get-LoadedModel
-if (-not $modelLine) {
-    Write-Output "NO MODEL: nothing answers on $ModelUrl. Ask the user to load a model in Llama Code."
+# --- Is a model loaded and ready? (/health answers 200 only when it is)
+try {
+    $null = Send-ModelRequest '/health'
+    $props = Send-ModelRequest '/props'
+} catch {
+    Write-Output "NO MODEL: nothing answers on $BaseUrl. Ask the user to load a model in Llama Code."
     exit 2
 }
-Write-Output $modelLine
+$modelName = Split-Path ([string]$props.model_path) -Leaf
+$contextSize = [int]$props.default_generation_settings.n_ctx
+Write-Output "Model: $modelName, context $contextSize tokens"
 if ($Check) { exit 0 }
 
-# --- A new assignment
-if ($Name -notmatch '^[a-z0-9-]+$') { Write-Output 'Give -Name: small letters, digits and "-" only, e.g. add-function.'; exit 1 }
+# --- The assignment
+if ($Name -notmatch '^[a-z0-9-]+$') { Write-Output 'Give -Name: small letters, digits and "-" only, e.g. format-size.'; exit 1 }
 if (-not $TaskFile) { Write-Output 'Give -TaskFile: the assignment, a UTF-8 text file.'; exit 1 }
-$task = [IO.File]::ReadAllText((Resolve-Path $TaskFile).Path, $Utf8)
+$task = Read-TextFile $TaskFile
+# A rough size check: about 3 characters per token for code and English, but about one
+# token per character for other scripts (Chinese, for example)
+$otherChars = [regex]::Matches($task, '[^\x00-\x7F]').Count
+$guessTokens = [int](($task.Length - $otherChars) / 3) + $otherChars
+if ($guessTokens + $MaxTokens -gt $contextSize) {
+    Write-Output "TOO BIG: the task is about $guessTokens tokens, plus $MaxTokens for the answer, but the context is $contextSize. Make the task smaller."
+    exit 1
+}
 
-# The folder; the first time, the homework folder becomes a Git repository, with a first
-# commit at once: OpenCode names a project by its first commit, and remembers a folder it
-# saw with no commit as another project (then its session list there stays empty).
-$null = Invoke-Sandbox "mkdir -p $HomeworkLinux && cd $HomeworkLinux && (test -d .git || (git init -q && git config user.name agent && git config user.email agent@sandbox.local && git commit -q --allow-empty -m start))"
-$Folder = (Get-Date -Format 'yyyy-MM-dd-HHmm') + "-$Name"
-$target = Join-Path $HomeworkUnc $Folder
-New-Item -ItemType Directory -Force $target | Out-Null
-[IO.File]::WriteAllText((Join-Path $target 'task.md'), $task, $Utf8)
-Save-Commit "$Folder`: task"
-Write-Output "Folder: $Folder (in the sandbox: $HomeworkLinux/$Folder)"
+$body = @{
+    messages    = @(@{ role = 'user'; content = $task })
+    max_tokens  = $MaxTokens
+    temperature = 0.2      # low: the same task should get much the same answer
+    chat_template_kwargs = @{ enable_thinking = [bool]$Think }
+} | ConvertTo-Json -Depth 6
 
-# OpenCode does it, through its background service: the session is kept, with this title.
-# Started in the homework folder itself, so the user sees every session when opening
-# OpenCode there.
-$message = "Do the assignment in $Folder/task.md. Write your answer into $Folder/answer.md. Do not change other files."
 $started = Get-Date
+$logName = $started.ToString('yyyy-MM-dd-HHmm') + "-$Name.md"
+$logPath = Join-Path $LogDir $logName
+New-Item -ItemType Directory -Force $LogDir | Out-Null
+$header = "# $Name`n`n- Given: $($started.ToString('yyyy-MM-dd HH:mm'))`n- Model: $modelName`n"
+
+# The log is written in every case, so a failed assignment can be read too
+function Write-Log([string]$result, [string]$answerText) {
+    $text = "$header- Result: $result`n`n## Task`n`n$($task.Trim())`n`n## Answer`n`n$($answerText.Trim())`n"
+    [IO.File]::WriteAllText($logPath, $text, $Utf8)
+}
+
 try {
-    $log = Invoke-Sandbox "cd $HomeworkLinux && opencode run --title '$Name' '$message'" ($TimeoutMinutes * 60000)
+    $answer = Send-ModelRequest '/v1/chat/completions' 'POST' $body ($TimeoutMinutes * 60000)
 } catch {
+    Write-Log 'failed' "(no answer: $($_.Exception.Message))"
     Write-Output "FAILED: $($_.Exception.Message)"
+    Write-Output "Log: $logName"
     exit 1
 }
-$seconds = [math]::Round(((Get-Date) - $started).TotalSeconds)
-$answerPath = Join-Path $target 'answer.md'
-if (-not (Test-Path $answerPath)) {
-    Write-Output "NO ANSWER: OpenCode wrote no answer.md ($seconds s). Its last lines:"
-    Write-Output (($log -split "`n") | Select-Object -Last 15)
-    Save-Commit "$Folder`: no answer"
+$seconds = [math]::Round(((Get-Date) - $started).TotalSeconds, 1)
+$text = [string]$answer.choices[0].message.content
+$why = [string]$answer.choices[0].finish_reason
+$written = [int]$answer.usage.completion_tokens
+$numbers = "read $($answer.usage.prompt_tokens) tokens, wrote $written in $seconds s, stopped because: $why"
+
+# No answer text: with -Think the model can spend every token on thinking.
+# Say so instead of taking an empty answer as done.
+if (-not $text.Trim()) {
+    $thought = [string]$answer.choices[0].message.reasoning_content
+    $problem = if ($thought) { "the model only thought ($written tokens). Try without -Think, or a bigger -MaxTokens." }
+               else { "the model wrote nothing ($numbers)." }
+    Write-Log "no answer ($numbers)" "(no answer: $problem)"
+    Write-Output "NO ANSWER: $problem"
+    Write-Output "Log: $logName"
     exit 1
 }
-Save-Commit "$Folder`: answer"
-Write-Output "--- answer.md ($seconds s)"
-Write-Output ([IO.File]::ReadAllText($answerPath, $Utf8))
+
+Write-Log $numbers $text
+Write-Output '--- Answer'
+Write-Output $text
 Write-Output '---'
-Write-Output "Review it, then: tools\give-assignment.ps1 -Folder $Folder -ReviewFile review.md"
+Write-Output ($numbers.Substring(0, 1).ToUpper() + $numbers.Substring(1))
+# "length" means the answer was cut off at -MaxTokens
+if ($why -eq 'length') { Write-Output 'WARNING: the answer was cut off. Give a bigger -MaxTokens or a smaller task.' }
+Write-Output "Log: $logName  (add the review: -Log $logName -ReviewFile review.md)"
 exit 0

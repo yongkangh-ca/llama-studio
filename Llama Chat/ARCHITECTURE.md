@@ -59,7 +59,8 @@ Llama Chat/
 │   ├─ app.json           title, ports (port 8787, modelPort 8080), paths, server files, whenClosing
 │   ├─ limits.json        numbers that tune the app, each explained in "_about": when to summarize
 │   │                     (compactAt, keepRecent, summaryInput, imageTokens), maxToolRounds,
-│   │                     maxFileChars, maxImageSize. Read by the page with limit('name')
+│   │                     maxFileChars, maxImageSize. Read by the page with limit('name').
+│   │                     promptCacheMiB: llama-server's --cache-ram (ModelRunner.ps1, Get-Limit)
 │   └─ settings.json      the user's choices (not in Git): see "settings.json" below
 ├─ llama.ico
 ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.

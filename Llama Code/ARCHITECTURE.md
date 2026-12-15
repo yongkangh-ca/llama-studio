@@ -70,6 +70,9 @@ Llama Code/
 │       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
 │       ├─ dashboard.js   the Dashboard: state, conversation size, memory bars; last answer; last 50 answers
 │       └─ connection-part.js  the Connection part: values with Copy buttons, settings for other tools
+├─ logs/                  (not in Git) the local model's assignments from AI helpers: one
+│                         <date>-<name>.md each, with task, answer and review
+│                         (tools\give-assignment.ps1, skill local-model-helper)
 ├─ tests/                 see "Testing" below
 └─ data/                  created by the app (not in Git): window.json,
                           requests.json (the last 50 answers, for the dashboard),
@@ -179,6 +182,16 @@ Found on 2026-12-13 (build b13171): `/health`, `/props`, `/slots` (a list of 4 s
 `/metrics` (totals only; ModelRunner starts llama-server with `--metrics`). The log
 `data\server.log` has the lines per answer shown in "The Dashboard". While writing a long
 answer it also writes `n_gen = ..., tg = ... t/s` every 3 seconds (not used yet).
+
+**Memory over time.** llama-server's prompt cache (`--cache-ram`, default 8192 MiB) keeps old
+conversations in normal memory and never gives it back while the model runs. Measured on
+2026-12-15 (smallest model, context 131,072, 8 different 9,000-token requests): +0.9 GB per
+request, from 11.5 to 18.3 GB. Llama Code starts it with `--cache-ram 0` (`promptCacheMiB` in
+`config/limits.json`): then it grows by about 1.2 GB in all and stays there (the 4 slots'
+context checkpoints). Graphics memory does not grow: it is full from the start, because
+llama.cpp fills it with as much of the model as fits. The conversation being worked on is
+still reused from graphics memory (`f_keep = 1.000` in the log). Llama Chat keeps 8192, so
+switching between chats stays fast.
 
 ## Where to change things
 

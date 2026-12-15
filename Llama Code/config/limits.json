@@ -9,7 +9,9 @@
     "statusEveryMs": 2000,
     "computerEveryMs": 10000,
     "dashboardEveryMs": 2000,
+    "promptCacheMiB": 0,
     "_about": {
+        "promptCacheMiB": "llama-server's prompt cache in normal memory (MiB, --cache-ram). 0 = off: it grew by about 0.9 GB with every new coding task and never shrank. The task being worked on is still reused from graphics memory",
         "defaultContext": "Context length picked for a new model (tokens). Coding agents send a lot each time",
         "warnFreeGB": "Free memory below this (GB): yellow warning, in the Model part and the Dashboard",
         "dangerFreeGB": "Free memory below this (GB): red warning",
