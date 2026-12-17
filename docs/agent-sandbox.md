@@ -1,7 +1,7 @@
 # Coding in the sandbox: VSCodium + OpenCode + the local model
 
 A copy of this guide is in the sandbox, at `/home/agent/projects/HOW-TO-USE.md`.
-The full setup guide is `C:\Applications\Sandbox\README.md` (outside this project).
+The full setup guide is `C:\Applications\llama\Sandbox\README.md` (outside this project).
 
 Four parts, each with one job:
 
@@ -9,7 +9,7 @@ Four parts, each with one job:
 |---|---|---|
 | Local model | Windows, Llama Code (port 8081) | Thinks and writes the code |
 | OpenCode | The sandbox `agent-sandbox` (WSL2 Debian) | The agent: reads and writes files, runs commands |
-| Sandbox | `C:\Applications\Sandbox\agent-sandbox\ext4.vhdx` | Keeps the agent away from your computer |
+| Sandbox | `C:\Applications\llama\Sandbox\agent-sandbox\ext4.vhdx` | Keeps the agent away from your computer |
 | VSCodium | Windows | You see the code's structure and check the changes |
 
 ## Every time
@@ -18,8 +18,8 @@ Four parts, each with one job:
 2. **Open the project:** in VSCodium, File > Open Folder, and type
    `\\wsl.localhost\agent-sandbox\home\agent\projects\todo`
    (put your project's name in place of `todo`). The first time, allow the host `wsl.localhost`.
-   When VSCodium asks "Do you trust the authors?", choose **No (Restricted Mode)**: the agent
-   can write `.vscode` files, and a trusted folder lets them run tasks on Windows.
+   When VSCodium asks "Do you trust the authors?", choose **No (Restricted Mode)**. The agent
+   can write `.vscode` files, and a trusted folder lets those files run tasks on Windows.
 3. **Start OpenCode:** press `` Ctrl+` `` to open the terminal below, then run these one by one.
    Enter the sandbox:
    ```
@@ -65,7 +65,7 @@ Run these in a **Windows** terminal, not in the sandbox:
   git diff main sandbox
   ```
   Merge only what you checked (`git merge sandbox`). Push to GitHub only from Windows.
-  A bundle is only data: Windows Git reads none of the sandbox's Git settings.
+  A bundle is only data. Windows Git does not read the sandbox's Git settings.
 
 ## Rules
 
@@ -73,12 +73,12 @@ Run these in a **Windows** terminal, not in the sandbox:
 - **Never run sandbox files on Windows.** VSCodium only shows them; the agent runs them in the
   sandbox. Do not double-click them in Explorer, and do not run them in a Windows terminal.
 - **Never use Windows Git inside a sandbox folder,** and never add it to `safe.directory`
-  when Git says "dubious ownership". The agent can write the repository's `.git` folder:
-  its hooks and settings would run commands on Windows. Git and VSCodium refuse it by default.
+  when Git says "dubious ownership". The agent can write the repository's `.git` folder.
+  Its hooks and settings would run commands on Windows. Git and VSCodium refuse it by default.
   Use Git in the sandbox terminal, and the bundle to get code out.
 - Servers you start in the sandbox (tests, a web page) must use a port from **39000 to 39999**.
   Other ports are blocked.
-- System packages need root, which only Windows has:
+- System packages need root. Install them from a Windows terminal:
   `wsl -d agent-sandbox -u root -- apt-get install -y <package>`
 
 ## When something is wrong
@@ -88,4 +88,4 @@ Run these in a **Windows** terminal, not in the sandbox:
 | OpenCode spins, or says "retrying (attempt N): ETIMEDOUT" | No model is loaded. Press `Esc` to stop, load a model in Llama Code, and send the message again. |
 | OpenCode says ECONNREFUSED or ETIMEDOUT | Check that Llama Code has a model loaded. Then run `opencode service status`; if it says "stopped", run `opencode service start`. |
 | The sandbox reaches nothing | On Windows, run `wsl --shutdown`, then start the sandbox again. |
-| The sandbox is broken beyond repair | Build it again (fetch your projects out first). Windows is not harmed. See `C:\Applications\Sandbox\README.md`. |
+| The sandbox is broken beyond repair | Build it again (fetch your projects out first). Windows is not harmed. See `C:\Applications\llama\Sandbox\README.md`. |

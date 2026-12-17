@@ -43,4 +43,9 @@ $AppRoutes = [ordered]@{
     '/api/fetch'      = { Send-Json $context (Get-WebPageSafely ([string]$body.url) $body.form) }
     '/api/files/list' = { Send-Json $context (Get-FolderListing ([string]$body.path)) }
     '/api/files/read' = { $file = Read-AllowedFile ([string]$body.path); Send-Bytes $context $file.bytes $file.type }
+
+    # The offline library: Wikipedia, dictionaries, programming docs on this computer (Library.ps1)
+    '/api/library/status' = { Send-Json $context (Get-LibraryStatus) }
+    '/api/library/search' = { Send-Json $context @{ results = @(Search-Library ([string]$body.query) ([string]$body.collection)) } }
+    '/api/library/read'   = { Send-Json $context (Read-LibraryPage ([string]$body.link)) }
 }

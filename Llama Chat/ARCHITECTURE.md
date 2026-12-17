@@ -15,6 +15,8 @@ that first.
                       │ starts and stops
                       ▼
                     llama-server.exe           the model, http://127.0.0.1:8080 ("modelPort")
+                    kiwix-serve.exe            the offline library, http://127.0.0.1:8790
+                                               ("libraryPort"), started at the first search
 
  web\chat.html ── chats directly with llama-server (/v1/chat/completions, streamed)
                └─ asks the control server for everything else (POST /api/...)
@@ -26,7 +28,29 @@ that first.
 - **The control server** starts and stops llama-server, saves chats and settings, reads files
   and fetches web pages for the tools. Its addresses are in `server/Routes.ps1`.
 - **When the window closes**, the server runs `whenClosing` from `config\app.json`: `Stop-Model`
-  ejects the model, so it never keeps memory after the app is gone.
+  ejects the model, so it never keeps memory after the app is gone, and `Stop-Library` stops
+  kiwix-serve.
+
+## The offline library
+
+A folder (Settings, `libraryFolder`; for example `E:\Offline Library`) with Kiwix books and
+programs: `zim\*.zim` (Wikipedia, Wiktionary, DevDocs, Stack Exchange...) and
+`kiwix-tools\kiwix-serve.exe`, `kiwix-manage.exe`. Files still downloading end in `.part` and
+are left out.
+
+- `server/Library.ps1` makes `data\library.xml` (the book list, with `kiwix-manage`) when the
+  books change, starts kiwix-serve on 127.0.0.1 only, searches it and reads its pages. It has its
+  own HTTP client for this one local address, so `WebPages.ps1` (public sites only) is not changed.
+- Search: kiwix-serve searches many books at once only within one language, so `Search-Library`
+  asks once per language and kind of book (tag), Chinese books first when the words have Chinese
+  characters, and takes results from each list in turn. Collections: `encyclopedia` (wikipedia),
+  `dictionary` (wiktionary), `programming` (devdocs, stack_exchange, wikibooks, freeCodeCamp,
+  archlinux, gentoo), `everything`.
+- Pages: only links that start with `/content/` are read (no `..`, no `?`).
+- The page: the **Library** toggle offers `search_library` and `read_library_page`
+  (`web/js/tools/library-tools.js`). While it is on, the web tools ask before each search or page
+  (`permission.js`, with a hint that says why) and their descriptions tell the model to try the
+  library first.
 
 ## One model on the computer
 
@@ -61,6 +85,7 @@ Llama Chat/
 │   │                     (compactAt, keepRecent, summaryInput, imageTokens), maxToolRounds,
 │   │                     maxFileChars, maxImageSize. Read by the page with limit('name').
 │   │                     promptCacheMiB: llama-server's --cache-ram (ModelRunner.ps1, Get-Limit)
+│   │                     libraryResults, libraryPageChars, libraryStartSeconds: the offline library
 │   └─ settings.json      the user's choices (not in Git): see "settings.json" below
 ├─ llama.ico
 ├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
@@ -73,7 +98,8 @@ Llama Chat/
 │   ├─ ModelRunner.ps1    starting and stopping llama-server.exe; status; one model on the computer
 │   ├─ Chats.ps1          chats: one file each in data\chats
 │   ├─ WebPages.ps1       fetching web pages for the web tools (public sites only)
-│   └─ Files.ps1          reading files for the model, only in the allowed folders
+│   ├─ Files.ps1          reading files for the model, only in the allowed folders
+│   └─ Library.ps1        the offline library: kiwix-serve, search, pages (see above)
 ├─ window/                Window.ps1 (copy), the WebView2 files, webview-data (browser cache, not in Git)
 ├─ web/
 │   ├─ chat.html          the page
@@ -88,6 +114,8 @@ Llama Chat/
 └─ data/                  the user's (not in Git; never delete or rewrite)
     ├─ chats/             one file per chat: "<yyyy-MM-dd> <title>.json"
     ├─ window.json        the window's size and place
+    ├─ library.xml        the offline library's book list for kiwix-serve (made again when books change)
+    ├─ library-books.txt  the names and sizes library.xml was made from
     ├─ server.log         llama-server's messages (shown when a model fails to load)
     └─ server.out.log     llama-server's other output, with the speed of each answer
 ```
@@ -105,6 +133,9 @@ Llama Chat/
 | `/api/pagesettings` | Read and save the page's settings |
 | `/api/fetch` | A web page for the web tools |
 | `/api/files/list`, `/api/files/read` | Folders and files for the file tools |
+| `/api/library/status` | The offline library: `{ folder, problem, books, running }` |
+| `/api/library/search` | `{ query, collection }` → `{ results: [{ title, link, snippet, book }] }` |
+| `/api/library/read` | `{ link }` (from a search) → `{ link, html }` |
 
 All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTURE.md).
 
@@ -134,7 +165,7 @@ A tool is an object with three parts (see `web/js/tools/calculator.js`):
 ```
 
 Add it to `availableTools()` in `registry.js`. The calculator and date tools are always offered;
-Web and Files can be turned off. If a tool needs to read or fetch something, the page can't do
+Web, Files and Library can be turned off. If a tool needs to read or fetch something, the page can't do
 that itself: add an address in `server/Routes.ps1` and a function in a file in `server/`.
 
 ## The data files
@@ -186,6 +217,12 @@ Close Llama Chat first (port 8787), and stop only what you started. Tests:
   "other app" is `ModelRunner.ps1` dot-sourced in another PowerShell with Llama Code's port.
   Loads the smallest model four times. `..\Llama Code\tests\chat-and-code.model-test.ps1` does
   the same with both real servers.
+- `tests\library.test.ps1 [-LibraryFolder 'E:\Offline Library']`: the offline library
+  addresses: no folder, a missing folder, search, read, bad links refused, kiwix-serve stopped
+  with the server. The real-folder part needs DevDocs Babel in it; otherwise it is skipped.
+- `tests\library-page.test.ps1 [-LibraryFolder ...]`: the same in the real window, no model:
+  the Library toggle, the folder and its status line in Settings, the tools offered, the library
+  tools run from the page, and the "Allow this?" window before a web search.
 - **The server alone** (`Start-TestServer 'Llama Chat'`): without a window it never gets
   `/api/hello`, so it runs until `/api/quit`, which also ejects the model. After one hello it
   stops 30 seconds after the last. Stopping it by force skips the eject: llama-server keeps

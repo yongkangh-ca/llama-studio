@@ -7,8 +7,9 @@
     "paths": { "models": "..\\models", "engine": "..\\bin", "data": "data" },
     "startPage": "chat.html",
     "pageMayConnectTo": ["http://127.0.0.1:8080"],
+    "libraryPort": 8790,
     "serverParts": ["Http.ps1", "Settings.ps1", "ModelFiles.ps1", "Engine.ps1",
-                    "Chats.ps1", "ModelRunner.ps1", "WebPages.ps1", "Files.ps1", "Routes.ps1"],
-    "whenClosing": ["Stop-Model"],
+                    "Chats.ps1", "ModelRunner.ps1", "WebPages.ps1", "Files.ps1", "Library.ps1", "Routes.ps1"],
+    "whenClosing": ["Stop-Model", "Stop-Library"],
     "otherApps": { "explore": "..\\Llama Explore" }
 }
