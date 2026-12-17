@@ -10,8 +10,7 @@ const SETTING_IDS = [
   'contextSize', 'gpuLayers', 'flashAttention',   // model (Settings window)
   'systemPrompt', 'temperature', 'maxTokens',     // chat (Settings window)
   'expandThinking',
-  'readableFolders',                              // files (Settings window)
-  'thinkingToggle', 'toolsToggle', 'filesToggle', // toggles under the message box
+  'thinkingToggle', 'toolsToggle',                // toggles under the message box
 ];
 
 let saved = {};   // id -> value, as stored in config\settings.json

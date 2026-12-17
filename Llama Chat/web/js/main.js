@@ -10,7 +10,8 @@
 //    config.js          the config folder's ports and limits (/api/config; a copy in Llama Code)
 //    state.js           what the window remembers while it runs
 //    chat-files.js      saving and loading chats (one file each in data\chats)
-//    chat-list.js       the chat list on the left: new, open, rename, delete
+//    chat-list.js       the chat list on the left: new, open, rename, move, delete
+//    projects.js        projects: a folder of files shared by a group of chats (Llama Chat\Projects)
 //    messages.js        showing messages and answers (long chats a part at a time;
 //                       each chat reopens where you were reading)
 //    conversation.js    sending a message and reading the answer as it arrives
@@ -36,6 +37,7 @@ import { loadChats } from './chat-files.js';
 import { loadSettings, setupSettingsWindow } from './settings.js';
 import { loadModelList, checkStatus, startStatusChecks, setupModelPicker } from './model-picker.js';
 import { newChat, showChatList, setupChatList } from './chat-list.js';
+import { setupProjects, loadProjects, showProjectList } from './projects.js';
 import { setupAttachments } from './attachments.js';
 import { showMessages, setupEarlierMessages } from './messages.js';
 import { setupMessageBox } from './conversation.js';
@@ -48,6 +50,7 @@ await loadSettings();
 setupSettingsWindow();
 setupModelPicker();
 setupChatList();
+setupProjects();
 setupAttachments();
 setupMessageBox();
 setupEarlierMessages();
@@ -55,6 +58,8 @@ setupContextMeter();
 setupExploreButton();
 
 // 2. Show your chats first, so they appear even if the control server has a problem
+await loadProjects();
+showProjectList();
 state.chats = await loadChats();
 state.currentChat = state.chats[0] || null;
 if (state.currentChat) {

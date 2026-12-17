@@ -4,12 +4,14 @@
 //  Pictures are sent to the model as images (needs a model that can see).
 //  PDF, Word and text files are turned into plain text first, and that
 //  text is put in front of your message. (Reading: file-reader.js)
+//  In a project chat, a copy of each file also goes into the project folder.
 // =====================================================================
 
 import { $, ICONS } from './util.js';
 import { formatBytes } from './format.js';
 import { readFile } from './file-reader.js';
 import { state } from './state.js';
+import { saveFileToProject, loadProjects, showProjectList } from './projects.js';
 
 export function setupAttachments() {
   // The paperclip button opens the normal "choose files" window
@@ -45,8 +47,11 @@ export function setupAttachments() {
   });
 }
 
-// Adds files to the message box, reading each one
+// Adds files to the message box, reading each one.
+// In a project chat, each file is also saved into the project folder,
+// so the project's other chats can read it later (projects.js).
 async function addFiles(files) {
+  const project = state.currentChat && state.currentChat.project;
   for (const file of files) {
     const item = { name: file.name || 'pasted image', size: file.size, busy: true };
     state.pendingFiles.push(item);
@@ -59,6 +64,18 @@ async function addFiles(files) {
       alert(`Could not add "${item.name}":\n${error.message}`);
     }
     showPendingFiles();
+    if (project) await saveToProject(project, file);
+  }
+}
+
+// The file stays attached to the message even if saving it into the project fails
+async function saveToProject(project, file) {
+  try {
+    await saveFileToProject(project, file);
+    await loadProjects();   // its file count changed
+    showProjectList();
+  } catch (error) {
+    alert(`"${file.name || 'pasted image'}" is attached, but could not be saved in the project "${project}":\n${error.message}`);
   }
 }
 

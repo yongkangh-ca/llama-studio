@@ -52,6 +52,28 @@
 .icon-button svg { width: 15px; height: 15px; }
 .icon-button:hover { color: var(--text); background: var(--border); }
 .chat-item:hover .icon-button { visibility: visible; }
+.icon-button.always { visibility: visible; }
+
+/* Projects (js/projects.js): a short list above the chats, with its own scroll bar */
+.section-row { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; }
+.section-row .section-label { padding-bottom: 0; }
+#projectList { max-height: 30vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; flex: none; }
+.project-icon svg { width: 15px; height: 15px; display: block; color: var(--muted); }
+.project-count { font-size: 12px; color: var(--muted); }
+.chat-item:hover .project-count { display: none; }   /* room for the buttons */
+.project-tag {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 5px;
+  max-width: 70px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex: none;
+}
+.chat-item:hover .project-tag { display: none; }
 
 /* ---------- Top bar ---------- */
 

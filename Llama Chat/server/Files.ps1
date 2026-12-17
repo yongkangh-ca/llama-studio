@@ -1,9 +1,10 @@
 # =====================================================================
-#  Files: lets the model look into folders and read files   (loaded by Server.ps1)
+#  Files: lets the model look into a project's folder and read its files   (loaded by Server.ps1)
 #
-#  Only inside the folders the user listed in Settings ("readableFolders"),
-#  and only reading: nothing here can change, move or delete a file.
-#  Every path is checked here, whatever the page or the model asks for.
+#  Only inside the folder of the chat's own project (Llama Chat\Projects\<name>,
+#  see Projects.ps1), and only reading: nothing here can change, move or delete
+#  a file. Every path is checked here, whatever the page or the model asks for.
+#  The page says which project the chat belongs to; the model can't choose it.
 # =====================================================================
 
 $MaxReadSize = 30MB   # bigger files are refused
@@ -15,53 +16,34 @@ $PictureTypes = @{
     '.gif' = 'image/gif'; '.webp' = 'image/webp'; '.bmp' = 'image/bmp'
 }
 
-# The folders from Settings, as full paths without a "\" at the end
-function Get-ReadableFolders {
-    $lines = ([string](Read-Settings).page.readableFolders) -split "`r?`n"
-    $folders = foreach ($line in $lines) {
-        $folder = $line.Trim().Trim('"')
-        if ($folder -and [IO.Path]::IsPathRooted($folder)) { [IO.Path]::GetFullPath($folder).TrimEnd('\') }
-    }
-    return @($folders)
-}
-
-# Checks that a path is inside one of the readable folders and returns its full form.
-# Throws a message the model can understand if it is not.
-function Resolve-ReadablePath($path) {
-    $folders = Get-ReadableFolders
-    if ($folders.Count -eq 0) { throw 'No readable folders are set. The user can add some in Settings.' }
+# Checks that a path is inside the project's folder and returns its full form.
+# A path that does not start with a drive (e.g. "notes\week 1.pdf") is taken from the project folder.
+# Throws a message the model can understand if it is not allowed.
+function Resolve-ReadablePath($path, $project) {
+    $folder = Get-ProjectPath $project   # throws if there is no such project (Projects.ps1)
+    if ((Get-Item -LiteralPath $folder -Force).LinkType) { throw "Not allowed: the project folder $folder is a link to another place." }
 
     $path = ([string]$path).Trim().Trim('"')
-    if (-not [IO.Path]::IsPathRooted($path)) { throw "Please give a full path, starting from one of these folders: $($folders -join '; ')" }
+    if (-not [IO.Path]::IsPathRooted($path)) { $path = Join-Path $folder $path }
     $full = [IO.Path]::GetFullPath($path).TrimEnd('\')   # also resolves tricks like "folder\..\..\Windows"
 
-    foreach ($folder in $folders) {
-        $isInside = $full.Equals($folder, [StringComparison]::OrdinalIgnoreCase) -or
-                    $full.StartsWith($folder + '\', [StringComparison]::OrdinalIgnoreCase)
-        if (-not $isInside) { continue }
+    $isInside = $full.Equals($folder, [StringComparison]::OrdinalIgnoreCase) -or
+                $full.StartsWith($folder + '\', [StringComparison]::OrdinalIgnoreCase)
+    if (-not $isInside) { throw "Not allowed: $full is outside the project folder ($folder)." }
 
-        # A shortcut-like folder link ("junction" or "symbolic link") inside a readable folder
-        # could point anywhere on the computer, so links are not followed
-        $step = $full
-        while ($step.Length -gt $folder.Length) {
-            $item = Get-Item -LiteralPath $step -Force -ErrorAction SilentlyContinue
-            if ($item -and $item.LinkType) { throw "Not allowed: $step is a link to another place." }
-            $step = Split-Path $step -Parent
-        }
-        if ($full.EndsWith(':')) { $full += '\' }   # "C:" alone would mean "the current folder on C:"
-        return $full
+    # A shortcut-like folder link ("junction" or "symbolic link") inside the project folder
+    # could point anywhere on the computer, so links are not followed
+    $step = $full
+    while ($step.Length -gt $folder.Length) {
+        $item = Get-Item -LiteralPath $step -Force -ErrorAction SilentlyContinue
+        if ($item -and $item.LinkType) { throw "Not allowed: $step is a link to another place." }
+        $step = Split-Path $step -Parent
     }
-    throw "Not allowed: $full is outside the folders the user allows ($($folders -join '; '))."
+    return $full
 }
-
-# What is inside a folder. Without a path: the readable folders themselves.
-function Get-FolderListing($path) {
-    if (-not $path) {
-        $entries = @(Get-ReadableFolders | ForEach-Object { @{ name = $_; folder = $true } })
-        return @{ folder = $null; entries = $entries; more = $false }
-    }
-
-    $full = Resolve-ReadablePath $path
+# What is inside a folder of the project. Without a path: the project folder itself.
+function Get-FolderListing($path, $project) {
+    $full = Resolve-ReadablePath $path $project
     if (-not (Test-Path -LiteralPath $full -PathType Container)) { throw "Not a folder (or it does not exist): $full" }
 
     # Folders first, then files, by name; hidden and system items are left out
@@ -76,8 +58,8 @@ function Get-FolderListing($path) {
 }
 
 # A file's bytes and type, for the page to read (it turns PDF and Word into text)
-function Read-AllowedFile($path) {
-    $full = Resolve-ReadablePath $path
+function Read-AllowedFile($path, $project) {
+    $full = Resolve-ReadablePath $path $project
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { throw "Not a file (or it does not exist): $full" }
 
     $file = Get-Item -LiteralPath $full -Force

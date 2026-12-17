@@ -194,7 +194,7 @@ function localTimeText(date) {
 //   ask the model -> it wants a tool -> run it -> give it the result -> ask again ...
 async function answerWithTools(chat, reply, progress) {
   const messages = buildHistory(chat);
-  const tools = availableTools();   // decided once per answer, from the toggles
+  const tools = availableTools(chat);   // decided once per answer, from the toggles and the chat's project
 
   // How many times in a row the model may use tools for one answer (config\limits.json)
   const maxToolRounds = limit('maxToolRounds');

@@ -34,7 +34,15 @@
   <button id="newChatButton" class="new-chat">
     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> New chat
   </button>
-  <div class="section-label">Chats</div>
+  <!-- Projects: a folder of files shared by a group of chats (js/projects.js) -->
+  <div class="section-row">
+    <div class="section-label">Projects</div>
+    <button id="newProjectButton" class="icon-button always" title="New project: a folder in Llama Chat\Projects whose files its chats can read">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+  <nav id="projectList"></nav>
+  <div class="section-label" id="chatListLabel">Chats</div>
   <nav id="chatList"></nav>
   <!-- Opens the other app, Llama Explore (js/explore-button.js) -->
   <button id="exploreButton" class="ghost wide" title="Open Llama Explore: find, download and delete models, install llama.cpp">
@@ -91,9 +99,7 @@
         <label class="toggle" title="Let the model search the web and open web pages">
           <input type="checkbox" id="toolsToggle" checked><span>Web</span>
         </label>
-        <label class="toggle" title="Let the model look into the folders you allow in Settings, and read files there (it cannot change anything)">
-          <input type="checkbox" id="filesToggle"><span>Files</span>
-        </label>
+
         <span id="statusText" class="hint"></span>
         <!-- How full the model's memory is, e.g. "12.3k / 32.8k" (click to summarize now) -->
         <button id="contextMeter" class="meter" hidden></button>
@@ -134,14 +140,23 @@
     </div>
     <label class="check"><input type="checkbox" id="expandThinking"> Show thinking expanded by default</label>
 
-    <h3>Files</h3>
-    <label>Folders the model may read (one per line)
-      <textarea id="readableFolders" rows="3" placeholder="e.g. C:\Users\you\Documents\Notes"></textarea>
-    </label>
-    <p class="hint">With <b>Files</b> turned on under the message box, the model can look into these folders
-      (and every folder inside them) and read text, code, PDF and Word files there. It cannot change, move or delete anything.</p>
 
     <div class="dialog-buttons"><button class="primary">Done</button></div>
+  </form>
+</dialog>
+
+<!-- ============ "Move to a project" window (js/projects.js) ============ -->
+<dialog id="moveDialog">
+  <form method="dialog">
+    <h2>Move to a project</h2>
+    <p id="moveChatName"></p>
+    <label>Project <select id="moveProject"></select></label>
+    <p class="hint">In a project, the model can read the project's files, and files you add to a message
+      are also saved in the project folder.</p>
+    <div class="dialog-buttons">
+      <button value="cancel">Cancel</button>
+      <button value="move" class="primary">Move</button>
+    </div>
   </form>
 </dialog>
 
@@ -151,7 +166,7 @@
     <h2>Allow this?</h2>
     <p id="permissionQuestion"></p>
     <pre id="permissionDetail" class="permission-detail"></pre>
-    <p class="hint">Files is on, so the model may have read your files. Check that nothing private is in the text above.</p>
+    <p class="hint">This chat is in a project, so the model may have read the project's files. Check that nothing private is in the text above.</p>
     <div class="dialog-buttons">
       <button value="block">Block</button>
       <button value="allow" class="primary">Allow</button>

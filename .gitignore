@@ -25,3 +25,6 @@ desktop.ini
 
 # Screenshots and drafts for the user to look at (not part of the project)
 /draft/
+
+# Project folders of Llama Chat: the user's own files (Llama Chat\Projects)
+/Llama Chat/Projects/

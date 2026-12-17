@@ -1,7 +1,7 @@
 // =====================================================================
 //  Asking you before the model does something risky
 //
-//  When "Files" is on, the model may have read your files. A web search or
+//  In a project chat, the model may have read the project's files. A web search or
 //  a web page address could then carry some of that text off your computer
 //  (for example if a file or page tricked the model). So before each search
 //  or page, this window shows exactly what would be sent and waits for you.

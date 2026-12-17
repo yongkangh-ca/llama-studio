@@ -1,5 +1,6 @@
 // =====================================================================
-//  The chat list on the left: new, open, rename, delete
+//  The chat list on the left: new, open, rename, move to a project, delete
+//  With a project selected (projects.js), only that project's chats are shown.
 // =====================================================================
 
 import { $, ICONS } from './util.js';
@@ -7,6 +8,15 @@ import { state } from './state.js';
 import { saveChat, forgetChat } from './chat-files.js';
 import { callControl } from './api.js';
 import { showMessages } from './messages.js';
+import { moveChat } from './projects.js';
+
+const MOVE_ICON = '<svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13 10l3 3-3 3"/></svg>';
+
+// The chats shown in the list: those of the selected project, or all of them
+export function visibleChats() {
+  if (!state.currentProject) return state.chats;
+  return state.chats.filter((chat) => chat.project === state.currentProject);
+}
 
 export function setupChatList() {
   $('newChatButton').onclick = newChat;
@@ -23,15 +33,24 @@ export function setupChatList() {
 export function newChat() {
   // Don't pile up empty chats: reuse the current one if it has no messages
   if (state.currentChat && state.currentChat.msgs.length === 0) {
+    setProject(state.currentChat, state.currentProject);
+    showChatList();
     $('input').focus();
     return;
   }
   state.currentChat = { id: Date.now(), title: 'New chat', msgs: [] };
+  setProject(state.currentChat, state.currentProject);
   state.chats.unshift(state.currentChat);
   saveChat(state.currentChat);
   showChatList();
   showMessages();
   $('input').focus();
+}
+
+// A new chat starts in the selected project (none: no "project" in its file)
+function setProject(chat, project) {
+  if (project) chat.project = project;
+  else delete chat.project;
 }
 
 function openChat(chat) {
@@ -46,19 +65,31 @@ export function showChatList() {
   const list = $('chatList');
   list.innerHTML = '';
 
-  for (const chat of state.chats) {
+  $('chatListLabel').textContent = state.currentProject ? `Chats in ${state.currentProject}` : 'Chats';
+
+  for (const chat of visibleChats()) {
     const item = document.createElement('div');
     item.className = 'chat-item' + (chat === state.currentChat ? ' active' : '');
     item.innerHTML = `
       <span class="name"></span>
+      <span class="project-tag"></span>
+      <button class="icon-button" data-action="move" title="Move to a project">${MOVE_ICON}</button>
       <button class="icon-button" data-action="rename" title="Rename">${ICONS.pencil}</button>
       <button class="icon-button" data-action="delete" title="Delete">${ICONS.trash}</button>`;
 
     const name = item.querySelector('.name');
     name.textContent = chat.title;
+    // In the list of all chats, a chat in a project shows the project's name
+    const tag = item.querySelector('.project-tag');
+    if (chat.project && !state.currentProject) tag.textContent = chat.project;
+    else tag.remove();
 
     item.onclick = () => openChat(chat);
     item.ondblclick = () => renameChat(chat, name);
+    item.querySelector('[data-action=move]').onclick = (event) => {
+      event.stopPropagation();
+      moveChat(chat);
+    };
     item.querySelector('[data-action=rename]').onclick = (event) => {
       event.stopPropagation();
       renameChat(chat, name);
@@ -118,7 +149,7 @@ function deleteChat(chat) {
   state.chats = state.chats.filter((c) => c !== chat);
   forgetChat(chat);
 
-  if (state.currentChat === chat) state.currentChat = state.chats[0] || null;
+  if (state.currentChat === chat) state.currentChat = visibleChats()[0] || null;
   if (state.currentChat) {
     showChatList();
     showMessages();

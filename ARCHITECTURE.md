@@ -153,12 +153,14 @@ send your data somewhere. The defenses, and where they are:
 - **Pictures in Markdown** load only if stored inside the text (`data:`); others become links
   (`keepPicturesFromLoading` in `web/js/markdown.js`). Links in model cards are made
   into full https addresses, so they open in the browser, never in the app.
-- **Web + Files both on**: each web tool asks first and shows exactly what it would send
+- **Web on in a project chat** (Llama Chat): each web tool asks first and shows exactly what it would send
   (`Llama Chat/web/js/tools/permission.js`).
 - **The calculator** runs in a Web Worker whose own policy blocks every network request
   (`calculator-worker.js`, policy in `Http.ps1`), with a 10 second limit.
-- **Files**: the server checks every path against the allowed folders, refuses links
-  (junctions, symlinks) and never writes (`Llama Chat/server/Files.ps1`).
+- **Files**: the model reads only the folder of its chat's project; the server checks every path
+  against it, refuses links (junctions, symlinks) and never writes for the model
+  (`Llama Chat/server/Files.ps1`). Only a file the user adds to a message is written, into that
+  project folder, under a safe name that never replaces a file (`Projects.ps1`).
 - **Web pages**: only public sites, never this computer or the home network; every redirect
   is checked (`Llama Chat/server/WebPages.ps1`).
 - **Downloads and updates** only from huggingface.co and GitHub; names and paths are checked;

@@ -1,10 +1,10 @@
 // =====================================================================
 //  Tools the model can use
 //
-//    always        calculate (calculator.js), get_current_datetime (below)
-//    "Web" toggle  web_search, open_webpage (web-tools.js)
-//    "Files"       list_folder, read_file (file-tools.js)
-//    Web + Files   web tools ask you before each search or page (permission.js)
+//    always           calculate (calculator.js), get_current_datetime (below)
+//    "Web" toggle     web_search, open_webpage (web-tools.js)
+//    a project chat   list_folder, read_file: the project's files (file-tools.js)
+//    Web + project    web tools ask you before each search or page (permission.js)
 //
 //  We describe each tool to the model. When the model wants one, it replies
 //  with the tool's name and inputs instead of text; we run the tool, hand the
@@ -18,9 +18,10 @@
 // =====================================================================
 
 import { $ } from '../util.js';
+import { state } from '../state.js';
 import { calculatorTool } from './calculator.js';
 import { webTools } from './web-tools.js';
-import { fileTools, readableFolders } from './file-tools.js';
+import { fileTools } from './file-tools.js';
 import { askFirst } from './permission.js';
 
 const dateTimeTool = {
@@ -38,14 +39,14 @@ const dateTimeTool = {
   describe: () => ['Checked the date and time', ''],
 };
 
-// The tools the model may use right now, depending on the toggles.
-// With Files on, web tools ask you first (see permission.js): otherwise text
-// from your files could be sent off your computer in a search or web address.
-export function availableTools() {
-  const filesOn = $('filesToggle').checked && readableFolders().length > 0;
+// The tools the model may use in this chat, depending on the toggles and its project.
+// In a project chat, web tools ask you first (see permission.js): otherwise text
+// from the project's files could be sent off your computer in a search or web address.
+export function availableTools(chat) {
+  const project = chat && chat.project && state.projects.some((p) => p.name === chat.project) ? chat.project : '';
   const tools = [calculatorTool, dateTimeTool];
-  if ($('toolsToggle').checked) tools.push(...(filesOn ? webTools.map(askFirst) : webTools));
-  if (filesOn) tools.push(...fileTools());
+  if ($('toolsToggle').checked) tools.push(...(project ? webTools.map(askFirst) : webTools));
+  if (project) tools.push(...fileTools(project));
   return tools;
 }
 
@@ -72,7 +73,7 @@ export function describeTool(tool) {
   if (tool.name === 'compact_conversation') {
     return [tool.result ? 'Summarized earlier messages to make room' : 'Summarizing earlier messages to make room…', ''];
   }
-  const everyTool = [calculatorTool, dateTimeTool, ...webTools, ...fileTools()];
+  const everyTool = [calculatorTool, dateTimeTool, ...webTools, ...fileTools('')];
   const known = everyTool.find((t) => t.definition.name === tool.name);
   return known ? known.describe(tool.args || {}) : ['Used the tool', tool.name];
 }

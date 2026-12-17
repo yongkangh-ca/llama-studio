@@ -4,8 +4,10 @@
 // =====================================================================
 
 export const state = {
-  chats: [],             // every chat: { id, title, renamed, msgs: [...] }, newest first
+  chats: [],             // every chat: { id, title, renamed, project, msgs: [...] }, newest first
   currentChat: null,     // the chat on screen
+  projects: [],          // every project: { name, folder, files } (projects.js)
+  currentProject: null,  // the project whose chats are shown on the left (null: all chats)
   status: {},            // last reply from /api/status: { running, ready, crashed, model, vision }
   contextSize: null,     // how many tokens the loaded model can hold at once (its "memory")
   stopController: null,  // lets us stop the model while it is answering
@@ -15,6 +17,7 @@ export const state = {
 
 // A chat looks like this:
 //   { id, title, renamed, msgs: [...],
+//     project: 'study',                  // only in a project: its name (Llama Chat\Projects\study)
 //     summary: { text, upTo },           // messages before msgs[upTo] were summarized (see compaction.js)
 //     contextUsed: { tokens, messageCount, summaryUpTo } }   // last measured size, from the model
 //

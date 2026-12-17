@@ -39,8 +39,15 @@ $AppRoutes = [ordered]@{
         Send-Json $context @{ settings = $(if ($saved) { $saved } else { @{} }) }
     }
 
-    # The model's tools: web pages (WebPages.ps1) and files (Files.ps1)
+    # Projects: a folder of files shared by a group of chats, in Llama Chat\Projects (Projects.ps1)
+    '/api/projects'        = { Send-Json $context @{ projects = @(Get-Projects) } }
+    '/api/projects/create' = { Send-Json $context @{ name = (New-Project ([string]$body.name)) } }
+    '/api/projects/delete' = { Remove-Project ([string]$body.name); Send-Json $context @{ ok = $true } }
+    '/api/projects/upload' = { Send-Json $context @{ name = (Save-ProjectFile ([string]$body.project) ([string]$body.name) ([string]$body.base64)) } }
+    '/api/projects/folder' = { Start-Process explorer.exe (Get-ProjectPath ([string]$body.name)); Send-Json $context @{ ok = $true } }
+
+    # The model's tools: web pages (WebPages.ps1) and the files of the chat's project (Files.ps1)
     '/api/fetch'      = { Send-Json $context (Get-WebPageSafely ([string]$body.url) $body.form) }
-    '/api/files/list' = { Send-Json $context (Get-FolderListing ([string]$body.path)) }
-    '/api/files/read' = { $file = Read-AllowedFile ([string]$body.path); Send-Bytes $context $file.bytes $file.type }
+    '/api/files/list' = { Send-Json $context (Get-FolderListing ([string]$body.path) ([string]$body.project)) }
+    '/api/files/read' = { $file = Read-AllowedFile ([string]$body.path) ([string]$body.project); Send-Bytes $context $file.bytes $file.type }
 }

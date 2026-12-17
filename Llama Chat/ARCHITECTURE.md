@@ -25,6 +25,13 @@ that first.
   (`web/js/tools/`) and asks the model again (one "round" per question to the model).
 - **The control server** starts and stops llama-server, saves chats and settings, reads files
   and fetches web pages for the tools. Its addresses are in `server/Routes.ps1`.
+- **Projects**: a project is a folder, `Llama Chat\Projects\<name>` (not in Git), shared by a
+  group of chats. A chat is in a project when its chat file has `"project": "<name>"`. In a
+  project chat the model may read the project's files (`list_folder`, `read_file`), and a file
+  added to a message is attached as always and also saved into the project folder (never
+  replacing a file: "notes (2).txt"). Chats outside a project read no files. Deleting a project
+  sends its folder and its chats to the Recycle Bin. The page: `web/js/projects.js`; the server:
+  `server/Projects.ps1`, `server/Files.ps1` (only the chat's own project folder).
 - **When the window closes**, the server runs `whenClosing` from `config\app.json`: `Stop-Model`
   ejects the model, so it never keeps memory after the app is gone.
 
@@ -73,7 +80,9 @@ Llama Chat/
 │   ├─ ModelRunner.ps1    starting and stopping llama-server.exe; status; one model on the computer
 │   ├─ Chats.ps1          chats: one file each in data\chats
 │   ├─ WebPages.ps1       fetching web pages for the web tools (public sites only)
-│   └─ Files.ps1          reading files for the model, only in the allowed folders
+│   ├─ Projects.ps1       projects: make, list, delete (Recycle Bin), save added files into one
+│   └─ Files.ps1          reading files for the model, only in the chat's project folder
+├─ Projects/              one folder per project: the user's files (not in Git; see "Projects" above)
 ├─ window/                Window.ps1 (copy), the WebView2 files, webview-data (browser cache, not in Git)
 ├─ web/
 │   ├─ chat.html          the page
@@ -104,7 +113,10 @@ Llama Chat/
 | `/api/chats`, `/api/chats/read`, `/save`, `/delete`, `/folder` | Chat files |
 | `/api/pagesettings` | Read and save the page's settings |
 | `/api/fetch` | A web page for the web tools |
-| `/api/files/list`, `/api/files/read` | Folders and files for the file tools |
+| `/api/projects` | The projects: `{ projects: [{ name, folder, files }] }` |
+| `/api/projects/create`, `/delete`, `/folder` | `{ name }`: make a project, send it to the Recycle Bin, open it in File Explorer |
+| `/api/projects/upload` | `{ project, name, base64 }`: save a file added to a message (at most 30 MB) → `{ name }` it got |
+| `/api/files/list`, `/api/files/read` | `{ project, path }`: folders and files of that project, for the file tools |
 
 All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTURE.md).
 
@@ -134,7 +146,7 @@ A tool is an object with three parts (see `web/js/tools/calculator.js`):
 ```
 
 Add it to `availableTools()` in `registry.js`. The calculator and date tools are always offered;
-Web and Files can be turned off. If a tool needs to read or fetch something, the page can't do
+Web can be turned off; the file tools come with a project chat. If a tool needs to read or fetch something, the page can't do
 that itself: add an address in `server/Routes.ps1` and a function in a file in `server/`.
 
 ## The data files
@@ -181,6 +193,11 @@ Close Llama Chat first (port 8787), and stop only what you started. Tests:
 - `tests\page.model-test.ps1`: the real window: `limits.json` reaches the page, the model
   address comes from `config\app.json`, a name not in `limits.json` is an error, and an answer
   streams through `modelUrl()`. No chat is saved. Loads the smallest model once.
+- `tests\projects.test.ps1`: projects in the server: make, list, save added files (safe names,
+  never replacing, 30 MB limit), read only inside the chat's project, delete.
+- `tests\projects-page.test.ps1`: projects in the real window, no model: "+", the chat list of a
+  project, a dropped file attached and saved in the project, the file tools read it, web tools
+  ask first, the "Move to a project" window, deleting. Uses only empty chats (no chat file).
 - `tests\one-model.model-test.ps1`: the one-model rule from Llama Chat's side: the note file,
   reload, eject, a model left behind by a Chat stopped by force, a model with no note. The
   "other app" is `ModelRunner.ps1` dot-sourced in another PowerShell with Llama Code's port.

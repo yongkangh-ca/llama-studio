@@ -1,72 +1,65 @@
 // =====================================================================
-//  File tools: look into folders and read files on your computer   ("Files" toggle)
+//  File tools: look into a project's folder and read its files   (project chats)
 //
-//  Only the folders you list in Settings (and everything inside them) can be
-//  read, and nothing can be changed. The control server checks every path
-//  against that list (server/Files.ps1), whatever the model asks for.
+//  A chat in a project (projects.js) may read the files in that project's
+//  folder, Llama Chat\Projects\<name>, and everything inside it. Nothing can
+//  be changed. The control server checks every path against the project
+//  folder (server/Files.ps1), whatever the model asks for.
 // =====================================================================
 
-import { $ } from '../util.js';
 import { formatBytes } from '../format.js';
 import { readFile } from '../file-reader.js';
 import { controlFetch } from '../api.js';
 
 const PART_CHARS = 20000;   // long files are handed over in parts of this size
 
-// The folders listed in Settings, one per line
-export function readableFolders() {
-  return $('readableFolders').value.split('\n').map((line) => line.trim()).filter(Boolean);
-}
-
-// Built fresh for each answer, so the model always sees the current folder list
-export function fileTools() {
-  const folders = readableFolders().join('; ') || '(none)';
+// Built fresh for each answer, for the project of the chat being answered
+export function fileTools(project) {
   return [
     {
       definition: {
         name: 'list_folder',
-        description: 'List the files and folders inside a folder on the user\'s computer. ' +
-                     `You may look inside these folders and everything in them: ${folders}. ` +
-                     'Call it without a path to start from those folders.',
+        description: `List the files and folders of this chat's project "${project}": files the user added ` +
+                     'for this project. Call it without a path to see the project folder itself; give a ' +
+                     'folder inside it (e.g. "week 1") to look deeper.',
         parameters: {
           type: 'object',
-          properties: { path: { type: 'string', description: 'Full path of the folder, e.g. C:\\Users\\me\\Documents' } },
+          properties: { path: { type: 'string', description: 'A folder inside the project, e.g. "week 1" (empty: the project folder)' } },
         },
       },
-      run: (args) => listFolder(args.path),
-      describe: (args) => ['Looked in', args.path || 'the readable folders'],
+      run: (args) => listFolder(project, args.path),
+      describe: (args) => ['Looked in', args.path || 'the project folder'],
     },
     {
       definition: {
         name: 'read_file',
-        description: 'Read a file on the user\'s computer: text, code, CSV, JSON, PDF or Word (.docx). ' +
-                     'Only files inside the folders listed for list_folder. ' +
+        description: 'Read a file of this chat\'s project: text, code, CSV, JSON, PDF or Word (.docx). ' +
+                     'Give its path inside the project folder, as list_folder shows it, e.g. "notes.pdf" or "week 1\\slides.pdf". ' +
                      `Long files come in parts of ${PART_CHARS} characters; ask for the next part with "part".`,
         parameters: {
           type: 'object',
           properties: {
-            path: { type: 'string', description: 'Full path of the file' },
+            path: { type: 'string', description: 'Path of the file inside the project folder' },
             part: { type: 'integer', description: 'Which part to read, starting at 1 (default 1)' },
           },
           required: ['path'],
         },
       },
-      run: (args) => readAllowedFile(args.path, args.part),
+      run: (args) => readAllowedFile(project, args.path, args.part),
       describe: (args) => ['Read', args.path + (args.part > 1 ? ` (part ${args.part})` : '')],
     },
   ];
 }
 
 // Asks the control server; it answers with an error if the path is not allowed
-async function askServer(address, path) {
-  const response = await controlFetch(address, JSON.stringify({ path: path || '' }));
+async function askServer(address, project, path) {
+  const response = await controlFetch(address, JSON.stringify({ project, path: path || '' }));
   if (!response.ok) throw new Error((await response.json()).error || `error ${response.status}`);
   return response;
 }
 
-async function listFolder(path) {
-  const { folder, entries, more } = await (await askServer('/api/files/list', path)).json();
-  if (!folder) return 'Folders you may read:\n' + entries.map((entry) => entry.name).join('\n');
+async function listFolder(project, path) {
+  const { folder, entries, more } = await (await askServer('/api/files/list', project, path)).json();
   if (entries.length === 0) return `${folder} is empty.`;
 
   const lines = entries.map((entry) => entry.folder
@@ -76,9 +69,9 @@ async function listFolder(path) {
   return `Inside ${folder}:\n${lines.join('\n')}${cut}`;
 }
 
-async function readAllowedFile(path, part) {
+async function readAllowedFile(project, path, part) {
   if (!path) throw new Error('No file path given');
-  const response = await askServer('/api/files/read', path);
+  const response = await askServer('/api/files/read', project, path);
   const name = path.split(/[\\/]/).pop();
   const file = new File([await response.blob()], name, { type: response.headers.get('Content-Type') || '' });
 
