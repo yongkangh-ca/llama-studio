@@ -145,15 +145,7 @@ async function openWebpage(url) {
   const page = await downloadPage(url);
   if (!page.html) return `This address is not a readable web page (it is "${page.type}").`;
 
-  const { title, text } = pageToText(page.html);
-  const warning = page.status >= 400 ? `(The site answered with error ${page.status}.)\n` : '';
-  return `${warning}Title: ${title}\nAddress: ${page.url}\n\n${limitText(text, MAX_PAGE_CHARS)}`;
-}
-
-// The readable text of a web page: its title, and its main text without menus,
-// scripts and ads. The offline library's pages use it too (library-tools.js).
-export function pageToText(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const doc = new DOMParser().parseFromString(page.html, 'text/html');
 
   // Throw away menus, scripts, ads and other parts that are not the main text
   doc.querySelectorAll('script, style, noscript, svg, nav, header, footer, aside, form, iframe, button')
@@ -170,5 +162,6 @@ export function pageToText(html) {
     .replace(/\n{3,}/g, '\n\n')        // many empty lines -> one
     .trim();
 
-  return { title: doc.title, text };
+  const warning = page.status >= 400 ? `(The site answered with error ${page.status}.)\n` : '';
+  return `${warning}Title: ${doc.title}\nAddress: ${page.url}\n\n${limitText(text, MAX_PAGE_CHARS)}`;
 }

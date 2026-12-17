@@ -5,16 +5,13 @@
 
 import { $ } from './util.js';
 import { callControl } from './api.js';
-import { showLibraryStatus } from './tools/library-tools.js';
 
 const SETTING_IDS = [
   'contextSize', 'gpuLayers', 'flashAttention',   // model (Settings window)
   'systemPrompt', 'temperature', 'maxTokens',     // chat (Settings window)
   'expandThinking',
   'readableFolders',                              // files (Settings window)
-  'libraryFolder',                                // offline library (Settings window)
   'thinkingToggle', 'toolsToggle', 'filesToggle', // toggles under the message box
-  'libraryToggle',
 ];
 
 let saved = {};   // id -> value, as stored in config\settings.json
@@ -36,11 +33,9 @@ export async function loadSettings() {
       else field.value = saved[id];
     }
     // Save again whenever the user changes it
-    field.onchange = async () => {
+    field.onchange = () => {
       saved[id] = isCheckbox ? field.checked : field.value;
-      await callControl('/api/pagesettings', saved).catch(() => {});
-      // The server reads the library folder from the saved settings, so check it after saving
-      if (id === 'libraryFolder') showLibraryStatus();
+      callControl('/api/pagesettings', saved).catch(() => {});
     };
   }
 }
@@ -71,10 +66,7 @@ function moveBrowserSettings() {
 
 export function setupSettingsWindow() {
   const dialog = $('settingsDialog');
-  $('settingsButton').onclick = () => {
-    dialog.showModal();
-    showLibraryStatus();
-  };
+  $('settingsButton').onclick = () => dialog.showModal();
 
   // Clicking the dark area outside the window closes it
   dialog.onclick = (event) => {

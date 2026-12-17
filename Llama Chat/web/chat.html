@@ -94,9 +94,6 @@
         <label class="toggle" title="Let the model look into the folders you allow in Settings, and read files there (it cannot change anything)">
           <input type="checkbox" id="filesToggle"><span>Files</span>
         </label>
-        <label class="toggle" title="Let the model search the offline library set in Settings (Wikipedia, dictionaries, programming docs). Nothing leaves this computer; while it is on, the web tools ask you first">
-          <input type="checkbox" id="libraryToggle" checked><span>Library</span>
-        </label>
         <span id="statusText" class="hint"></span>
         <!-- How full the model's memory is, e.g. "12.3k / 32.8k" (click to summarize now) -->
         <button id="contextMeter" class="meter" hidden></button>
@@ -144,15 +141,6 @@
     <p class="hint">With <b>Files</b> turned on under the message box, the model can look into these folders
       (and every folder inside them) and read text, code, PDF and Word files there. It cannot change, move or delete anything.</p>
 
-    <h3>Offline library</h3>
-    <label>Library folder
-      <input id="libraryFolder" type="text" placeholder="e.g. E:\Offline Library">
-    </label>
-    <p class="hint">A folder with Kiwix books (.zim files in its <b>zim</b> folder) and the Kiwix programs
-      (in its <b>kiwix-tools</b> folder). With <b>Library</b> turned on under the message box, the model searches
-      these books first, without the internet, and asks you before it goes online.</p>
-    <p id="libraryStatus" class="hint"></p>
-
     <div class="dialog-buttons"><button class="primary">Done</button></div>
   </form>
 </dialog>
@@ -163,7 +151,7 @@
     <h2>Allow this?</h2>
     <p id="permissionQuestion"></p>
     <pre id="permissionDetail" class="permission-detail"></pre>
-    <p id="permissionHint" class="hint"></p>
+    <p class="hint">Files is on, so the model may have read your files. Check that nothing private is in the text above.</p>
     <div class="dialog-buttons">
       <button value="block">Block</button>
       <button value="allow" class="primary">Allow</button>

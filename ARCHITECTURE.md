@@ -15,7 +15,7 @@ port, its own window, its own pages and its own data.
 
 | App | Window port | Model port | What it does |
 |---|---|---|---|
-| **Llama Chat** | 8787 | 8080 | Load a model and chat with it (offline library: kiwix-serve on 8790) |
+| **Llama Chat** | 8787 | 8080 | Load a model and chat with it |
 | **Llama Explore** | 8788 | (none) | Find, download and delete models; install and update llama.cpp |
 | **Llama Code** | 8789 | 8081 | Run a model for coding agents (OpenCode in the WSL sandbox): dashboard, settings for tools |
 
@@ -154,12 +154,7 @@ send your data somewhere. The defenses, and where they are:
   (`keepPicturesFromLoading` in `web/js/markdown.js`). Links in model cards are made
   into full https addresses, so they open in the browser, never in the app.
 - **Web + Files both on**: each web tool asks first and shows exactly what it would send
-  (`Llama Chat/web/js/tools/permission.js`). Web + Library on: the same, so that searches stay
-  on this computer unless the user allows one to go online.
-- **The offline library** (Llama Chat): kiwix-serve listens on 127.0.0.1:8790 only and serves
-  books from the user's own folder. `Library.ps1` talks only to that address, and reads only
-  `/content/...` links from it; it does not go through `WebPages.ps1`, which keeps refusing this
-  computer's addresses.
+  (`Llama Chat/web/js/tools/permission.js`).
 - **The calculator** runs in a Web Worker whose own policy blocks every network request
   (`calculator-worker.js`, policy in `Http.ps1`), with a 10 second limit.
 - **Files**: the server checks every path against the allowed folders, refuses links
