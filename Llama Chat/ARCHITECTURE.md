@@ -32,6 +32,9 @@ that first.
   replacing a file: "notes (2).txt"). Chats outside a project read no files. Deleting a project
   sends its folder and its chats to the Recycle Bin. The page: `web/js/projects.js`; the server:
   `server/Projects.ps1`, `server/Files.ps1` (only the chat's own project folder).
+  On the left, as in the Claude app: each project is a heading with its chats under it (a tree;
+  10 shown, then "View all"); clicking the heading folds it; its "+" starts a chat in it. Below,
+  "Chats" lists the chats in no project. The buttons of a line show only on hover.
 - **When the window closes**, the server runs `whenClosing` from `config\app.json`: `Stop-Model`
   ejects the model, so it never keeps memory after the app is gone.
 
@@ -195,9 +198,10 @@ Close Llama Chat first (port 8787), and stop only what you started. Tests:
   streams through `modelUrl()`. No chat is saved. Loads the smallest model once.
 - `tests\projects.test.ps1`: projects in the server: make, list, save added files (safe names,
   never replacing, 30 MB limit), read only inside the chat's project, delete.
-- `tests\projects-page.test.ps1`: projects in the real window, no model: "+", the chat list of a
-  project, a dropped file attached and saved in the project, the file tools read it, web tools
-  ask first, the "Move to a project" window, deleting. Uses only empty chats (no chat file).
+- `tests\projects-page.test.ps1`: projects in the real window, no model: "+", the project's
+  chats under it, a dropped file attached and saved in the project, the file tools read it, web
+  tools ask first, "New chat" outside a project, the "Move to a project" window, folding,
+  "View all", deleting. Uses only empty chats or chats that exist only in the page (no chat file).
 - `tests\one-model.model-test.ps1`: the one-model rule from Llama Chat's side: the note file,
   reload, eject, a model left behind by a Chat stopped by force, a model with no note. The
   "other app" is `ModelRunner.ps1` dot-sourced in another PowerShell with Llama Code's port.

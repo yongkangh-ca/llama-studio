@@ -7,18 +7,23 @@
 //  files (tools/file-tools.js), and files added to a message are also
 //  saved into the project folder (attachments.js).
 //
-//  On the left: the project list. Clicking a project shows only its chats,
-//  and "New chat" then starts a chat in it. Clicking it again shows all chats.
+//  On the left, each project is a heading with its chats under it, as a tree.
+//  Clicking the heading folds the project away or opens it again; at most
+//  CHATS_SHOWN chats are shown until "View all" is clicked. The chats that are
+//  in no project are listed below, under "Chats" (chat-list.js).
 // =====================================================================
 
 import { $, escapeHtml } from './util.js';
 import { state } from './state.js';
 import { callControl } from './api.js';
 import { saveChat, forgetChat } from './chat-files.js';
-import { showChatList, newChat, visibleChats } from './chat-list.js';
+import { showChatList, newChat, createChatItem } from './chat-list.js';
 import { showMessages } from './messages.js';
 
+const CHATS_SHOWN = 10;   // a project shows this many chats until "View all" is clicked
+
 const FOLDER_ICON = '<svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const PLUS_ICON = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const OPEN_ICON = '<svg viewBox="0 0 24 24"><path d="M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>';
 const TRASH_ICON = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
 
@@ -35,57 +40,87 @@ export async function loadProjects() {
     console.error('Could not read the projects:', error);
     state.projects = [];
   }
-  // A project removed in File Explorer is no longer shown
-  if (!state.projects.some((project) => project.name === state.currentProject)) state.currentProject = null;
 }
 
-// Draws the project list on the left
+// Draws every project with its chats under it (called by showChatList)
 export function showProjectList() {
   const list = $('projectList');
   list.innerHTML = '';
   for (const project of state.projects) {
-    const item = document.createElement('div');
-    item.className = 'chat-item project-item' + (project.name === state.currentProject ? ' active' : '');
-    item.innerHTML = `
-      <span class="project-icon">${FOLDER_ICON}</span>
-      <span class="name"></span>
-      <span class="project-count" title="Files in the project folder">${project.files}</span>
-      <button class="icon-button" data-action="open" title="Open the project folder">${OPEN_ICON}</button>
-      <button class="icon-button" data-action="delete" title="Delete the project">${TRASH_ICON}</button>`;
-    item.querySelector('.name').textContent = project.name;
-    item.title = project.folder;
-
-    item.onclick = () => selectProject(project.name === state.currentProject ? null : project.name);
-    item.querySelector('[data-action=open]').onclick = (event) => {
-      event.stopPropagation();
-      callControl('/api/projects/folder', { name: project.name });
-    };
-    item.querySelector('[data-action=delete]').onclick = (event) => {
-      event.stopPropagation();
-      deleteProject(project.name);
-    };
-    list.appendChild(item);
+    const chats = state.chats.filter((chat) => chat.project === project.name);
+    const group = document.createElement('div');
+    group.className = 'project-group';
+    group.appendChild(createProjectHeading(project));
+    if (!state.closedProjects.has(project.name)) group.appendChild(createProjectChats(project, chats));
+    list.appendChild(group);
   }
 }
 
-// Shows only the chats of one project (or all chats for null),
-// and opens one of them: the newest, or a new empty one
-async function selectProject(name) {
-  state.currentProject = name;
-  await loadProjects();   // the file counts may have changed
-  showProjectList();
-  const chats = visibleChats();
-  if (name && !chats.includes(state.currentChat)) {
-    if (chats.length) {
-      state.currentChat = chats[0];
-      showChatList();
-      showMessages();
-    } else {
-      newChat();
-    }
-    return;
+// The project's heading: its name; on hover, "new chat here", "open folder", "delete"
+function createProjectHeading(project) {
+  const heading = document.createElement('div');
+  heading.className = 'chat-item project-heading' + (state.closedProjects.has(project.name) ? ' closed' : '');
+  heading.innerHTML = `
+    <span class="project-icon">${FOLDER_ICON}</span>
+    <span class="name"></span>
+    <button class="icon-button" data-action="new" title="New chat in this project">${PLUS_ICON}</button>
+    <button class="icon-button" data-action="open" title="Open the project folder">${OPEN_ICON}</button>
+    <button class="icon-button" data-action="delete" title="Delete the project">${TRASH_ICON}</button>`;
+  heading.querySelector('.name').textContent = project.name;
+  heading.title = `${project.folder}\n${project.files} files`;
+
+  // Clicking the heading folds the project's chats away, or shows them again
+  heading.onclick = () => {
+    if (state.closedProjects.has(project.name)) state.closedProjects.delete(project.name);
+    else state.closedProjects.add(project.name);
+    showProjectList();
+  };
+  heading.querySelector('[data-action=new]').onclick = (event) => {
+    event.stopPropagation();
+    state.closedProjects.delete(project.name);
+    newChat(project.name);
+  };
+  heading.querySelector('[data-action=open]').onclick = (event) => {
+    event.stopPropagation();
+    callControl('/api/projects/folder', { name: project.name });
+  };
+  heading.querySelector('[data-action=delete]').onclick = (event) => {
+    event.stopPropagation();
+    deleteProject(project.name);
+  };
+  return heading;
+}
+
+// The project's chats, indented under its heading, with "View all" when there are many
+function createProjectChats(project, chats) {
+  const box = document.createElement('div');
+  box.className = 'project-chats';
+  if (chats.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'project-note';
+    empty.textContent = 'No chats yet';
+    box.appendChild(empty);
+    return box;
   }
-  showChatList();
+
+  const showAll = state.fullyShownProjects.has(project.name);
+  // The open chat is always shown, even if it is not among the newest
+  let shown = showAll ? chats : chats.slice(0, CHATS_SHOWN);
+  if (!shown.includes(state.currentChat) && chats.includes(state.currentChat)) shown = shown.concat(state.currentChat);
+  for (const chat of shown) box.appendChild(createChatItem(chat));
+
+  if (chats.length > CHATS_SHOWN) {
+    const more = document.createElement('div');
+    more.className = 'project-note view-all';
+    more.textContent = showAll ? 'Show less' : 'View all';
+    more.onclick = () => {
+      if (showAll) state.fullyShownProjects.delete(project.name);
+      else state.fullyShownProjects.add(project.name);
+      showProjectList();
+    };
+    box.appendChild(more);
+  }
+  return box;
 }
 
 async function createProject() {
@@ -97,7 +132,7 @@ async function createProject() {
     return;
   }
   await loadProjects();
-  await selectProject(answer.name);
+  newChat(answer.name);   // start right away with a chat in the new project
 }
 
 async function deleteProject(name) {
@@ -118,11 +153,9 @@ async function deleteProject(name) {
   for (const chat of chats) forgetChat(chat);
   state.chats = state.chats.filter((chat) => chat.project !== name);
 
-  if (state.currentProject === name) state.currentProject = null;
   await loadProjects();
-  showProjectList();
   if (!state.chats.includes(state.currentChat)) {
-    state.currentChat = visibleChats()[0] || null;
+    state.currentChat = state.chats[0] || null;
     if (!state.currentChat) {
       newChat();
       return;

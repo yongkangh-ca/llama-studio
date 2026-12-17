@@ -34,16 +34,19 @@
   <button id="newChatButton" class="new-chat">
     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> New chat
   </button>
-  <!-- Projects: a folder of files shared by a group of chats (js/projects.js) -->
-  <div class="section-row">
-    <div class="section-label">Projects</div>
-    <button id="newProjectButton" class="icon-button always" title="New project: a folder in Llama Chat\Projects whose files its chats can read">
-      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-    </button>
+  <!-- Projects with their chats under them (js/projects.js), then the other chats
+       (js/chat-list.js), in one scrolling list -->
+  <div id="sidebarLists">
+    <div class="section-row">
+      <div class="section-label">Projects</div>
+      <button id="newProjectButton" class="icon-button always" title="New project: a folder in Llama Chat\Projects whose files its chats can read">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+    <nav id="projectList"></nav>
+    <div class="section-label">Chats</div>
+    <nav id="chatList"></nav>
   </div>
-  <nav id="projectList"></nav>
-  <div class="section-label" id="chatListLabel">Chats</div>
-  <nav id="chatList"></nav>
   <!-- Opens the other app, Llama Explore (js/explore-button.js) -->
   <button id="exploreButton" class="ghost wide" title="Open Llama Explore: find, download and delete models, install llama.cpp">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
