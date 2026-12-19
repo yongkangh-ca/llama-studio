@@ -9,7 +9,7 @@ They are not part of any app. Tests are in `tests/` and in each app's `tests/` (
 |---|---|---|
 | `project_map.py` | The folders and files as a tree, with the first line of each file's header comment. `"Llama Code"` for one app, `--no-notes` for names only. | No |
 | `llama_status.py` | Which apps are open, which models run on which port and for which app (`bin/running-model.json`), graphics memory, free memory. | No |
-| `make_shortcut.py` | Puts the apps into the desktop's menu, with their icons. `Chat` for one app, `--remove` to take them out. | Writes `~/.local/share/applications/LlamaStudio.*.desktop` |
+| `make_shortcut.py` | Puts the apps into the desktop's menu, with their icons. `Chat` for one app, `--desktop` for icons on the desktop instead, `--remove` to take them out. | Writes `LlamaStudio.*.desktop` in `~/.local/share/applications/`, or on the desktop |
 | `give_assignment.py` | Gives an assignment to the model loaded in Llama Code and logs it for the user: `--check`; `--name x --task-file task.md`; `--log <name>.md --review-file review.md`. For the `local-model-helper` skill. Never loads or ejects a model. | Writes `Llama Code/logs/<date>-<name>.md` |
 | `call_api.py` | Calls an app's `/api/...` address as its page does. `Chat /api/status`. | Depends on the address: read the app's `server/routes.py` first |
 

@@ -271,7 +271,9 @@ function showVersions(box, repo, versions) {
     row.querySelector('.mp-quality').textContent = describeQuality(tag);
     row.querySelector('.mp-size').textContent = formatBytes(version.size);
     row.querySelector('.fit').textContent = fit.text;
-    row.querySelector('.fit').title = fit.hint;
+    // onDrive: a lookup table that llama.cpp reads from the drive (server/hugging_face.py)
+    row.querySelector('.fit').title = fit.hint + (version.onDrive
+      ? `\n${formatBytes(version.onDrive)} of the size is a table that stays on the drive and needs no memory` : '');
     row.querySelector('.fit').classList.add(fit.className);
 
     row.querySelector('button').onclick = (event) => startDownload(event.currentTarget, repo, version);

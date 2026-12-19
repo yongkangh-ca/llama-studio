@@ -35,7 +35,8 @@ with TestStudio() as studio:
     check('at first: no model', wait_for_state(window, 'No model loaded'))
     check('Load is not possible yet', window.run(f'{LOAD_BUTTON}.disabled'))
     address = f'http://127.0.0.1:{server.app["modelPort"]}/v1'
-    check('the Connection part shows the address', window.text('#connAddress') == address)
+    check('the Connection part shows the address',
+          window.wait_for(f'document.getElementById("connAddress").textContent === "{address}"'))
     check('and no model name yet', window.run('document.getElementById("connModelCopy").disabled'))
 
     pick(window, '#modelSelect', model)

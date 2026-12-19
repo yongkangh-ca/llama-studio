@@ -195,8 +195,10 @@ def get_hub_versions(repo):
 
     versions = group_parts([file for file in not_vision if not model_files.is_helper_file(file['path'])],
                            model_folder(repo))
+    tables = find_shared_tables(not_vision)
     for version in versions:
-        version['fit'] = get_fit(version['size'])
+        version['onDrive'] = sum(tables.get(path, 0) for path in version['files'])
+        version['fit'] = get_fit(version['size'] - version['onDrive'])
     # Helper files: shown apart, and downloaded into the helper folder (see model_files.py)
     helpers = group_parts([file for file in not_vision if model_files.is_helper_file(file['path'])],
                           helper_folder(repo))
@@ -207,6 +209,28 @@ def get_hub_versions(repo):
     text, _ = ask_hub(f'api/models/{repo}?{HUB_FIELDS}')
     return {'repo': repo, 'info': summarize_model(json.loads(text)), 'versions': versions, 'helpers': helpers,
             'vision': vision['path'] if vision else None}
+
+
+def find_shared_tables(files):
+    """Some models (Qwen4) have an n-gram table as their last part. llama.cpp reads it from the
+    drive, so it needs no memory. Its file name does not say what it is, but several versions
+    have the very same file (the same checksum), while the model itself differs in every version.
+    Returns {path: size} of those files."""
+    versions_with = {}   # checksum -> the versions that have this file
+    for file in files:
+        checksum = (file.get('lfs') or {}).get('oid')
+        if checksum:
+            versions_with.setdefault(checksum, set()).add(model_files.without_part_number(file['path']))
+
+    def is_shared(file):
+        return len(versions_with.get((file.get('lfs') or {}).get('oid'), ())) > 1
+
+    # A version whose first part is shared too is only a second copy of the same model
+    copies = {model_files.without_part_number(file['path']) for file in files
+              if not model_files.is_extra_part(file['path']) and is_shared(file)}
+    return {file['path']: file['size'] for file in files
+            if model_files.is_extra_part(file['path']) and is_shared(file)
+            and model_files.without_part_number(file['path']) not in copies}
 
 
 def group_parts(files, folder):

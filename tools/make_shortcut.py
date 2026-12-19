@@ -5,13 +5,16 @@
 #
 #  Run:  python3 tools/make_shortcut.py                 all three apps
 #        python3 tools/make_shortcut.py Chat            only Llama Chat
-#        python3 tools/make_shortcut.py --remove        takes them out of the menu
+#        python3 tools/make_shortcut.py --desktop       icons on the desktop instead
+#        python3 tools/make_shortcut.py --remove        takes them out again (also with --desktop)
 #  Changes: ~/.local/share/applications/<windowId>.desktop
+#           with --desktop: <your desktop folder>/<windowId>.desktop
 # =====================================================================
 
 import argparse
 import json
 import os
+import subprocess
 from pathlib import Path
 
 STUDIO_DIR = Path(__file__).resolve().parent.parent
@@ -23,6 +26,12 @@ DESCRIPTIONS = {
     'Explore': 'Find and download models, update llama.cpp',
     'Code': 'Run a model for coding agents',
 }
+
+
+def desktop_folder():
+    """The folder of the desktop. Its name depends on the computer's language, so ask."""
+    answer = subprocess.run(['xdg-user-dir', 'DESKTOP'], capture_output=True, text=True, check=True)
+    return Path(answer.stdout.strip())
 
 
 def quoted(path):
@@ -51,17 +60,20 @@ def menu_entry(name, folder, app):
 
 parser = argparse.ArgumentParser(description="Puts the apps into the desktop's menu.")
 parser.add_argument('app', nargs='?', choices=list(DESCRIPTIONS))
+parser.add_argument('--desktop', action='store_true', help='icons on the desktop, not in the menu')
 parser.add_argument('--remove', action='store_true', help='take them out again')
 choices = parser.parse_args()
+target_folder = desktop_folder() if choices.desktop else MENU_DIR
 
 for name in [choices.app] if choices.app else DESCRIPTIONS:
     folder = STUDIO_DIR / f'Llama {name}'
     app = json.loads((folder / 'config' / 'app.json').read_text())
-    file = MENU_DIR / f'{app["windowId"]}.desktop'
+    file = target_folder / f'{app["windowId"]}.desktop'
     if choices.remove:
         file.unlink(missing_ok=True)
         print(f'Removed {file}')
     else:
-        MENU_DIR.mkdir(parents=True, exist_ok=True)
+        target_folder.mkdir(parents=True, exist_ok=True)
         file.write_text(menu_entry(name, folder, app))
+        file.chmod(0o755)   # the desktop only starts a shortcut that may be run as a program
         print(f'Made {file}')

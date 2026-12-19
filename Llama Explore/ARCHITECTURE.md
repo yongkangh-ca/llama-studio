@@ -108,7 +108,7 @@ All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTUR
 | To change... | look in |
 |---|---|
 | Hugging Face search and model facts | `server/hugging_face.py`, `web/js/discover.js` |
-| "fits this PC?" | `get_fit` in `server/hugging_face.py` |
+| "fits this PC?" | `get_fit` in `server/hugging_face.py`; n-gram tables stay on the drive and don't count (`find_shared_tables`) |
 | how downloads work | `server/model_downloads.py`, `server/jobs/download_model.py`, `web/js/downloads.js` |
 | deleting models | `delete_model` in `server/model_downloads.py`, `web/js/local-models.js` |
 | llama.cpp updates and the first install | `server/engine_updates.py`, `server/jobs/update_engine.py`, `web/js/llama-cpp.js` |
@@ -122,6 +122,7 @@ copy, without the internet: [../tests/README.md](../tests/README.md).
 - `tests/models_test.py`: deleting (all parts of a model, never the n-gram table other versions
   need, never outside the models folder), the checks before a download, downloading, pausing,
   continuing, cancelling.
+- `tests/fit_test.py`: "fits this PC?" for models with an n-gram table, without the internet.
 - `tests/engine_test.py`: picking a build from GitHub's list, installing, keeping two builds, and
   a wrong checksum, a build that does not start or a tricky archive that change nothing.
 - `tests/page_test.py`: the tabs and Delete in the real window.

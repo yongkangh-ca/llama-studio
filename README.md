@@ -26,6 +26,8 @@ Put the apps into the desktop's menu once, then start them like any other progra
 python3 tools/make_shortcut.py
 ```
 
+For icons on the desktop, add `--desktop`.
+
 Or start one directly: `"Llama Chat/start.sh"` (the same file is in each app's folder).
 
 ## On a new computer
