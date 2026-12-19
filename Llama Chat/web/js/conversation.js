@@ -368,6 +368,7 @@ function setSendButton(mode) {
   button.innerHTML = mode === 'stop' ? ICONS.stop : ICONS.send;
   button.classList.toggle('stop', mode === 'stop');
   button.title = mode === 'stop' ? 'Stop' : 'Send';
+  button.setAttribute('aria-label', button.title);
   button.disabled = false;
 }
 

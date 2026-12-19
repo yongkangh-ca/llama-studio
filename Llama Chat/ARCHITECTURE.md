@@ -38,6 +38,22 @@ that first.
 - **When the window closes**, the server runs `whenClosing` from `config\app.json`: `Stop-Model`
   ejects the model, so it never keeps memory after the app is gone.
 
+## The page
+
+The look follows llama-server's own web page: white, gray and black, with a message box that
+holds everything you need for a message. It came from the `linux-port` branch; on this branch
+(`win`) it keeps the Windows fonts, paths with `\`, and folder names that ignore upper and lower case.
+
+- **An empty chat** is a welcome page: "Hello there" and the message box in the middle of the
+  window. With the first message the box moves to the bottom (`#main.is-empty` in `chat.css`).
+- **In the message box**, below the text: add files, Web, Thinking; on the right how full the
+  model's memory is (a ring; click to summarize now), the model, and Send.
+- **The model list** opens from the model's name (`model-picker.js`). A click on a model loads
+  it, the pencil gives it your own name, and the loaded one has Eject. The speed-up choice is
+  below the list.
+- **The left side folds away** with the button at the top or Ctrl+B (`sidebar.js`; the choice is
+  `sidebarClosed` in `config\settings.json`). In a narrow window it lies over the chat.
+
 ## One model on the computer
 
 The computer can hold only one model in graphics memory and normal memory. So:

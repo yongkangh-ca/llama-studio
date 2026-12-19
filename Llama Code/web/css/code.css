@@ -43,7 +43,7 @@ body.code-page { flex-direction: column; }
 /* The state dot: grey none, yellow loading, green ready, blue working, red stopped */
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.ready   { background: var(--ok); }
-.dot.working { background: var(--accent); animation: pulse 1s infinite; }
+.dot.working { background: var(--info); animation: pulse 1s infinite; }
 .dot.loading { background: var(--warn); animation: pulse 1s infinite; }
 .dot.error   { background: var(--danger); }
 @keyframes pulse { 50% { opacity: .3; } }

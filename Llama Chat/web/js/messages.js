@@ -13,8 +13,8 @@ import { showContextMeter } from './compaction.js';
 
 const EMPTY_CHAT_HTML = `
   <div class="empty">
-    <h1>What can I help with?</h1>
-    <p>Pick a model at the top right, click <b>Load</b>, then type below.</p>
+    <h1>Hello there</h1>
+    <p>Type a message or add files to get started</p>
   </div>`;
 
 // Long chats are drawn a part at a time, so they open fast: first the latest
@@ -40,7 +40,9 @@ export function showMessages() {
   box.innerHTML = '';
 
   showContextMeter();
-  if (!chat || chat.msgs.length === 0) {
+  const isEmpty = !chat || chat.msgs.length === 0;
+  $('main').classList.toggle('is-empty', isEmpty);   // the message box in the middle (chat.css)
+  if (isEmpty) {
     box.innerHTML = EMPTY_CHAT_HTML;
     return;
   }
@@ -159,6 +161,7 @@ export function addMessageView(msg) {
   const box = $('messages');
   const empty = box.querySelector('.empty');
   if (empty) empty.remove();
+  $('main').classList.remove('is-empty');
 
   const view = createMessageView(msg);
   box.appendChild(view);
