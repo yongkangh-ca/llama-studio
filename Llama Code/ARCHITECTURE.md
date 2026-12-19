@@ -95,7 +95,8 @@ The shared files are checked by `.claude/skills/how-to-write-code/compare_copies
 - **Memory hint** (memory asked every 10 seconds; `nvidia-smi` is slow): before loading, the
   model's size against free graphics memory; what does not fit runs from memory, and the hint
   says about how much memory stays free while the model works (yellow under 3 GB, red under
-  1 GB). A rough guess: the context needs more. In the hard test of 2026-12-13 it was close
+  1 GB). An n-gram table (Qwen4) does not count: llama.cpp reads it from the drive
+  (`onDrive`, found by `is_table_only` in `server/model_files.py`). A rough guess: the context needs more. In the hard test of 2026-12-13 it was close
   (guess 5.9 GB free, lowest seen 7.0 GB for IQ3_XXS). While a model runs here or in another
   app, it shows only the numbers now.
 - **New models** from Llama Explore show up when the window gets the focus, or with Refresh.

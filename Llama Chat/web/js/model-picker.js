@@ -23,7 +23,7 @@ import { formatBytes } from './format.js';
 // The version at the end of a file name, e.g. "Q4_K_M", "UD-IQ3_XXS", "BF16"
 const VERSION_PATTERN = /[-.]((?:UD-)?(?:I?Q\d[A-Z0-9_]*|MXFP4|BF16|F16|F32))$/i;
 
-let models = [];        // from the last /api/models: { path, name, size, bytes }
+let models = [];        // from the last /api/models: { path, name, size, bytes, onDrive }
 let helperFiles = [];   // the files in the helper folders, also from there
 let selected = null;    // the model picked in the list (one of models), or null
 

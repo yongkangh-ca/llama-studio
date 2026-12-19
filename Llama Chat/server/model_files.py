@@ -18,6 +18,7 @@
 
 import os
 import re
+import struct
 from pathlib import Path
 
 from app_config import MODELS_DIR
@@ -31,6 +32,13 @@ HELPER_PATTERN = re.compile(
     r'(^|/)(mtp|dflash|draft|e?ngram)[^/]*(/|-|_|\.gguf$)'
     r'|(^|/)imatrix[^/]*\.gguf$'
     r'|-e?ngram-(BF16|F16|F32|Q\d|IQ\d)', re.IGNORECASE)
+
+
+# How a .gguf file starts: "GGUF", version, number of tensors (blocks of model numbers), number of
+# settings. The tensor names come soon after; in a file with only the table, within the first 4 KB.
+GGUF_START = struct.Struct('<4sIQQ')
+GGUF_BYTES_TO_READ = 4096
+TABLE_TENSOR_NAME = b'per_layer_token_embd.weight'
 
 
 # ---------- File names ----------
@@ -102,13 +110,29 @@ def all_parts(path):
                   if file.is_file() and without_part_number(file.name) == base)
 
 
+def is_table_only(path):
+    """True for a .gguf file that holds only an n-gram table. llama.cpp reads the table from
+    the drive while the model works, so it needs no memory. The file name does not always tell."""
+    try:
+        with open(path, 'rb') as file:
+            start = file.read(GGUF_BYTES_TO_READ)
+    except OSError:
+        return False
+    if len(start) < GGUF_START.size:
+        return False
+    magic, _version, tensor_count, _setting_count = GGUF_START.unpack_from(start)
+    return magic == b'GGUF' and tensor_count == 1 and TABLE_TENSOR_NAME in start
+
+
 def _describe(path):
-    size_in_bytes = sum(part.stat().st_size for part in all_parts(path))
+    parts = all_parts(path)
+    size_in_bytes = sum(part.stat().st_size for part in parts)
     return {
         'path': str(path),
         'name': path.relative_to(MODELS_DIR).as_posix(),   # <author>/<model>/<file>
         'size': round(size_in_bytes / GB, 2),
         'bytes': size_in_bytes,
+        'onDrive': sum(part.stat().st_size for part in parts if is_table_only(part)),   # part of 'bytes'
     }
 
 

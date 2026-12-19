@@ -19,7 +19,7 @@ import { limit } from './config.js';
 // defaultContext (coding agents send a lot each time), warnFreeGB, dangerFreeGB
 const GB = 1024 ** 3;
 
-let models = [];        // from /api/models: { path, name, size, bytes }
+let models = [];        // from /api/models: { path, name, size, bytes, onDrive }
 let helperFiles = [];   // the files in the helper folders (speed-up files among them)
 let status = {};        // the last /api/status
 let computer = null;    // the last /api/computer
@@ -251,8 +251,9 @@ function describeState() {
 }
 
 // Before loading: the model's size against free graphics memory and free memory.
-// What does not fit in the graphics card runs from memory. Only a rough guess:
-// the context needs more on top.
+// What does not fit in the graphics card runs from memory. An n-gram table (onDrive) does
+// not count: llama.cpp reads it from the drive. Only a rough guess: the context needs more
+// on top.
 function showMemoryHint() {
   const hint = $('memoryHint');
   const model = selectedModel();
@@ -269,13 +270,15 @@ function showMemoryHint() {
     if (!status.otherModel) markLowMemory(hint, computer.freeMemory);
     return;
   }
-  const inMemory = Math.max(0, model.bytes - gpuFree);
+  const neededBytes = model.bytes - model.onDrive;
+  const inMemory = Math.max(0, neededBytes - gpuFree);
   const leftFree = computer.freeMemory - inMemory;
   const leftText = leftFree > 512 * 1024 ** 2 ? `about ${formatBytes(leftFree)}` : 'almost nothing';
   const where = inMemory > 0
-    ? `about ${formatBytes(inMemory)} of it will run from memory; while it works, ${leftText} stays free`
+    ? `about ${formatBytes(inMemory)} of the model will run from memory; while it works, ${leftText} stays free`
     : 'it fits in the graphics card';
-  hint.textContent = `Model ${formatBytes(model.bytes)}: ${where} (the context needs more). Now: ${memoryText}${gpuText}.`;
+  const tableText = model.onDrive ? ` + a ${formatBytes(model.onDrive)} table that stays on the drive` : '';
+  hint.textContent = `Model ${formatBytes(neededBytes)}${tableText}: ${where} (the context needs more). Now: ${memoryText}${gpuText}.`;
   markLowMemory(hint, leftFree);
 }
 
