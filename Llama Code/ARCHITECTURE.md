@@ -7,10 +7,11 @@ this app only, for people and AI assistants who change it. The map of all of Lla
 [../ARCHITECTURE.md](../ARCHITECTURE.md): read that first. The plan, and the user's decisions,
 are in [../docs/llama-code-design.md](../docs/llama-code-design.md).
 
-**State (2026-12-15):** the page has three parts: Model (pick a model, Load, Eject, see what it
-does), Dashboard (conversation size, speeds, memory, the last 50 answers) and Connection
-(address, model name, key and context length for any tool). The Cline part was removed on
-2026-12-15: the user moved from Cline to OpenCode in the sandbox.
+**State (2026-12-19):** the page has two parts: Model (pick a model, Load, Eject, see what it
+does) and Dashboard (conversation size, speeds, memory, the last 50 answers). The Cline part was
+removed on 2026-12-15 (the user moved from Cline to OpenCode in the sandbox), the Connection
+part on 2026-12-19 (the user did not use it; the address `http://127.0.0.1:8081/v1` is in
+README.md).
 
 ## The big picture
 
@@ -62,13 +63,12 @@ Llama Code/
 │   └─ Routes.ps1         this app's addresses (/api/...)
 ├─ window/webview-data/   the window's browser cache (not in Git); the window is ..\shared\window\Window.ps1
 ├─ web/
-│   ├─ code.html          the page: the Model, Dashboard and Connection parts
+│   ├─ code.html          the page: the Model and Dashboard parts
 │   ├─ css/               code.css (base.css: ..\shared\web\css)
 │   └─ js/                start with main.js (api.js, config.js, util.js, format.js: ..\shared\web\js)
 │       ├─ settings.js    the page's choices, kept in config\settings.json
 │       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
-│       ├─ dashboard.js   the Dashboard: state, conversation size, memory bars; last answer; last 50 answers
-│       └─ connection-part.js  the Connection part: values with Copy buttons, settings for other tools
+│       └─ dashboard.js   the Dashboard: state, conversation size, memory bars; last answer; last 50 answers
 ├─ logs/                  (not in Git) the local model's assignments from AI helpers: one
 │                         <date>-<name>.md each, with task, answer and review
 │                         (tools\give-assignment.ps1, skill local-model-helper)
@@ -145,16 +145,6 @@ into `data\server.log` for every answer (the time is minutes.seconds.ms.µs sinc
   stopped: in `/api/unload`, `/api/load`, and first in `whenClosing`.
 - Only the last 50 are kept in `data\requests.json`. They stay after an eject.
 
-## The Connection part (web/js/connection-part.js)
-
-What any other tool needs to use the model, each with a Copy button (`copyText` in util.js):
-the address `http://127.0.0.1:8081/v1`, the model name (the loaded model's file name without
-`.gguf` and the part number), an API key (`local`: llama-server checks no key, but some tools
-want one), and the context length. Below, in a closed `<details>`: settings for Continue
-(`config.yaml`), Aider (a command line) and Qwen Code (environment variables), with the address
-and model filled in. It needs no address of its own: `main.js` gives it each new model state
-(`showConnection`). llama-server answers with the model it has, whatever name a tool sends.
-
 ## Addresses (server/Routes.ps1)
 
 The model addresses are the same as Llama Chat's, so the model part can work the same way.
@@ -203,7 +193,6 @@ switching between chats stays fast.
 | "working", reading/writing and context numbers | `server/ModelActivity.ps1` |
 | the answers read from the log, how many are kept | `server/RequestLog.ps1` (how many: `keepRequests` in `config/limits.json`) |
 | the dashboard (bars, warning limits, the table) | `web/js/dashboard.js`, `code.html`, `code.css` |
-| the Connection part, the settings for other tools | `web/js/connection-part.js` |
 | which other app has the model | `Find-OtherModels` in `shared/server/ModelRunner.ps1` |
 | the icon | `tools\make-app-icon.ps1` (run from PowerShell, not Git Bash) |
 | the desktop shortcut | `tools\make-shortcut.ps1 -App Code` |
@@ -220,12 +209,12 @@ Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/RE
 - `tests\model.model-test.ps1`: through the server: load, `activity` (context size, working and
   "writing" while a request runs, context used after it), `/api/dashboard` (the answer's tokens
   match the model's `usage`, the second answer's cache matches `cached_tokens`, the history
-  stays after the eject), any key and model name are answered (as the Connection part says),
+  stays after the eject), any key and model name are answered (as other tools may send),
   eject, and a file that is not a model (crashed, the log says why).
   Loads the smallest model once.
 - `tests\page.model-test.ps1`: the real window, clicked: nothing picked at first, pick, Load,
-  Ready, choices locked and saved, an answer shows on the dashboard, the Connection part's
-  values, Eject, the crash log shows, closing the window ejects. It does not press Copy (that
+  Ready, choices locked and saved, an answer shows on the dashboard,
+  Eject, the crash log shows, closing the window ejects. It does not press Copy (that
   would replace what the user has on the clipboard).
 - The tests that use the real server keep the user's `config\settings.json` and
   `data\requests.json` and put them back (`Save-AppSettings 'Llama Code' 'data\requests.json'`).

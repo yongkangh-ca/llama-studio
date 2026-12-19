@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- Llama Code: runs a model for coding agents (OpenCode in the sandbox) and shows
      what the model and the computer are doing. Run by js/main.js.
-     Three parts, each with its own js file: Model, Dashboard and
-     Connection (LLAMA-CODE-DESIGN.md, section 4). -->
+     Two parts, each with its own js file: Model and Dashboard
+     (docs\llama-code-design.md, section 4). -->
 <html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
@@ -111,31 +111,6 @@
         <tbody id="dashHistory"></tbody>
       </table>
     </div>
-  </section>
-  <!-- What other coding tools need to use the model (js/connection-part.js) -->
-  <section class="code-part connection-part">
-    <h2>Connection</h2>
-    <p class="hint">For any tool that can use an OpenAI-compatible server. For OpenCode in the agent sandbox, see docs\agent-sandbox.md in the Llama Studio folder.</p>
-    <dl class="conn-values">
-      <dt>Address</dt>
-      <dd><code id="connAddress"></code><button type="button" class="ghost" data-copy="connAddress">Copy</button></dd>
-      <dt>Model name</dt>
-      <dd><code id="connModel"></code><button id="connModelCopy" type="button" class="ghost" data-copy="connModel">Copy</button></dd>
-      <dt title="llama-server does not check the key: any text works">API key</dt>
-      <dd><code id="connKey"></code><button type="button" class="ghost" data-copy="connKey">Copy</button>
-        <span class="hint">any text works: it is not checked</span></dd>
-      <dt title="Tell the tool this, so it shortens its conversation in time">Context length</dt>
-      <dd><code id="connContext"></code><button id="connContextCopy" type="button" class="ghost" data-copy="connContext">Copy</button></dd>
-    </dl>
-    <details class="conn-examples">
-      <summary>Settings for Continue, Aider and Qwen Code</summary>
-      <h3>Continue (VS Code): in config.yaml</h3>
-      <div class="conn-example"><pre id="connContinue"></pre><button type="button" class="ghost" data-copy="connContinue">Copy</button></div>
-      <h3>Aider: in a terminal</h3>
-      <div class="conn-example"><pre id="connAider"></pre><button type="button" class="ghost" data-copy="connAider">Copy</button></div>
-      <h3>Qwen Code: in a Command Prompt</h3>
-      <div class="conn-example"><pre id="connQwen"></pre><button type="button" class="ghost" data-copy="connQwen">Copy</button></div>
-    </details>
   </section>
 </main>
 

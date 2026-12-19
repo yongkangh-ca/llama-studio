@@ -5,8 +5,8 @@ Run local AI models with llama.cpp, on Windows. Llama Studio is three apps:
 - **Llama Chat** (`Llama Chat\Llama Chat.bat`): load a model and chat with it.
 - **Llama Explore** (`Llama Explore\Llama Explore.bat`): find, download and delete models, and install llama.cpp.
 - **Llama Code** (`Llama Code\Llama Code.bat`): run a model for coding agents (OpenCode in a
-  sandbox), on its own address `http://127.0.0.1:8081/v1`, with a dashboard and the settings
-  for coding tools.
+  sandbox), on its own address `http://127.0.0.1:8081/v1`, with a dashboard that shows
+  what the model is doing.
 
 They are separate apps: each has its own folder, its own background service and its own data.
 They only share the `models` folder and llama.cpp. Llama Chat's **Explore models** button opens
@@ -84,9 +84,6 @@ WSL sandbox, and you watch it in VSCodium. How to use them together:
 - **Dashboard**: what the model does now (reading or writing), the conversation size (how big
   the last request was), graphics memory and memory (yellow under 3 GB free, red under 1 GB),
   the speed of the last answer, and the last 50 answers.
-- **Connection**: the address, model name, key and context length for any tool that can
-  use an OpenAI-compatible server, with Copy buttons and ready-made settings for Continue, Aider
-  and Qwen Code.
 
 ## Getting models (Llama Explore)
 

@@ -75,12 +75,12 @@ try {
     $again = Invoke-RestMethod "http://127.0.0.1:$($code.modelPort)/v1/chat/completions" -Method Post -Body $body -ContentType 'application/json'
     $second = @((Wait-DashboardAnswers 2).requests)[-1]
     $cachedByModel = [int]$again.usage.prompt_tokens_details.cached_tokens
-    # As the Connection part says: any key and any model name work (llama-server checks neither)
+    # Other tools may send any key and any model name: llama-server checks neither
     $otherTool = @{ model = 'openai/some-other-name'; max_tokens = 5; messages = @(@{ role = 'user'; content = 'Say OK.' })
                     chat_template_kwargs = @{ enable_thinking = $false } } | ConvertTo-Json -Depth 5
     $toolAnswer = Invoke-RestMethod "http://127.0.0.1:$($code.modelPort)/v1/chat/completions" -Method Post -Body $otherTool `
         -ContentType 'application/json' -Headers @{ Authorization = 'Bearer local' }
-    Test-Check 'connection: any key and model name are answered' ([bool]$toolAnswer.choices[0].message)
+    Test-Check 'other tools: any key and model name are answered' ([bool]$toolAnswer.choices[0].message)
     Test-Check 'dashboard: the second answer came from the cache (to one token)' ($second.cachedTokens -gt 0 -and [Math]::Abs($second.cachedTokens - $cachedByModel) -le 1) "log=$($second.cachedTokens) usage=$cachedByModel"
 
     Write-Output '--- Eject'
