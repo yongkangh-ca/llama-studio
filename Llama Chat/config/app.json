@@ -1,14 +1,11 @@
 {
     "title": "Llama Chat",
     "windowId": "LlamaStudio.Chat",
-    "icon": "llama.ico",
+    "icon": "llama.png",
     "port": 8787,
     "modelPort": 8080,
-    "paths": { "models": "..\\models", "engine": "..\\bin", "data": "data" },
+    "paths": { "models": "../models", "engine": "../bin", "data": "data" },
     "startPage": "chat.html",
     "pageMayConnectTo": ["http://127.0.0.1:8080"],
-    "serverParts": ["Http.ps1", "Settings.ps1", "ModelFiles.ps1", "Engine.ps1",
-                    "Chats.ps1", "ModelRunner.ps1", "WebPages.ps1", "Projects.ps1", "Files.ps1", "Routes.ps1"],
-    "whenClosing": ["Stop-Model"],
-    "otherApps": { "explore": "..\\Llama Explore" }
+    "otherApps": { "explore": "../Llama Explore" }
 }

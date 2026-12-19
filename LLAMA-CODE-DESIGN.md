@@ -1,5 +1,8 @@
 # Llama Code: design (draft)
 
+> Written for the Windows version. On Linux the server is Python: `ModelRunner.ps1` is now
+> `model_runner.py`, and so on. The decisions below still hold.
+
 A third app in Llama Studio. It runs a model for coding helpers in VS Code (Cline), and shows
 on one page what the model, the coding helper and the computer are doing.
 

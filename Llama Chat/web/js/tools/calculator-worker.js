@@ -3,7 +3,7 @@
 //
 //  This file runs in its own background thread ("worker"): it cannot see
 //  the page, your chats or your files. The control server sends it with a
-//  strict security rule (Content-Security-Policy, see Server.ps1) that also
+//  strict security rule (Content-Security-Policy, see server.py) that also
 //  blocks every network request and every other script. So the only thing
 //  code in here can do is compute, and calculator.js stops it after 10 seconds.
 // =====================================================================

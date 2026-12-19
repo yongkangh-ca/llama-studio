@@ -53,8 +53,8 @@ export function showConnection(status) {
   $('connAider').textContent =
     `aider --openai-api-base ${address} --openai-api-key ${ANY_KEY} --model openai/${name}`;
   $('connQwen').textContent =
-`set OPENAI_BASE_URL=${address}
-set OPENAI_API_KEY=${ANY_KEY}
-set OPENAI_MODEL=${name}
+`export OPENAI_BASE_URL=${address}
+export OPENAI_API_KEY=${ANY_KEY}
+export OPENAI_MODEL=${name}
 qwen`;
 }

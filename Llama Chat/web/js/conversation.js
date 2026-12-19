@@ -196,7 +196,7 @@ async function answerWithTools(chat, reply, progress) {
   const messages = buildHistory(chat);
   const tools = availableTools(chat);   // decided once per answer, from the toggles and the chat's project
 
-  // How many times in a row the model may use tools for one answer (config\limits.json)
+  // How many times in a row the model may use tools for one answer (config/limits.json)
   const maxToolRounds = limit('maxToolRounds');
   for (let round = 1; round <= maxToolRounds; round++) {
     // In the last round no tools are offered, so the model has to answer
@@ -368,6 +368,7 @@ function setSendButton(mode) {
   button.innerHTML = mode === 'stop' ? ICONS.stop : ICONS.send;
   button.classList.toggle('stop', mode === 'stop');
   button.title = mode === 'stop' ? 'Stop' : 'Send';
+  button.setAttribute('aria-label', button.title);
   button.disabled = false;
 }
 

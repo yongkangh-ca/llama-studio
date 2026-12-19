@@ -1,7 +1,7 @@
 // =====================================================================
-//  Talking to the model: llama-server.exe, on port 8080
+//  Talking to the model: llama-server, on port 8080
 //
-//  Llama Chat only. The port is Llama Chat's "modelPort" in config\app.json
+//  Llama Chat only. The port is Llama Chat's "modelPort" in config/app.json
 //  (modelUrl() in config.js reads it); it is also in "pageMayConnectTo" there,
 //  which lets the page talk to it. Change both together.
 //  Talking to the control server is in api.js (a copy in every app).

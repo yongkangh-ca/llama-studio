@@ -43,7 +43,7 @@ body.code-page { flex-direction: column; }
 /* The state dot: grey none, yellow loading, green ready, blue working, red stopped */
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.ready   { background: var(--ok); }
-.dot.working { background: var(--accent); animation: pulse 1s infinite; }
+.dot.working { background: var(--info); animation: pulse 1s infinite; }
 .dot.loading { background: var(--warn); animation: pulse 1s infinite; }
 .dot.error   { background: var(--danger); }
 @keyframes pulse { 50% { opacity: .3; } }
@@ -54,7 +54,7 @@ body.code-page { flex-direction: column; }
 
 #errorLog {
   margin: 10px 0 0; max-height: 200px; overflow: auto; padding: 10px 12px; border-radius: 8px;
-  font: 12px/1.45 Consolas, monospace; background: var(--code-bg); color: var(--danger);
+  font: 12px/1.45 ui-monospace, "Ubuntu Mono", "DejaVu Sans Mono", monospace; background: var(--code-bg); color: var(--danger);
   white-space: pre-wrap;
 }
 
@@ -107,5 +107,5 @@ body.code-page { flex-direction: column; }
 .conn-example { display: flex; align-items: flex-start; gap: 10px; }
 .conn-example pre {
   flex: 1; min-width: 0; margin: 0; padding: 8px 12px; border-radius: 8px; overflow-x: auto;
-  font: 12.5px/1.5 Consolas, monospace; background: var(--code-bg);
+  font: 12.5px/1.5 ui-monospace, "Ubuntu Mono", "DejaVu Sans Mono", monospace; background: var(--code-bg);
 }

@@ -20,7 +20,7 @@ export function setupExploreButton() {
   callControl('/api/status').then((status) => { if (status.noEngine) openExplore(); }).catch(() => {});
 }
 
-// window\Window.ps1 opens Llama Explore for this (or brings it to the front)
+// window/window.py opens Llama Explore for this (or brings it to the front)
 export function openExplore() {
   window.open('/open-app/explore');
 }

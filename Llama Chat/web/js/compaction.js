@@ -16,7 +16,7 @@ import { saveChat } from './chat-files.js';
 import { splitThinking, planRedraw, showMessages } from './messages.js';
 import { limit } from './config.js';
 
-// The shares are in config\limits.json (limit(...)), each explained there:
+// The shares are in config/limits.json (limit(...)), each explained there:
 // compactAt (summarize at 70% full), keepRecent (keep about 25% word for word),
 // summaryInput (at most 60% for the text being summarized), imageTokens (one picture)
 
@@ -163,16 +163,15 @@ async function summarize(previousSummary, msgs) {
 export function showContextMeter() {
   const meter = $('contextMeter');
   const chat = state.currentChat;
-  if (!state.status.ready || !state.contextSize || !chat || chat.msgs.length === 0) {
+  if (!state.status.ready || !state.contextSize || !chat) {
     meter.hidden = true;
     return;
   }
-  const used = contextUsage(chat);
-  const short = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n));
+  const used = chat.msgs.length ? contextUsage(chat) : 0;
   meter.hidden = false;
-  meter.textContent = `${short(used)} / ${short(state.contextSize)}`;
+  meter.style.setProperty('--used', Math.min(100, (used / state.contextSize) * 100));   // the ring (chat.css)
   meter.classList.toggle('full', used > limit('compactAt') * state.contextSize);
-  meter.title = `This chat uses about ${used} of the ${state.contextSize} tokens the model can hold.\n` +
+  meter.title = `This chat uses about ${used.toLocaleString()} of the ${state.contextSize.toLocaleString()} tokens the model can hold.\n` +
                 'Earlier messages are summarized automatically when it gets full.\n' +
                 'Click to summarize now.';
 }
@@ -180,15 +179,18 @@ export function showContextMeter() {
 export function setupContextMeter() {
   $('contextMeter').onclick = async () => {
     const chat = state.currentChat;
-    if (state.stopController || !chat) return;
+    if (state.stopController || !chat || chat.msgs.length === 0) return;
     const meter = $('contextMeter');
-    meter.textContent = 'Summarizing…';
+    meter.classList.add('busy');
+    $('statusText').textContent = 'Summarizing…';
     try {
       const done = await compactConversation(chat, null);
       if (!done) alert('There is nothing older to summarize yet.');
     } catch (error) {
       alert('Could not summarize: ' + error.message);
     }
+    meter.classList.remove('busy');
+    $('statusText').textContent = '';
     showContextMeter();
   };
 }

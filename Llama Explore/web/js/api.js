@@ -1,5 +1,5 @@
 // =====================================================================
-//  Talking to the control server (server/Server.ps1), on the same address
+//  Talking to the control server (server/server.py), on the same address
 //  as this page. The same file is in every app (a copy).
 //  Llama Chat talks to the model in model-api.js.
 // =====================================================================

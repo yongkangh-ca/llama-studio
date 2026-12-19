@@ -12,7 +12,7 @@
 import { limitText, loadScript } from './util.js';
 import { limit } from './config.js';
 
-// In config\limits.json: maxFileChars (longer files are cut off: the model's memory is
+// In config/limits.json: maxFileChars (longer files are cut off: the model's memory is
 // limited) and maxImageSize (pictures are shrunk to at most this many pixels wide/high)
 
 const TEXT_EXTENSIONS = [

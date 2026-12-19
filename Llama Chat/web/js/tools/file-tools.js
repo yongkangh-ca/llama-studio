@@ -2,9 +2,9 @@
 //  File tools: look into a project's folder and read its files   (project chats)
 //
 //  A chat in a project (projects.js) may read the files in that project's
-//  folder, Llama Chat\Projects\<name>, and everything inside it. Nothing can
+//  folder, Llama Chat/Projects/<name>, and everything inside it. Nothing can
 //  be changed. The control server checks every path against the project
-//  folder (server/Files.ps1), whatever the model asks for.
+//  folder (server/project_files.py), whatever the model asks for.
 // =====================================================================
 
 import { formatBytes } from '../format.js';
@@ -34,7 +34,7 @@ export function fileTools(project) {
       definition: {
         name: 'read_file',
         description: 'Read a file of this chat\'s project: text, code, CSV, JSON, PDF or Word (.docx). ' +
-                     'Give its path inside the project folder, as list_folder shows it, e.g. "notes.pdf" or "week 1\\slides.pdf". ' +
+                     'Give its path inside the project folder, as list_folder shows it, e.g. "notes.pdf" or "week 1/slides.pdf". ' +
                      `Long files come in parts of ${PART_CHARS} characters; ask for the next part with "part".`,
         parameters: {
           type: 'object',

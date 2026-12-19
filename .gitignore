@@ -1,17 +1,17 @@
 # Personal data (each app's data folder): chats, logs, download and update state
 data/
-# The local model's assignments, task and answer (Llama Code\logs, tools\give-assignment.ps1)
+# The local model's assignments, task and answer (Llama Code/logs, tools/give_assignment.py)
 /Llama Code/logs/
 
-# The user's choices (each app's config\settings.json). The rest of config\ is in Git.
+# The user's choices (each app's config/settings.json). The rest of config/ is in Git.
 **/config/settings.json
 
-# WebView2 browser profile (cache, cookies, local storage)
-webview-data/
+# Python keeps ready-to-run copies of its files here
+__pycache__/
 
 # Models and llama.cpp builds: far too big (and llama.cpp changes daily)
-/models/
-/bin/
+/models
+/bin
 *.gguf
 *.partial/
 
@@ -26,5 +26,5 @@ desktop.ini
 # Screenshots and drafts for the user to look at (not part of the project)
 /draft/
 
-# Project folders of Llama Chat: the user's own files (Llama Chat\Projects)
+# Project folders of Llama Chat: the user's own files (Llama Chat/Projects)
 /Llama Chat/Projects/

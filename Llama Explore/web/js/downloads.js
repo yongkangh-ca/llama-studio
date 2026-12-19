@@ -2,7 +2,7 @@
 //  The Downloads tab: progress, pause, continue, cancel
 //
 //  Downloads run in the control server's background processes
-//  (server/ModelDownloads.ps1); this file asks how far they are and shows it.
+//  (server/model_downloads.py); this file asks how far they are and shows it.
 //  Other parts of the window can listen for changes (onDownloadsChanged),
 //  e.g. the version buttons on the Discover tab show "Downloading 45%".
 // =====================================================================

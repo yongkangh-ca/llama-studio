@@ -2,7 +2,7 @@
 //  Web tools: search the web, open a web page   ("Web" toggle)
 //
 //  The page may not download from other sites itself, so the control
-//  server downloads for it (server/WebPages.ps1).
+//  server downloads for it (server/web_pages.py).
 // =====================================================================
 
 import { limitText } from '../util.js';

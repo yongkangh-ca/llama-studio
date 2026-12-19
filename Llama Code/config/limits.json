@@ -10,7 +10,9 @@
     "computerEveryMs": 10000,
     "dashboardEveryMs": 2000,
     "promptCacheMiB": 0,
+    "gpuRoomMiB": 512,
     "_about": {
+        "gpuRoomMiB": "Graphics memory llama-server leaves free for other programs (MiB, --fit-target). The rest is filled with the model: less room = faster answers, but too little and loading fails. llama-server's own default is 1024",
         "promptCacheMiB": "llama-server's prompt cache in normal memory (MiB, --cache-ram). 0 = off: it grew by about 0.9 GB with every new coding task and never shrank. The task being worked on is still reused from graphics memory",
         "defaultContext": "Context length picked for a new model (tokens). Coding agents send a lot each time",
         "warnFreeGB": "Free memory below this (GB): yellow warning, in the Model part and the Dashboard",
@@ -18,7 +20,7 @@
         "contextWarn": "The context this full (0 to 1): the Dashboard's bar turns yellow",
         "contextDanger": "The context this full: red (the coding agent must shorten its conversation)",
         "gpuWarn": "Graphics memory this full: yellow (more of the model runs from slower memory)",
-        "keepRequests": "How many answers data\\requests.json keeps for the Dashboard",
+        "keepRequests": "How many answers data/requests.json keeps for the Dashboard",
         "statusEveryMs": "How often the page asks for the model's state (milliseconds)",
         "computerEveryMs": "How often the Model part asks for memory numbers (nvidia-smi is slow)",
         "dashboardEveryMs": "How often the Dashboard asks for its numbers"

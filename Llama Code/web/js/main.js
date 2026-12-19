@@ -6,7 +6,7 @@
 //  (Llama Studio folder). Each part of the page has its own file:
 //
 //    config.js          the config folder's ports and limits (/api/config)
-//    settings.js        the page's choices, kept in config\settings.json
+//    settings.js        the page's choices, kept in config/settings.json
 //    model-part.js      Model: pick, load, eject; state; memory hint
 //    dashboard.js       Dashboard: conversation size, speed, memory, the last answers
 //    connection-part.js Connection: address, model name, key, context, for other tools
@@ -25,7 +25,7 @@ import { setupModelPart, shortModelName } from './model-part.js';
 import { setupDashboard } from './dashboard.js';
 import { setupConnectionPart, showConnection } from './connection-part.js';
 
-await loadConfig();     // first: the other parts use its limits (config\limits.json)
+await loadConfig();     // first: the other parts use its limits (config/limits.json)
 await loadSettings();
 setupConnectionPart();   // before the model part: its first state fills the Connection part
 await setupModelPart(showTopBar);

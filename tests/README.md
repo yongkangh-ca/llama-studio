@@ -1,59 +1,42 @@
 # Tests
 
-Scripts that start the apps' control servers and check what they answer. There is no test
-framework: each test is a plain PowerShell script that prints `PASS` or `FAIL` lines and ends
-with exit code 1 when something failed.
-
-## Where they are
-
-- `tests\` (this folder): tests about all the apps, and the helpers every test uses.
-- `<app>\tests\`: tests about one app (`Llama Chat\tests`, `Llama Explore\tests`,
-  `Llama Code\tests`).
-
-Two kinds, by file name:
-
-| Name | What it does | Time |
-|---|---|---|
-| `*.test.ps1` | No model. Starts control servers, asks them things, stops them. | Seconds |
-| `*.model-test.ps1` | Loads the smallest model in `models\` (uses the graphics card). | Minutes |
-
-## Running them
-
-Close Llama Chat, Llama Explore and Llama Code first: a test refuses to start an app that is
-open. `tools\llama-status.ps1` shows what is open.
+Run them from the Llama Studio folder:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-all.ps1              (quick tests)
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-all.ps1 -WithModel   (all)
-powershell -NoProfile -ExecutionPolicy Bypass -File "Llama Code\tests\server.test.ps1"   (one)
+python3 tests/run_all.py              all tests (about a minute)
+python3 tests/run_all.py projects     only tests with "projects" in their path
+python3 tests/servers_test.py         one test
 ```
+
+Each check prints PASS or FAIL. A test file that failed ends with exit code 1.
+
+**The apps may be open while the tests run.** `TestStudio` in `test_helpers.py` copies the apps'
+code into a temporary folder, with its own models, llama.cpp, chats, settings and trash, and with
+ports that are 10000 higher. The test servers also don't see a model that the user runs
+(`start_server.py`). So a test can't touch anything of the user's. Keep it that way.
+
+**No model is needed.** `fake_llama_server.py` takes llama-server's place: it answers as the real
+one does, with a short fixed text.
+
+| Test | What it checks |
+|---|---|
+| `copies_test.py` | Copied files are the same in every app; no Chinese in the code |
+| `servers_test.py` | Every server: its page, the security rules, its config, stopping |
+| `settings_test.py` | Saving the user's choices; a damaged file |
+| `one_model_test.py` | One model on the computer; what llama-server is started with; a model left behind, failing, or in two parts |
+| `give_assignment_test.py` | `tools/give_assignment.py` |
+| `Llama Chat/tests/` | The page, projects and chats, projects in the page, web addresses |
+| `Llama Explore/tests/` | Deleting and downloading models, installing llama.cpp, the page |
+| `Llama Code/tests/` | The server, the answers read from the log, the page |
+
+The page tests (`*page_test.py`) need a desktop: they open the app's real window, off the screen.
+
+## What the tests cannot check
+
+The fake llama-server has no model. After changing how llama-server is started, load a real model
+in the app too, and send it a message.
 
 ## Writing a test
 
-Start with `. (Join-Path $PSScriptRoot '..\..\tests\TestHelpers.ps1')` (from `tests\` itself:
-`'TestHelpers.ps1'`). `TestHelpers.ps1` lists its functions at the top. The rules they keep:
-
-- Start servers with `Start-TestServer`, and stop them in `finally` with `Stop-TestServer`:
-  it ejects the model, so nothing is left running.
-- Stop only what the test started. Never close the user's windows.
-- Leave an app's `data\` files as they were (the user's chats and settings). A test that clicks
-  in a real window makes the page save its choices: keep the file with `Save-AppSettings` and put
-  it back in `finally` with `Restore-AppSettings`. Other data files the test changes are kept the
-  same way: `Save-AppSettings 'Llama Code' 'data\requests.json'` (Llama Code's dashboard history,
-  written whenever its model answers or is ejected).
-- Never keep a process object of llama-server (`Get-Process`): use `Get-LlamaServers`.
-- Don't call `/api/hello` on a test server: after a hello it stops 30 seconds after the last one.
-
-## Tests that click in the real window
-
-`Start-TestWindow 'Llama Code'` opens the app's window with DevTools on port 9334, as a user
-would see it. `Invoke-PageScript` runs JavaScript in the page (click a button, read a text) and
-`Wait-PageValue` asks again until the page shows what you wait for. `Stop-TestWindow` closes it
-as the X button does: the app then ejects its model and stops by itself. If the window does not
-close within 10 seconds, it stops the window by force and tells its server to quit, so the next
-test never finds the app still open.
-Example: `Llama Code\tests\page.model-test.ps1`.
-
-- Put a PowerShell value into the JavaScript with `ConvertTo-Json $value` (paths have `\`).
-- Read the page again after a click: the page changes a moment later, and the old text may
-  still be there the first time you ask.
+Start from a short one, such as `settings_test.py`. The file's name ends in `_test.py`; then
+`run_all.py` finds it. The list of helpers is at the top of `test_helpers.py`.

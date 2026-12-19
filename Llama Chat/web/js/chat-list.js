@@ -18,7 +18,7 @@ const MOVE_ICON = '<svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a
 export function setupChatList() {
   $('newChatButton').onclick = () => newChat();
 
-  // Opens data\chats in File Explorer: one file per chat
+  // Opens data/chats in the file manager: one file per chat
   $('chatsFolderButton').onclick = () => callControl('/api/chats/folder', {});
 
   // The title at the top can be clicked to rename, too
@@ -66,7 +66,7 @@ export function showChatList() {
   const list = $('chatList');
   list.innerHTML = '';
   const projectNames = new Set(state.projects.map((project) => project.name));
-  // A chat whose project folder was removed in File Explorer shows here too
+  // A chat whose project folder was removed in the file manager shows here too
   for (const chat of state.chats.filter((c) => !projectNames.has(c.project))) {
     list.appendChild(createChatItem(chat));
   }
@@ -141,7 +141,7 @@ function renameChat(chat, titleElement) {
 }
 
 function deleteChat(chat) {
-  if (!confirm(`Delete "${chat.title}"?\n\nIts file goes to the Recycle Bin.`)) return;
+  if (!confirm(`Delete "${chat.title}"?\n\nIts file goes to the trash.`)) return;
 
   // Stop the model if it is still writing into this chat
   if (state.answering && state.answering.chat === chat) state.stopController.abort();

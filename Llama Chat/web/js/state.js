@@ -18,7 +18,7 @@ export const state = {
 
 // A chat looks like this:
 //   { id, title, renamed, msgs: [...],
-//     project: 'study',                  // only in a project: its name (Llama Chat\Projects\study)
+//     project: 'study',                  // only in a project: its name (Llama Chat/Projects\study)
 //     summary: { text, upTo },           // messages before msgs[upTo] were summarized (see compaction.js)
 //     contextUsed: { tokens, messageCount, summaryUpTo } }   // last measured size, from the model
 //

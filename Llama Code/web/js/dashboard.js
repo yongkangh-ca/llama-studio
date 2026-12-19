@@ -7,9 +7,9 @@
 //    - the last answer: reading and writing speed, how much came from the cache
 //    - the last 50 answers, newest first
 //
-//  Everything comes from one address, /api/dashboard (server/Routes.ps1),
+//  Everything comes from one address, /api/dashboard (server/routes.py),
 //  asked every 2 seconds. The answers are read from llama-server's log by
-//  server/RequestLog.ps1 and kept in data\requests.json, so they stay after
+//  server/request_log.py and kept in data/requests.json, so they stay after
 //  the model is ejected.
 // =====================================================================
 
@@ -18,7 +18,7 @@ import { callControl } from './api.js';
 import { formatBytes } from './format.js';
 import { limit } from './config.js';
 
-// The warning limits and how often to ask are in config\limits.json (limit(...)):
+// The warning limits and how often to ask are in config/limits.json (limit(...)):
 // warnFreeGB, dangerFreeGB, contextWarn, contextDanger, gpuWarn, dashboardEveryMs
 const GB = 1024 ** 3;
 

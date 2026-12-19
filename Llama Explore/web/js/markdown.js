@@ -53,7 +53,7 @@ export function renderMarkdown(text) {
 // data to that site (for example if a web page tricked the model into writing one).
 // So only pictures stored inside the answer ("data:" pictures) are shown; any other
 // picture becomes a link that shows its full address, and you decide whether to open it.
-// (The page's security rule in Server.ps1 would block such pictures anyway.)
+// (The page's security rule in server.py would block such pictures anyway.)
 function keepPicturesFromLoading(html) {
   const box = document.createElement('template');   // pictures inside a <template> never load
   box.innerHTML = html;

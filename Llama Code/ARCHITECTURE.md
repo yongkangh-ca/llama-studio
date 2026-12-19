@@ -1,8 +1,7 @@
 # How Llama Code is built
 
 Llama Code runs a model for coding agents, on its own port, and shows what the model and the
-computer are doing. It is not an editor: the coding agent (OpenCode, in the WSL sandbox; see
-[../docs/agent-sandbox.md](../docs/agent-sandbox.md)) does the coding. This file is the map of
+computer are doing. It is not an editor: the coding agent (OpenCode, for example) does the coding. This file is the map of
 this app only, for people and AI assistants who change it. The map of all of Llama Studio is
 [../ARCHITECTURE.md](../ARCHITECTURE.md): read that first. The plan, and the user's decisions,
 are in [../LLAMA-CODE-DESIGN.md](../LLAMA-CODE-DESIGN.md).
@@ -15,26 +14,25 @@ does), Dashboard (conversation size, speeds, memory, the last 50 answers) and Co
 ## The big picture
 
 ```
- Llama Code.bat ──► window\Window.ps1          the window (WebView2), shows web\code.html
- (or the desktop     │ starts it if it is not running yet
-  shortcut)          ▼
-                   server\Server.ps1           control server, http://127.0.0.1:8789
-                     │ starts and stops
-                     ▼
-                   llama-server.exe            the model, http://127.0.0.1:8081 ("modelPort")
-                     ▲
- OpenCode (sandbox) ──┘ OpenAI-style address http://127.0.0.1:8081/v1
+ start.sh ──► window/window.py          the window (GTK and WebKitGTK), shows web/code.html
+                │ starts it if it is not running yet
+                ▼
+              server/server.py           control server, http://127.0.0.1:8789
+                │ starts and stops
+                ▼
+              llama-server               the model, http://127.0.0.1:8081 ("modelPort")
+                ▲
+ coding agent ──┘ OpenAI-style address http://127.0.0.1:8081/v1
 ```
 
 - **Llama Code's model runs on 8081**, Llama Chat's on 8080, so it is always clear which app's
-  model a tool talks to. OpenCode uses `http://127.0.0.1:8081/v1`; the sandbox may reach only
-  this port on Windows.
+  model a tool talks to. Coding agents use `http://127.0.0.1:8081/v1`.
 - **No model at first.** The user picks one in Llama Code; the choice is remembered in
-  `config\settings.json` for next time. Nothing loads by itself: only the Load button loads.
+  `config/settings.json` for next time. Nothing loads by itself: only the Load button loads.
 - **One model on the computer.** If Llama Chat has a model loaded, Llama Code can't load one, and
-  the other way round. The same `ModelRunner.ps1` (a copy shared with Llama Chat) does this:
+  the other way round. The same `model_runner.py` (a copy shared with Llama Chat) does this:
   "One model on the computer" in [../Llama Chat/ARCHITECTURE.md](../Llama%20Chat/ARCHITECTURE.md).
-- **Closing the window ejects the model** (`whenClosing`: `Stop-Model`), like Llama Chat. The
+- **Closing the window ejects the model** (`WHEN_CLOSING`: `stop_model`), like Llama Chat. The
   window says hello every 5 seconds, so a minimized window keeps the model loaded.
 - **The page talks only to its control server.** `pageMayConnectTo` is empty: the page never
   calls the model itself. What the model is doing comes through the control server too
@@ -46,45 +44,45 @@ does), Dashboard (conversation size, speeds, memory, the last 50 answers) and Co
 Llama Code/
 ├─ ARCHITECTURE.md        this file
 ├─ CLAUDE.md              short rules for AI assistants working here
-├─ Llama Code.bat         starts the app (window\Window.ps1, through conhost --headless)
+├─ start.sh               (copy) starts the app (window/window.py)
 ├─ config/
-│   ├─ app.json           title, port 8789, modelPort 8081, paths, server files, whenClosing
+│   ├─ app.json           title, port 8789, modelPort 8081, paths, the icon
 │   ├─ limits.json        numbers that tune the app, each explained in "_about" (see below)
 │   └─ settings.json      the page's choices (not in Git): model, contextSize, gpuLayers,
 │                         flashAttention, speedups
-├─ code.ico               the llama with a green "</>" badge (made by tools\make-app-icon.ps1)
-├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
-│   ├─ Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1   (copies, every app)
-│   ├─ ModelRunner.ps1    (copy, shared with Llama Chat) starting and stopping llama-server
-│   ├─ ModelActivity.ps1  what the model is doing: working, reading or writing, context used (/slots)
-│   ├─ RequestLog.ps1     the answers, read from llama-server's log, kept in data\requests.json
-│   ├─ Computer.ps1       free memory and graphics memory now (CIM, nvidia-smi)
-│   └─ Routes.ps1         this app's addresses (/api/...)
-├─ window/                Window.ps1 and the WebView2 files (copies), webview-data (not in Git)
+├─ code.png               the llama with a green "</>" badge
+├─ server/                the control server (Python). Start with server.py.
+│   ├─ server.py, app_config.py, http_server.py, settings.py, model_files.py, engine.py   (copies, every app)
+│   ├─ model_runner.py    (copy, shared with Llama Chat) starting and stopping llama-server
+│   ├─ model_activity.py  what the model is doing: working, reading or writing, context used (/slots)
+│   ├─ request_log.py     the answers, read from llama-server's log, kept in data/requests.json
+│   ├─ computer.py       free memory and graphics memory now (/proc/meminfo, nvidia-smi)
+│   └─ routes.py         this app's addresses (/api/...)
+├─ window/                window.py (copy): the app's window
 ├─ web/
 │   ├─ code.html          the page: the Model, Dashboard and Connection parts
 │   ├─ css/               base.css (copy), code.css
 │   └─ js/                start with main.js; api.js, util.js, format.js are copies
-│       ├─ config.js      (copy, with Llama Chat) ports and limits from config\ (/api/config)
-│       ├─ settings.js    the page's choices, kept in config\settings.json
+│       ├─ config.js      (copy, with Llama Chat) ports and limits from config/ (/api/config)
+│       ├─ settings.js    the page's choices, kept in config/settings.json
 │       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
 │       ├─ dashboard.js   the Dashboard: state, conversation size, memory bars; last answer; last 50 answers
 │       └─ connection-part.js  the Connection part: values with Copy buttons, settings for other tools
 ├─ logs/                  (not in Git) the local model's assignments from AI helpers: one
 │                         <date>-<name>.md each, with task, answer and review
-│                         (tools\give-assignment.ps1, skill local-model-helper)
+│                         (tools/give_assignment.py, skill local-model-helper)
 ├─ tests/                 see "Testing" below
 └─ data/                  created by the app (not in Git): window.json,
                           requests.json (the last 50 answers, for the dashboard),
                           server.log and server.out.log (llama-server's messages)
 ```
 
-The shared files are checked by `.claude\skills\how-to-write-code\compare-copies.ps1`.
+The shared files are checked by `.claude/skills/how-to-write-code/compare_copies.py`.
 
 ## The Model part (web/js/model-part.js)
 
 - **Choices**: the model ("Pick a model…" until the user picks one), the speed-up file (shown
-  only if the model has one in `models\<author>\helper\<model>`), context length (default
+  only if the model has one in `models/<author>/helper/<model>`), context length (default
   131,072), GPU layers (empty = auto), flash attention (on). Each change is saved at once.
   While a model runs, the choices are locked: llama-server takes them only when it starts.
 - **The button**: Load (off until a model is picked, and while another app has a model),
@@ -107,7 +105,7 @@ The shared files are checked by `.claude\skills\how-to-write-code\compare-copies
 Asks `/api/dashboard` every 2 seconds and shows:
 
 - **Model**: no model, loading, idle, "Reading the request" or "Writing the answer" (with the
-  tokens written so far). From `/slots` (`ModelActivity.ps1`): all 4 slots are looked at
+  tokens written so far). From `/slots` (`model_activity.py`): all 4 slots are looked at
   (llama-server opens 4; they share the context), the one working, or else the newest.
 - **Conversation size**: how big the last request was (and the answer so far), of the context
   length, as a bar. Each request carries the whole conversation, so this follows whichever task
@@ -126,8 +124,8 @@ Asks `/api/dashboard` every 2 seconds and shows:
 
 Every color has words next to it (the note under each bar), so it is never color alone.
 
-**Where the answers come from** (`server/RequestLog.ps1`): llama-server writes lines like these
-into `data\server.log` for every answer (the time is minutes.seconds.ms.µs since it started):
+**Where the answers come from** (`server/request_log.py`): llama-server writes lines like these
+into `data/server.log` for every answer (the time is minutes.seconds.ms.µs since it started):
 
 ```
 0.22.116.819 I slot launch_slot_: id  0 | task 604 | processing task, is_child = 0
@@ -138,15 +136,15 @@ into `data\server.log` for every answer (the time is minutes.seconds.ms.µs sinc
 ```
 
 - "prompt eval" is reading (only the tokens not in the cache), "eval" is writing.
-- `Update-RequestLog` reads only the bytes added since last time (it keeps its place, and a
+- `update_request_log` reads only the bytes added since last time (it keeps its place, and a
   line cut in half), and starts again at 0 for a new llama-server. A record is made at the
   "release" line. The time is llama-server's start time plus the log time.
 - **From the cache** has no exact number in the log: it is `n_tokens - read - written + 1`
   (the last written token is usually not in the context yet). It can be off by one token;
   the test compares it with the `cached_tokens` the model reports.
-- The log is started again with each model, so `Update-RequestLog` runs before a model is
-  stopped: in `/api/unload`, `/api/load`, and first in `whenClosing`.
-- Only the last 50 are kept in `data\requests.json`. They stay after an eject.
+- The log is started again with each model, so `update_request_log` runs before a model is
+  stopped: in `/api/unload`, `/api/load`, and first in `WHEN_CLOSING`.
+- Only the last 50 are kept in `data/requests.json`. They stay after an eject.
 
 ## The Connection part (web/js/connection-part.js)
 
@@ -158,7 +156,7 @@ want one), and the context length. Below, in a closed `<details>`: settings for 
 and model filled in. It needs no address of its own: `main.js` gives it each new model state
 (`showConnection`). llama-server answers with the model it has, whatever name a tool sends.
 
-## Addresses (server/Routes.ps1)
+## Addresses (server/routes.py)
 
 The model addresses are the same as Llama Chat's, so the model part can work the same way.
 
@@ -180,7 +178,7 @@ All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTUR
 Found on 2026-12-13 (build b13171): `/health`, `/props`, `/slots` (a list of 4 slots: `n_ctx`,
 `n_prompt_tokens`, `is_processing`, `id_task`, `next_token[0].n_decoded`), `/v1/models`, and
 `/metrics` (totals only; ModelRunner starts llama-server with `--metrics`). The log
-`data\server.log` has the lines per answer shown in "The Dashboard". While writing a long
+`data/server.log` has the lines per answer shown in "The Dashboard". While writing a long
 answer it also writes `n_gen = ..., tg = ... t/s` every 3 seconds (not used yet).
 
 **Memory over time.** llama-server's prompt cache (`--cache-ram`, default 8192 MiB) keeps old
@@ -198,44 +196,28 @@ switching between chats stays fast.
 | To change... | look in |
 |---|---|
 | the ports | `config/app.json`: `port` (the window) and `modelPort` (the model) |
-| warning lines, intervals, default context, how much to keep | `config/limits.json` (each explained in `"_about"`); the server reads them with `Get-Limit`, the page with `limit()` |
-| how llama-server is started | `Start-Model` in `server/ModelRunner.ps1` (a copy: change Llama Chat's too) |
-| what an address does | `server/Routes.ps1` |
+| warning lines, intervals, default context, how much to keep | `config/limits.json` (each explained in `"_about"`); the server reads them with `get_limit`, the page with `limit()` |
+| how llama-server is started | `start_model` in `server/model_runner.py` (a copy: change Llama Chat's too) |
+| what an address does | `server/routes.py` |
 | the page | `web/code.html`, `web/css/code.css`, `web/js/main.js` |
 | the Model part (choices, states, memory hint) | `web/js/model-part.js`; default context: `defaultContext` in `config/limits.json` |
-| "working", reading/writing and context numbers | `server/ModelActivity.ps1` |
-| the answers read from the log, how many are kept | `server/RequestLog.ps1` (how many: `keepRequests` in `config/limits.json`) |
+| "working", reading/writing and context numbers | `server/model_activity.py` |
+| the answers read from the log, how many are kept | `server/request_log.py` (how many: `keepRequests` in `config/limits.json`) |
 | the dashboard (bars, warning limits, the table) | `web/js/dashboard.js`, `code.html`, `code.css` |
 | the Connection part, the settings for other tools | `web/js/connection-part.js` |
-| which other app has the model | `Find-OtherModels` in `server/ModelRunner.ps1` (a copy) |
-| the icon | `tools\make-app-icon.ps1` (run from PowerShell, not Git Bash) |
-| the desktop shortcut | `tools\make-shortcut.ps1 -App Code` |
+| which other app has the model | `find_other_models` in `server/model_runner.py` (a copy) |
+| the menu entry | `python3 tools/make_shortcut.py Code` |
 
 ## Testing
 
-Close Llama Code (and Llama Chat, for the model test) first. Tests: [../tests/README.md](../tests/README.md).
+`python3 tests/run_all.py code` from the Llama Studio folder. The tests work in a temporary copy,
+with a pretend llama-server: [../tests/README.md](../tests/README.md).
 
-- `tests\server.test.ps1`: the server alone: model port 8081, no model at start, no activity,
-  `otherModel`, `/api/computer`, the page, the page may not talk to port 8080, settings and log
-  answer. No model.
-- `tests\request-log.test.ps1`: `RequestLog.ps1` alone, with made-up log lines in a temporary
-  folder: tokens, speeds, cache, time, a line cut in half, only 50 kept, a new model. No model.
-- `tests\model.model-test.ps1`: through the server: load, `activity` (context size, working and
-  "writing" while a request runs, context used after it), `/api/dashboard` (the answer's tokens
-  match the model's `usage`, the second answer's cache matches `cached_tokens`, the history
-  stays after the eject), any key and model name are answered (as the Connection part says),
-  eject, and a file that is not a model (crashed, the log says why).
-  Loads the smallest model once.
-- `tests\page.model-test.ps1`: the real window, clicked: nothing picked at first, pick, Load,
-  Ready, choices locked and saved, an answer shows on the dashboard, the Connection part's
-  values, Eject, the crash log shows, closing the window ejects. It does not press Copy (that
-  would replace what the user has on the clipboard).
-- The tests that use the real server keep the user's `config\settings.json` and
-  `data\requests.json` and put them back (`Save-AppSettings 'Llama Code' 'data\requests.json'`).
-- `tests\chat-and-code.model-test.ps1`: the real servers of both apps: Chat loads, Code is
-  refused, Chat ejects, Code loads on 8081 (`/health` and `/metrics` answer), Chat is refused,
-  closing Code ejects. Loads the smallest model twice.
-- To look at the real window yourself: `Start-TestWindow 'Llama Code'` (tests\TestHelpers.ps1),
-  or start it with DevTools (`$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9334'`,
-  then `cmd /c "Llama Code\Llama Code.bat"`), and use `tools\page-devtools.ps1 -App Code`
-  (`-Screenshot` to see it).
+- `tests/server_test.py`: the server alone: its model port, no model at start, memory, the page
+  may not talk to a model, loading, the dashboard's numbers, eject.
+- `tests/request_log_test.py`: `request_log.py` alone, with made-up log lines: tokens, speeds,
+  cache, time, a line cut in half, only 50 kept, a new model.
+- `tests/page_test.py`: the real window, clicked: nothing picked at first, pick, Load, Ready, the
+  choices saved, the Connection part's values, Eject, the log of a model that fails. It does not
+  press Copy (that would replace what the user has on the clipboard).
+- `../tests/one_model_test.py`: the one-model rule with the servers of both apps.

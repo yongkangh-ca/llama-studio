@@ -1,7 +1,7 @@
 // =====================================================================
 //  Projects: a folder of files shared by a group of chats
 //
-//  Each project is a folder in Llama Chat\Projects (server/Projects.ps1).
+//  Each project is a folder in Llama Chat/Projects (server/projects.py).
 //  A chat belongs to a project when it has  project: '<name>'  (saved in
 //  its chat file). In a project chat the model may read the project's
 //  files (tools/file-tools.js), and files added to a message are also
@@ -124,7 +124,7 @@ function createProjectChats(project, chats) {
 }
 
 async function createProject() {
-  const name = prompt('Name of the new project:\n\nIts files will be in Llama Chat\\Projects\\<name>.');
+  const name = prompt('Name of the new project:\n\nIts files will be in Llama Chat/Projects/<name>.');
   if (!name || !name.trim()) return;
   const answer = await callControl('/api/projects/create', { name });
   if (answer.error) {
@@ -139,7 +139,7 @@ async function deleteProject(name) {
   const project = state.projects.find((p) => p.name === name);
   const chats = state.chats.filter((chat) => chat.project === name);
   const question = `Delete the project "${name}"?\n\n` +
-    `Its folder (${project ? project.files : 0} files) and its ${chats.length} chats go to the Recycle Bin.`;
+    `Its folder (${project ? project.files : 0} files) and its ${chats.length} chats go to the trash.`;
   if (!confirm(question)) return;
 
   // Stop the model if it is still writing into one of these chats

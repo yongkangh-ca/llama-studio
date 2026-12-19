@@ -3,7 +3,7 @@
 //  flash attention and speed-up file; Load / Eject / Cancel; what the model
 //  is doing; and, before loading, how its size compares with free memory.
 //
-//  The control server does the work (server/ModelRunner.ps1, a copy shared
+//  The control server does the work (server/model_runner.py, a copy shared
 //  with Llama Chat). It refuses to load while another app has a model: this
 //  computer runs one model at a time. The state is asked every 2 seconds.
 // =====================================================================
@@ -15,7 +15,7 @@ import { getSetting, setSetting } from './settings.js';
 import { limit } from './config.js';
 
 // How often to ask, the default context length and the memory warnings are in
-// config\limits.json (limit(...)): statusEveryMs, computerEveryMs (nvidia-smi is slow),
+// config/limits.json (limit(...)): statusEveryMs, computerEveryMs (nvidia-smi is slow),
 // defaultContext (coding agents send a lot each time), warnFreeGB, dangerFreeGB
 const GB = 1024 ** 3;
 
@@ -83,10 +83,10 @@ function addOption(select, value, label, title = '') {
   select.appendChild(option);
 }
 
-// "unsloth\Qwen4-35B-A3B-GGUF\Qwen4-35B-A3B-UD-Q4_K_S-00001-of-00002.gguf" -> "Qwen4-35B-A3B-UD-Q4_K_S"
+// "unsloth/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_S-00001-of-00002.gguf" -> "Qwen4-35B-A3B-UD-Q4_K_S"
 // (also for a file name alone, as /api/status gives it)
 export function shortModelName(pathInModelsFolder) {
-  return pathInModelsFolder.split('\\').pop().replace(/\.gguf$/i, '').replace(/-00001-of-\d{5}$/, '');
+  return pathInModelsFolder.split('/').pop().replace(/\.gguf$/i, '').replace(/-00001-of-\d{5}$/, '');
 }
 
 function selectedModel() {
@@ -95,11 +95,11 @@ function selectedModel() {
 
 // ---------- Speed-up file (speculative decoding) ----------
 
-// The speed-up files for the picked model: models\<author>\<model> has its helper
-// files in models\<author>\helper\<model>
+// The speed-up files for the picked model: models/<author>/<model> has its helper
+// files in models/<author>/helper/<model>
 function speedupFilesForSelectedModel() {
   const model = selectedModel();
-  const parts = model ? model.name.split('\\') : [];
+  const parts = model ? model.name.split('/') : [];
   if (parts.length < 3) return [];
   const [author, folder] = parts.map((part) => part.toLowerCase());
   return helperFiles.filter((h) => h.kind === 'speedup' && h.author.toLowerCase() === author && h.model.toLowerCase() === folder);
@@ -120,7 +120,7 @@ function showSpeedupChoices() {
   select.innerHTML = '';
   addOption(select, '', 'No speed-up', 'Load the model alone');
   for (const file of files) {
-    const name = file.name.split('\\').pop().replace(/\.gguf$/i, '');
+    const name = file.name.split('/').pop().replace(/\.gguf$/i, '');
     addOption(select, file.path, `Speed-up: ${name}`,
       `${formatBytes(file.bytes)}: guesses the next words, the model checks them. Same answers, often faster for code.`);
   }

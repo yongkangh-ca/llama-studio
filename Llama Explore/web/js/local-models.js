@@ -1,6 +1,6 @@
 // =====================================================================
 //  The "On this computer" tab: the models you have, with Delete, and below
-//  them the helper files (in models\<author>\helper\<model>)
+//  them the helper files (in models/<author>/helper/<model>)
 // =====================================================================
 
 import { $ } from './util.js';
@@ -43,9 +43,9 @@ export async function showLocalModels() {
 // One model: name, folder, size, and Delete (or "Loaded" if it is running)
 // inUse: the full path of the model Llama Chat runs now (or null)
 function createModelRow(model, inUse) {
-  const parts = model.name.split('\\');
+  const parts = model.name.split('/');
   const fileName = parts.pop();
-  const isLoaded = !!inUse && inUse.toLowerCase() === model.path.toLowerCase();
+  const isLoaded = !!inUse && inUse === model.path;
   const row = document.createElement('tr');
   row.innerHTML = '<td class="mp-local-name"></td><td class="hint"></td><td class="mp-size"></td><td class="mp-action"><button type="button"></button></td>';
   row.cells[0].textContent = fileName.replace(/\.gguf$/i, '').replace(/-00001-of-\d{5}$/, '');

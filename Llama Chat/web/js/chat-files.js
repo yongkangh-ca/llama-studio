@@ -1,7 +1,7 @@
 // =====================================================================
 //  Saving chats
 //
-//  Each chat is one file in the app's "data\chats" folder, named after
+//  Each chat is one file in the app's "data/chats" folder, named after
 //  the day it started and its title, e.g. "2026-12-11 Trip ideas.json".
 //  The control server reads and writes those files for us.
 // =====================================================================

@@ -1,5 +1,8 @@
 # Coding in the sandbox: VSCodium + OpenCode + the local model
 
+> **This guide is for Windows** (WSL2), where Llama Studio was first used. The Linux version of
+> Llama Studio has no such sandbox yet: the idea is the same, the commands are not.
+
 A copy of this guide is in the sandbox, at `/home/agent/projects/HOW-TO-USE.md`.
 The full setup guide is `C:\Applications\llama\Sandbox\README.md` (outside this project).
 

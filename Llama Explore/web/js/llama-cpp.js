@@ -1,11 +1,11 @@
 // =====================================================================
 //  The llama.cpp tab: which version runs the models, and updating it
 //
-//  The control server does the real work (Llama Explore/server/EngineUpdates.ps1 and
-//  its jobs/UpdateEngine.ps1): it asks GitHub for the newest build, downloads it in the
+//  The control server does the real work (Llama Explore/server/engine_updates.py and
+//  its jobs/update_engine.py): it asks GitHub for the newest build, downloads it in the
 //  background, checks it and puts it next to the old one. This file shows
 //  where that is. Looking once a day, and installing by itself if you want
-//  that, is also done by the control server (Update-EngineWhenDue), so it
+//  that, is also done by the control server (update_when_due), so it
 //  happens with only Llama Chat open too.
 //
 //  On a new computer llama.cpp is not installed yet: then this tab opens
@@ -194,12 +194,12 @@ function show(status) {
   }
 }
 
-// "win-cuda-13.5-x64" -> "NVIDIA graphics cards (CUDA 13.5)"
+// "ubuntu-cuda-13.5-x64" -> "NVIDIA graphics cards (CUDA 13.5)"
 function describeKind(kind) {
   const cuda = kind.match(/cuda-([\d.]+)/);
   if (cuda) return `NVIDIA, CUDA ${cuda[1]}`;
   if (kind.includes('vulkan')) return 'any graphics card (Vulkan)';
-  if (kind.includes('cpu')) return 'processor only';
+  if (/^ubuntu-(x64|arm64)$/.test(kind)) return 'processor only';
   return kind;
 }
 

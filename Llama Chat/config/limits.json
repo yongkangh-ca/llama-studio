@@ -7,7 +7,9 @@
     "maxFileChars": 100000,
     "maxImageSize": 1600,
     "promptCacheMiB": 2048,
+    "gpuRoomMiB": 512,
     "_about": {
+        "gpuRoomMiB": "Graphics memory llama-server leaves free for other programs (MiB, --fit-target). The rest is filled with the model: less room = faster answers, but too little and loading fails. llama-server's own default is 1024",
         "promptCacheMiB": "llama-server's prompt cache in normal memory (MiB, --cache-ram): old chats are kept there, so switching back to one is fast. It grows up to this and is not given back while the model runs. 2048 (2 GB) keeps the last chats or two fast without filling the memory; llama-server's own default is 8192",
         "compactAt": "Summarize the older messages when the chat fills this share (0 to 1) of the model's context",
         "keepRecent": "After summarizing, keep about this share of the context as recent messages, word for word",

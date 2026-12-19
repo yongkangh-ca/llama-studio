@@ -39,7 +39,7 @@
 .code-header button { border: none; background: transparent; padding: 2px 8px; font-size: 12px; color: var(--muted); }
 .code-header button:hover { color: var(--text); background: var(--border); }
 .code-block pre { margin: 0; padding: 12px 14px; overflow-x: auto; background: var(--code-bg); }
-.code-block code { font: 13px/1.5 "Cascadia Code", Consolas, monospace; background: none !important; padding: 0 !important; }
+.code-block code { font: 13px/1.5 ui-monospace, "Ubuntu Mono", "DejaVu Sans Mono", monospace; background: none !important; padding: 0 !important; }
 
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
-.math-error { color: var(--danger); font-family: Consolas, monospace; }
+.math-error { color: var(--danger); font-family: ui-monospace, "Ubuntu Mono", "DejaVu Sans Mono", monospace; }
