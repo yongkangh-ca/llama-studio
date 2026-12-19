@@ -19,7 +19,8 @@
 #    Start-TestWindow 'Llama Code'    opens the app's window with DevTools on port 9334
 #    Invoke-PageScript $window '(() => ...)()'   runs JavaScript in its page, returns the value
 #    Wait-PageValue $window '...' { param($v) $v -eq 'x' }   asks again until the check is true
-#    Stop-TestWindow $window          closes it as the user would; its server stops by itself
+#    Stop-TestWindow $window          closes it as the user would (by force if it will not);
+#                                     its server stops by itself
 #    Save-AppSettings / Restore-AppSettings   a page saves its choices in config\settings.json:
 #                                     keep the user's file and put it back (in finally)
 #
@@ -221,17 +222,49 @@ function Wait-PageValue($window, [string]$javaScript, [scriptblock]$isDone, [int
     return $value
 }
 
+$WindowCloseSeconds = 10   # how long a window may take to close when asked
+$ServerStopSeconds  = 20   # how long its server may take to stop after that
+
 # Closes the window as the user would (the X button). Its server notices and
 # stops a few seconds later, after running whenClosing (ejecting the model).
 function Stop-TestWindow($window) {
     if (-not $window -or -not $window.windowProcessId) { return }
-    $process = Get-Process -Id $window.windowProcessId -ErrorAction SilentlyContinue
-    if ($process) { [void]$process.CloseMainWindow() }
-    for ($i = 0; $i -lt 40; $i++) {
-        if (-not (Test-PortListening $window.port)) { return }
+    $closedByItself = Close-TestWindowProcess $window.windowProcessId
+    if (-not $closedByItself) {
+        # The window did not close (seen once in run-all.ps1: it stayed open for minutes,
+        # so the next test found the app "open" and failed). This test started it, so
+        # stop it by force. Its server then never hears "closing": tell it to quit.
+        Write-Output "NOTE  $($window.name)'s window did not close; it was stopped by force."
+        Stop-Process -Id $window.windowProcessId -Force -ErrorAction SilentlyContinue
+        try { Invoke-AppApi $window '/api/quit' | Out-Null } catch {}
+    }
+    if (-not (Wait-PortFree $window.port $ServerStopSeconds)) {
+        Write-Output "NOTE  $($window.name)'s server still runs $ServerStopSeconds seconds after its window closed."
+    }
+}
+
+# Asks the window to close, as the close button does, until its process has ended.
+# Asks again each time: a window that is still busy (starting, or showing a
+# message) may miss the first request. True when it closed within the time.
+function Close-TestWindowProcess([int]$processId) {
+    $tries = $WindowCloseSeconds * 2   # one try every half second
+    for ($i = 0; $i -lt $tries; $i++) {
+        # A fresh process object each time: an old one keeps the window handle it first saw
+        $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
+        if (-not $process) { return $true }
+        [void]$process.CloseMainWindow()
         Start-Sleep -Milliseconds 500
     }
-    Write-Output "NOTE  $($window.name)'s server still runs 20 seconds after its window closed."
+    return -not (Get-Process -Id $processId -ErrorAction SilentlyContinue)
+}
+
+# Waits until nothing listens on the port any more. True when it became free in time.
+function Wait-PortFree([int]$port, [int]$seconds) {
+    for ($i = 0; $i -lt $seconds * 2; $i++) {
+        if (-not (Test-PortListening $port)) { return $true }
+        Start-Sleep -Milliseconds 500
+    }
+    return $false
 }
 
 # ---------- The user's settings file ----------

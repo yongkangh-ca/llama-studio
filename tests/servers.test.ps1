@@ -49,6 +49,14 @@ foreach ($appName in 'Llama Chat', 'Llama Explore', 'Llama Code') {
             catch { $refusedCode = [int]$_.Exception.Response.StatusCode.value__ }
             Test-Check "$appName refuses $climb" ($refusedCode -in 400, 403, 404) "answer: $refusedCode"
         }
+
+        # Only a model from the models folder can be loaded (Assert-InModelsFolder in
+        # ModelRunner.ps1). A file that exists elsewhere is refused before llama.cpp starts.
+        if ($server.modelPort) {
+            $outside = Join-Path $server.folder 'config\app.json'
+            $answer = Invoke-AppApi $server '/api/load' @{ model = $outside; ctx = 4096 }
+            Test-Check "$appName refuses to load a file outside the models folder" ($answer.error -match 'models folder') "$($answer | ConvertTo-Json -Compress)"
+        }
     } finally {
         Stop-TestServer $server
     }

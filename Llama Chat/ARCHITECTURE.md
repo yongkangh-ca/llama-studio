@@ -202,6 +202,9 @@ Close Llama Chat first (port 8787), and stop only what you started. Tests:
   chats under it, a dropped file attached and saved in the project, the file tools read it, web
   tools ask first, "New chat" outside a project, the "Move to a project" window, folding,
   "View all", deleting. Uses only empty chats or chats that exist only in the page (no chat file).
+- `tests\web-addresses.test.ps1`: the web tools refuse addresses on this computer or the home
+  network (also tricky ones, like IPv4 written as IPv6), and http requests go to the checked IP
+  address. No server and no internet: it loads `server\WebPages.ps1` on its own.
 - `tests\one-model.model-test.ps1`: the one-model rule from Llama Chat's side: the note file,
   reload, eject, a model left behind by a Chat stopped by force, a model with no note. The
   "other app" is `ModelRunner.ps1` dot-sourced in another PowerShell with Llama Code's port.

@@ -49,7 +49,9 @@ Start with `. (Join-Path $PSScriptRoot '..\..\tests\TestHelpers.ps1')` (from `te
 `Start-TestWindow 'Llama Code'` opens the app's window with DevTools on port 9334, as a user
 would see it. `Invoke-PageScript` runs JavaScript in the page (click a button, read a text) and
 `Wait-PageValue` asks again until the page shows what you wait for. `Stop-TestWindow` closes it
-as the X button does: the app then ejects its model and stops by itself.
+as the X button does: the app then ejects its model and stops by itself. If the window does not
+close within 10 seconds, it stops the window by force and tells its server to quit, so the next
+test never finds the app still open.
 Example: `Llama Code\tests\page.model-test.ps1`.
 
 - Put a PowerShell value into the JavaScript with `ConvertTo-Json $value` (paths have `\`).

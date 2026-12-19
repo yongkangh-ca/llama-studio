@@ -26,43 +26,106 @@ function Get-UserAgent($url) {
     return $BrowserAgent
 }
 
-# Only public web sites may be opened - never this computer or your home network.
-# (Otherwise a web page could trick the model into opening e.g. http://127.0.0.1:8787/api/quit)
-# Stops with a clear message if the address is not allowed or can't be found.
+# ---------- Only public web sites ----------
+# Never this computer or your home network. Otherwise a web page could trick the
+# model into opening e.g. http://127.0.0.1:8787/api/quit, or a router's settings page.
+
+# Address ranges that are not the public internet, as "first address/prefix length"
+# (the number after "/" says how many bits at the start must match)
+$NonPublicNetworks = @(
+    '0.0.0.0/8'        # "this network"
+    '10.0.0.0/8'       # home and office networks
+    '100.64.0.0/10'    # shared by internet providers; also VPNs like Tailscale
+    '127.0.0.0/8'      # this computer
+    '169.254.0.0/16'   # a device with no address from the router
+    '172.16.0.0/12'    # home and office networks
+    '192.0.0.0/24'     # reserved for special uses
+    '192.168.0.0/16'   # home networks
+    '198.18.0.0/15'    # reserved for testing networks
+    '224.0.0.0/3'      # multicast, reserved and broadcast (224 and up)
+    '::/128'           # "no address" (IPv6)
+    '::1/128'          # this computer (IPv6)
+    'fc00::/7'         # home and office networks (IPv6)
+    'fe80::/10'        # the local network only (IPv6)
+    'fec0::/10'        # old local network addresses (IPv6)
+    'ff00::/8'         # multicast (IPv6)
+)
+
+# True when the address is inside one of the networks above
+function Test-NonPublicAddress([Net.IPAddress]$ip) {
+    # "::ffff:127.0.0.1" is an IPv4 address written as IPv6: check it as IPv4
+    if ($ip.IsIPv4MappedToIPv6) { $ip = $ip.MapToIPv4() }
+    $addressBytes = $ip.GetAddressBytes()
+    foreach ($network in $NonPublicNetworks) {
+        $networkText, $prefixText = $network -split '/'
+        $networkBytes = ([Net.IPAddress]::Parse($networkText)).GetAddressBytes()
+        if ($networkBytes.Length -ne $addressBytes.Length) { continue }   # IPv4 against IPv6
+        if (Test-SameLeadingBits $addressBytes $networkBytes ([int]$prefixText)) { return $true }
+    }
+    return $false
+}
+
+# True when the first $bitCount bits of the two byte lists are the same
+function Test-SameLeadingBits([byte[]]$first, [byte[]]$second, [int]$bitCount) {
+    $bitsPerByte = 8
+    for ($index = 0; $bitCount -gt 0; $index++) {
+        $bitsHere = [Math]::Min($bitCount, $bitsPerByte)
+        $mask = (0xFF -shl ($bitsPerByte - $bitsHere)) -band 0xFF   # e.g. 3 bits -> 11100000
+        if (($first[$index] -band $mask) -ne ($second[$index] -band $mask)) { return $false }
+        $bitCount -= $bitsHere
+    }
+    return $true
+}
+
+# Checks that a web address is a public site and returns the IP address that was
+# checked. Stops with a clear message if it is not allowed or can't be found.
 function Assert-PublicUrl($url) {
     $uri = $null
     if (-not [Uri]::TryCreate($url, 'Absolute', [ref]$uri) -or ($uri.Scheme -ne 'http' -and $uri.Scheme -ne 'https')) {
         throw "Not a web address (it must start with http:// or https://): $url"
     }
-    try { $addresses = [Net.Dns]::GetHostAddresses($uri.DnsSafeHost) } catch { throw "Could not find the site $($uri.Host)" }
+    try { $addresses = @([Net.Dns]::GetHostAddresses($uri.DnsSafeHost)) } catch { throw "Could not find the site $($uri.Host)" }
+    if ($addresses.Count -eq 0) { throw "Could not find the site $($uri.Host)" }
 
+    # Every address must be public: the connection could use any of them
     foreach ($ip in $addresses) {
-        $b = $ip.GetAddressBytes()
-        $isPrivate = [Net.IPAddress]::IsLoopback($ip) -or $ip.IsIPv6LinkLocal -or $ip.IsIPv6SiteLocal -or
-                     ($b.Length -eq 4 -and (
-                         $b[0] -eq 0 -or $b[0] -eq 10 -or $b[0] -eq 127 -or
-                         ($b[0] -eq 169 -and $b[1] -eq 254) -or
-                         ($b[0] -eq 172 -and $b[1] -ge 16 -and $b[1] -le 31) -or
-                         ($b[0] -eq 192 -and $b[1] -eq 168)))
-        if ($isPrivate) { throw "Only public web sites can be opened, not addresses on this computer or network: $url" }
+        if (Test-NonPublicAddress $ip) { throw "Only public web sites can be opened, not addresses on this computer or network: $url" }
     }
+    return $addresses[0]
+}
+
+# The address to connect to. A site's name could point to a public address when it
+# is checked and to a home address a moment later ("DNS rebinding"). For http the
+# request therefore goes straight to the checked IP address. For https that is
+# not possible (the site's certificate names the site, not its IP), but there
+# the certificate check stops the trick: a device at home has no certificate
+# for the trickster's site name.
+function Get-AddressToConnect([string]$url, [Net.IPAddress]$checkedIp) {
+    $uri = [Uri]$url
+    if ($uri.Scheme -ne 'http') { return $uri }
+    $pinned = New-Object UriBuilder($uri)
+    $pinned.Host = $(if ($checkedIp.AddressFamily -eq 'InterNetworkV6') { "[$checkedIp]" } else { "$checkedIp" })
+    return $pinned.Uri
 }
 
 # Downloads a page and returns { status, url, type, html }.
 # "$form" (optional) is sent as a form, like pressing "Search" on a web page.
 function Get-WebPage($url, $form) {
     for ($redirects = 0; $redirects -lt 5; $redirects++) {
-        Assert-PublicUrl $url
+        $checkedIp = Assert-PublicUrl $url
+        $connectTo = Get-AddressToConnect $url $checkedIp
 
         # Build the request: a form POST if there is a form, otherwise a normal GET
         if ($form) {
-            $request = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Post, $url)
+            $request = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Post, $connectTo)
             $fields = New-Object 'System.Collections.Generic.Dictionary[string,string]'
             foreach ($field in $form.PSObject.Properties) { $fields[$field.Name] = [string]$field.Value }
             $request.Content = New-Object System.Net.Http.FormUrlEncodedContent($fields)
         } else {
-            $request = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, $url)
+            $request = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, $connectTo)
         }
+        # When connecting by IP address, still tell the site which site we want
+        $request.Headers.Host = ([Uri]$url).Authority
         $request.Headers.UserAgent.ParseAdd((Get-UserAgent $url))
         $response = $Web.SendAsync($request).GetAwaiter().GetResult()
 

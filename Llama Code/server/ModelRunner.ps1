@@ -40,6 +40,7 @@ $Model = @{
 
 # $draftPath: a speed-up helper file in a helper folder, or empty for none
 function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $draftPath) {
+    Assert-InModelsFolder $modelPath                               # only a model from models\
     $engine = Get-Engine   # with none installed: a message that says where to install it
     $specType = $null
     if ($draftPath) { $specType = Get-SpeedupType $draftPath }   # checks the file first
@@ -155,6 +156,18 @@ function Get-ModelOwner($server) {
     # No note about it: maybe an older app, or llama-server started by hand. Never stop it.
     $app = switch ($port) { 8080 { 'Llama Chat' } 8081 { 'Llama Code' } default { 'another program' } }
     return @{ app = $app; model = $model; leftBehind = $false }
+}
+
+# Throws unless the path is a .gguf file inside the models folder. The page only
+# offers models from there, so anything else is a mistake or a trick, and
+# llama-server should not be handed a file from elsewhere on the computer.
+function Assert-InModelsFolder($modelPath) {
+    $modelsDir = [IO.Path]::GetFullPath((Get-ModelsDir)).TrimEnd('\')
+    $full = [IO.Path]::GetFullPath([string]$modelPath)
+    $inModels = $full.StartsWith($modelsDir + '\', [StringComparison]::OrdinalIgnoreCase)
+    if (-not $inModels -or $full -notlike '*.gguf' -or -not (Test-Path -LiteralPath $full -PathType Leaf)) {
+        throw "Only a model file (.gguf) in the models folder can be loaded: $modelsDir"
+    }
 }
 
 # The kind of speed-up helper, from its file name, as llama-server's --spec-type

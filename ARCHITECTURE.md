@@ -162,7 +162,13 @@ send your data somewhere. The defenses, and where they are:
   (`Llama Chat/server/Files.ps1`). Only a file the user adds to a message is written, into that
   project folder, under a safe name that never replaces a file (`Projects.ps1`).
 - **Web pages**: only public sites, never this computer or the home network; every redirect
-  is checked (`Llama Chat/server/WebPages.ps1`).
+  is checked (`Llama Chat/server/WebPages.ps1`). The ranges that are refused are listed in
+  `$NonPublicNetworks` (also IPv4 written as IPv6, VPN ranges like Tailscale's, IPv6 home
+  networks). An http request goes to the IP address that was checked, so a site name that
+  changes its address a moment later ("DNS rebinding") can't reach the home network; for https
+  the site's certificate stops that. Test: `Llama Chat/tests/web-addresses.test.ps1`.
+- **Loading a model**: only a `.gguf` file inside the models folder (`Assert-InModelsFolder`
+  in `ModelRunner.ps1`), like the speed-up helper files (`Get-SpeedupType`).
 - **Downloads and updates** only from huggingface.co and GitHub; names and paths are checked;
   llama.cpp updates must match GitHub's checksum and pass a test run before use.
 
