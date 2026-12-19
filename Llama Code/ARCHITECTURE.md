@@ -5,7 +5,7 @@ computer are doing. It is not an editor: the coding agent (OpenCode, in the WSL 
 [../docs/agent-sandbox.md](../docs/agent-sandbox.md)) does the coding. This file is the map of
 this app only, for people and AI assistants who change it. The map of all of Llama Studio is
 [../ARCHITECTURE.md](../ARCHITECTURE.md): read that first. The plan, and the user's decisions,
-are in [../LLAMA-CODE-DESIGN.md](../LLAMA-CODE-DESIGN.md).
+are in [../docs/llama-code-design.md](../docs/llama-code-design.md).
 
 **State (2026-12-15):** the page has three parts: Model (pick a model, Load, Eject, see what it
 does), Dashboard (conversation size, speeds, memory, the last 50 answers) and Connection
@@ -15,10 +15,10 @@ does), Dashboard (conversation size, speeds, memory, the last 50 answers) and Co
 ## The big picture
 
 ```
- Llama Code.bat ──► window\Window.ps1          the window (WebView2), shows web\code.html
+ Llama Code.bat ──► shared\window\Window.ps1   the window (WebView2), shows web\code.html
  (or the desktop     │ starts it if it is not running yet
   shortcut)          ▼
-                   server\Server.ps1           control server, http://127.0.0.1:8789
+                   shared\server\Server.ps1    control server, http://127.0.0.1:8789
                      │ starts and stops
                      ▼
                    llama-server.exe            the model, http://127.0.0.1:8081 ("modelPort")
@@ -32,7 +32,7 @@ does), Dashboard (conversation size, speeds, memory, the last 50 answers) and Co
 - **No model at first.** The user picks one in Llama Code; the choice is remembered in
   `config\settings.json` for next time. Nothing loads by itself: only the Load button loads.
 - **One model on the computer.** If Llama Chat has a model loaded, Llama Code can't load one, and
-  the other way round. The same `ModelRunner.ps1` (a copy shared with Llama Chat) does this:
+  the other way round. The same `shared/server/ModelRunner.ps1` that Llama Chat uses does this:
   "One model on the computer" in [../Llama Chat/ARCHITECTURE.md](../Llama%20Chat/ARCHITECTURE.md).
 - **Closing the window ejects the model** (`whenClosing`: `Stop-Model`), like Llama Chat. The
   window says hello every 5 seconds, so a minimized window keeps the model loaded.
@@ -46,26 +46,25 @@ does), Dashboard (conversation size, speeds, memory, the last 50 answers) and Co
 Llama Code/
 ├─ ARCHITECTURE.md        this file
 ├─ CLAUDE.md              short rules for AI assistants working here
-├─ Llama Code.bat         starts the app (window\Window.ps1, through conhost --headless)
+├─ Llama Code.bat         starts the app (..\shared\window\Window.ps1 -AppDir, through conhost --headless)
 ├─ config/
 │   ├─ app.json           title, port 8789, modelPort 8081, paths, server files, whenClosing
 │   ├─ limits.json        numbers that tune the app, each explained in "_about" (see below)
 │   └─ settings.json      the page's choices (not in Git): model, contextSize, gpuLayers,
 │                         flashAttention, speedups
 ├─ code.ico               the llama with a green "</>" badge (made by tools\make-app-icon.ps1)
-├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
-│   ├─ Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1   (copies, every app)
-│   ├─ ModelRunner.ps1    (copy, shared with Llama Chat) starting and stopping llama-server
+├─ server/                this app's parts of the control server (PowerShell 5.1). The control
+│   │                     server itself and the parts every app uses are in ..\shared\server:
+│   │                     Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1, ModelRunner.ps1
 │   ├─ ModelActivity.ps1  what the model is doing: working, reading or writing, context used (/slots)
 │   ├─ RequestLog.ps1     the answers, read from llama-server's log, kept in data\requests.json
 │   ├─ Computer.ps1       free memory and graphics memory now (CIM, nvidia-smi)
 │   └─ Routes.ps1         this app's addresses (/api/...)
-├─ window/                Window.ps1 and the WebView2 files (copies), webview-data (not in Git)
+├─ window/webview-data/   the window's browser cache (not in Git); the window is ..\shared\window\Window.ps1
 ├─ web/
 │   ├─ code.html          the page: the Model, Dashboard and Connection parts
-│   ├─ css/               base.css (copy), code.css
-│   └─ js/                start with main.js; api.js, util.js, format.js are copies
-│       ├─ config.js      (copy, with Llama Chat) ports and limits from config\ (/api/config)
+│   ├─ css/               code.css (base.css: ..\shared\web\css)
+│   └─ js/                start with main.js (api.js, config.js, util.js, format.js: ..\shared\web\js)
 │       ├─ settings.js    the page's choices, kept in config\settings.json
 │       ├─ model-part.js  the Model part: pick, Load / Eject / Cancel, state, memory hint, log
 │       ├─ dashboard.js   the Dashboard: state, conversation size, memory bars; last answer; last 50 answers
@@ -78,8 +77,6 @@ Llama Code/
                           requests.json (the last 50 answers, for the dashboard),
                           server.log and server.out.log (llama-server's messages)
 ```
-
-The shared files are checked by `.claude\skills\how-to-write-code\compare-copies.ps1`.
 
 ## The Model part (web/js/model-part.js)
 
@@ -199,7 +196,7 @@ switching between chats stays fast.
 |---|---|
 | the ports | `config/app.json`: `port` (the window) and `modelPort` (the model) |
 | warning lines, intervals, default context, how much to keep | `config/limits.json` (each explained in `"_about"`); the server reads them with `Get-Limit`, the page with `limit()` |
-| how llama-server is started | `Start-Model` in `server/ModelRunner.ps1` (a copy: change Llama Chat's too) |
+| how llama-server is started | `Start-Model` in `shared/server/ModelRunner.ps1` (also Llama Chat's: test both) |
 | what an address does | `server/Routes.ps1` |
 | the page | `web/code.html`, `web/css/code.css`, `web/js/main.js` |
 | the Model part (choices, states, memory hint) | `web/js/model-part.js`; default context: `defaultContext` in `config/limits.json` |
@@ -207,7 +204,7 @@ switching between chats stays fast.
 | the answers read from the log, how many are kept | `server/RequestLog.ps1` (how many: `keepRequests` in `config/limits.json`) |
 | the dashboard (bars, warning limits, the table) | `web/js/dashboard.js`, `code.html`, `code.css` |
 | the Connection part, the settings for other tools | `web/js/connection-part.js` |
-| which other app has the model | `Find-OtherModels` in `server/ModelRunner.ps1` (a copy) |
+| which other app has the model | `Find-OtherModels` in `shared/server/ModelRunner.ps1` |
 | the icon | `tools\make-app-icon.ps1` (run from PowerShell, not Git Bash) |
 | the desktop shortcut | `tools\make-shortcut.ps1 -App Code` |
 

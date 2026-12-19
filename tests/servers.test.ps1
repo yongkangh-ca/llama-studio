@@ -50,6 +50,20 @@ foreach ($appName in 'Llama Chat', 'Llama Explore', 'Llama Code') {
             Test-Check "$appName refuses $climb" ($refusedCode -in 400, 403, 404) "answer: $refusedCode"
         }
 
+        # Files every app uses come from shared\web (Find-WebFile in shared\server\Http.ps1)
+        foreach ($sharedFile in '/css/base.css', '/js/api.js') {
+            $answerCode = 0
+            try { $answerCode = (Invoke-WebRequest "http://127.0.0.1:$($server.port)$sharedFile" -UseBasicParsing).StatusCode } catch {}
+            Test-Check "$appName serves $sharedFile from shared\web" ($answerCode -eq 200) "answer: $answerCode"
+        }
+        # ...but nothing else in shared\ or Llama Studio: climbing out of shared\web is refused too
+        foreach ($climb in '/..%5cserver%5cServer.ps1', '/..%5c..%5cREADME.md') {
+            $refusedCode = 0
+            try { Invoke-WebRequest "http://127.0.0.1:$($server.port)$climb" -UseBasicParsing | Out-Null }
+            catch { $refusedCode = [int]$_.Exception.Response.StatusCode.value__ }
+            Test-Check "$appName refuses $climb" ($refusedCode -in 400, 403, 404) "answer: $refusedCode"
+        }
+
         # Only a model from the models folder can be loaded (Assert-InModelsFolder in
         # ModelRunner.ps1). A file that exists elsewhere is refused before llama.cpp starts.
         if ($server.modelPort) {

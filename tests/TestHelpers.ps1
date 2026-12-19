@@ -11,6 +11,7 @@
 #    Invoke-AppApi $server '/api/status' @{ ... }   POST to the app, UTF-8, header set
 #    Wait-ModelReady $server          until /api/status says ready (or fails)
 #    Find-TestModel                   the smallest model in the models folder
+#    New-BadTestModel / Remove-BadTestModel   a file in models\ that is not a model (to see a crash)
 #    Get-LlamaServers                 the running llama-server.exe (CIM, no handles)
 #    Test-Check 'what' $condition     prints PASS or FAIL and counts them
 #    Complete-Test                    prints the count; exit code 1 if anything failed
@@ -31,6 +32,9 @@
 $ErrorActionPreference = 'Stop'
 # A dot-sourced file gets its own $PSScriptRoot: this tests folder, wherever the test is
 $StudioDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+# Every app runs these two files, told which app it is with -AppDir
+$SharedServerFile = Join-Path $StudioDir 'shared\server\Server.ps1'
+$SharedWindowFile = Join-Path $StudioDir 'shared\window\Window.ps1'
 $Script:Passed = 0
 $Script:Failed = 0
 
@@ -60,16 +64,15 @@ function Test-PortListening([int]$port) {
     return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
 }
 
-# Starts the app's server\Server.ps1 in a hidden PowerShell. It runs until
+# Starts the app's control server (shared\server\Server.ps1) in a hidden PowerShell. It runs until
 # Stop-TestServer: without a window it never gets "hello", so it does not stop by itself.
 function Start-TestServer([string]$appName) {
     $info = Get-AppInfo $appName
     if (Test-PortListening $info.port) {
         throw "$appName is open (port $($info.port)). Close it before testing."
     }
-    $serverFile = Join-Path $info.folder 'server\Server.ps1'
     $info.process = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList `
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$serverFile`""
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$SharedServerFile`"", '-AppDir', "`"$($info.folder)`""
     for ($i = 0; $i -lt 40; $i++) {
         Start-Sleep -Milliseconds 500
         if ($info.process.HasExited) { throw "$appName's server stopped while starting." }
@@ -123,7 +126,8 @@ function Wait-ModelReady($server, [int]$timeoutSeconds = 180) {
 function Find-TestModel {
     $modelsDir = Join-Path $StudioDir 'models'
     $files = Get-ChildItem $modelsDir -Recurse -Filter '*.gguf' -File |
-        Where-Object { $_.FullName -notmatch '\\helper\\' -and $_.Name -notmatch '(?i)mmproj' }
+        Where-Object { $_.FullName -notmatch '\\helper\\' -and $_.Name -notmatch '(?i)mmproj' -and
+                       -not $_.FullName.StartsWith($BadModelFolder + '\', 'OrdinalIgnoreCase') }   # never the fake one below
     # "X-00001-of-00002.gguf" and "X-00002-of-00002.gguf" are one model: X
     $smallest = $files |
         Group-Object { Join-Path $_.DirectoryName ($_.Name -replace '-\d{5}-of-\d{5}\.gguf$', '') } |
@@ -131,6 +135,22 @@ function Find-TestModel {
         Select-Object -First 1
     if (-not $smallest) { throw "No model in ${modelsDir}: download one in Llama Explore." }
     return ($smallest.Group | Sort-Object Name | Select-Object -First 1).FullName
+}
+
+# A file that is not a model, for tests of a model that fails to start. It must be inside
+# models\: the apps load nothing from elsewhere (Assert-InModelsFolder in ModelRunner.ps1).
+# Its own folder, so Remove-BadTestModel takes nothing else away, and Find-TestModel skips it.
+$BadModelFolder = Join-Path $StudioDir 'models\_test-not-a-model'
+
+function New-BadTestModel {
+    New-Item -ItemType Directory -Force $BadModelFolder | Out-Null
+    $path = Join-Path $BadModelFolder 'not-a-model.gguf'
+    [IO.File]::WriteAllText($path, 'this is not a model')
+    return $path
+}
+
+function Remove-BadTestModel {
+    Remove-Item -LiteralPath $BadModelFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # Settings for a quick test load: small context, so it loads fast
@@ -168,11 +188,10 @@ function Start-TestWindow([string]$appName) {
     if (Test-PortListening $info.port) { throw "$appName is open (port $($info.port)). Close it before testing." }
     if (Test-PortListening $DevToolsPort) { throw "DevTools port $DevToolsPort is taken: close the app window that has it." }
 
-    $windowFile = Join-Path $info.folder 'window\Window.ps1'
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$DevToolsPort"   # the window inherits it
     try {
         Start-Process (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList `
-            '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$windowFile`""
+            '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$SharedWindowFile`"", '-AppDir', "`"$($info.folder)`""
     } finally {
         Remove-Item Env:\WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
     }
@@ -182,9 +201,10 @@ function Start-TestWindow([string]$appName) {
             $pages = Invoke-RestMethod "http://127.0.0.1:$DevToolsPort/json"
             $page = @($pages) | ForEach-Object { $_ } | Where-Object { $_.url -like "*127.0.0.1:$($info.port)*" }
             if ($page) {
-                # The window's PowerShell, to close it later (this test started it)
+                # The window's PowerShell, to close it later (this test started it).
+                # Every app runs the same Window.ps1: its -AppDir tells which app it is.
                 $window = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
-                    Where-Object { $_.CommandLine -like "*$windowFile*" } | Select-Object -First 1
+                    Where-Object { $_.CommandLine -like "*$SharedWindowFile*-AppDir*$($info.folder)*" } | Select-Object -First 1
                 $info.windowProcessId = $window.ProcessId
                 Start-Sleep 2   # let the page's modules start
                 return $info

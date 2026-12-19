@@ -9,7 +9,7 @@
 
 . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
 
-$settingsCode = Join-Path $StudioDir 'Llama Code\server\Settings.ps1'   # every app has this copy
+$settingsCode = Join-Path $StudioDir 'shared\server\Settings.ps1'   # every app uses it
 $root = Join-Path $env:TEMP "llama-studio-settings-test-$PID"
 
 # The folders Settings.ps1 uses, for a made-up app folder. Then ". $settingsCode" loads it

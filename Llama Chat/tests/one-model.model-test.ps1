@@ -13,7 +13,7 @@
 
 if (@(Get-LlamaServers).Count -gt 0) { throw 'A model is running. Eject it first.' }
 $load = New-TestLoad (Find-TestModel)
-$runnerFile = Join-Path $StudioDir 'Llama Chat\server\ModelRunner.ps1'
+$runnerFile = Join-Path $StudioDir 'shared\server\ModelRunner.ps1'
 $engineDir = Join-Path $StudioDir 'bin'
 
 # Would another app (port 8081) be allowed to load now? 'ALLOWED' or 'REFUSED: <message>'

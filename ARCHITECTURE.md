@@ -10,8 +10,8 @@ Each app folder has its own, more detailed map: `Llama Chat/ARCHITECTURE.md`,
 Nothing needs installing: everything uses what comes with Windows 11 (PowerShell 5.1, WebView2,
 curl) plus llama.cpp.
 
-Llama Studio is three separate apps. Each app folder works alone: its own control server, its own
-port, its own window, its own pages and its own data.
+Llama Studio is three separate apps: each has its own control server, port, window, pages and
+data. The code they have in common is in one place, `shared/`, and each app runs it for itself.
 
 | App | Window port | Model port | What it does |
 |---|---|---|---|
@@ -19,16 +19,17 @@ port, its own window, its own pages and its own data.
 | **Llama Explore** | 8788 | (none) | Find, download and delete models; install and update llama.cpp |
 | **Llama Code** | 8789 | 8081 | Run a model for coding agents (OpenCode in the WSL sandbox): dashboard, settings for tools |
 
-They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama Studio`.
+Besides `shared/` they share only two folders: `models` and `bin` (llama.cpp).
 
 ```
- <App>\<App>.bat ──► <App>\window\Window.ps1     the window (WebView2), shows the app's page
+ <App>\<App>.bat ──► shared\window\Window.ps1 -AppDir <App>     the window (WebView2), shows the app's page
  (or desktop           │ starts it if it is not running yet
   shortcut)            ▼
-                     <App>\server\Server.ps1     control server: 8787 Chat, 8788 Explore, 8789 Code
-                       │
+                     shared\server\Server.ps1 -AppDir <App>     control server: 8787 Chat, 8788 Explore, 8789 Code
+                       │ loads the parts in <App>\config\app.json "serverParts"
+                       │ (from <App>\server, or else shared\server)
                        ├─ Llama Chat, Llama Code: starts and stops ──► llama-server.exe (8080 / 8081)
-                       └─ Llama Explore: starts in the background ──► server\jobs\*.ps1
+                       └─ Llama Explore: starts in the background ──► Llama Explore\server\jobs\*.ps1
 ```
 
 - **The config folder** in each app holds everything that sets how the app runs:
@@ -44,11 +45,16 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
   - `config\settings.json`: the user's choices (Settings.ps1). Not in Git. Before 2026-12-13
     it was `data\settings.json`; Settings.ps1 moves an old one once.
   - Not in config, on purpose: the security rules (Http.ps1, Files.ps1...), and keys.
-- **Some files are in several apps, as copies**: `Server.ps1`, `Http.ps1`, `Settings.ps1`,
-  `ModelFiles.ps1`, `Engine.ps1`, `Window.ps1` and the WebView2 files, `base.css`, `api.js`,
-  `util.js`, `format.js` in every app; `ModelRunner.ps1` in Chat and Code; `markdown.css`,
-  `markdown.js` in Chat and Explore. Change every copy the same way and run
-  `.claude\skills\how-to-write-code\compare-copies.ps1` (it has the list): it shows copies that differ.
+- **Code several apps use is in `shared/`, once**: `server/` (`Server.ps1`, `Http.ps1`,
+  `Settings.ps1`, `ModelFiles.ps1`, `Engine.ps1`, and `ModelRunner.ps1` for Chat and Code),
+  `window/` (`Window.ps1` and the WebView2 files), `web/` (`css/base.css`, `css/markdown.css`,
+  `js/api.js`, `util.js`, `format.js`, `config.js`, `markdown.js`, and the libraries in `vendor/`
+  that Chat and Explore both use). Before 2026-12-19 each app had its own copy of these.
+  - A file a page asks for (`/css/base.css`) is looked up in the app's `web` folder, then in
+    `shared\web` (`Find-WebFile` in `Http.ps1`). So pages load shared files as if they were their own.
+  - A server part in `serverParts` is looked up in the app's `server` folder, then in
+    `shared\server` (`Find-ServerPart` in `Server.ps1`). The app's own file wins.
+  - A change to a shared file changes every app that uses it: test all of them.
 - **The control server does what a page can't**: start llama-server, read and write files
   (chats, settings, the model's files), fetch web pages, download models, update llama.cpp.
 - **Llama Chat's page chats with the model itself** (port 8080, OpenAI-style
@@ -59,8 +65,9 @@ They share only two folders: `models` and `bin` (llama.cpp), both inside `Llama 
   `/api/quit`) are in `Server.ps1`.
 - **Window.ps1** is only a frame: it starts the app's control server if needed, shows its page,
   and sends web links to your normal browser. Llama Chat's Explore button opens
-  `/open-app/explore`: the window sees that address and starts Llama Explore's own Window.ps1
+  `/open-app/explore`: the window sees that address and starts Window.ps1 again for Llama Explore
   (the folder comes from `otherApps` in config\app.json). Each app has one window at most.
+  Each app's browser cache is in its own `<App>\window\webview-data` (not in Git).
   Window.ps1 is always started through `conhost.exe --headless` (the `.bat` files, the desktop
   shortcuts, Open-OtherApp): PowerShell then gets no console window, so no terminal shows up.
 - **When the control server stops**: the window (Window.ps1, not the page) says hello every
@@ -86,30 +93,36 @@ Llama Studio/
 ├─ CLAUDE.md                  working rules for AI assistants
 ├─ ROADMAP.md                 what was done, when and why (newest first)
 ├─ mistake_note.md            walls helpers hit, and how they got past them
-├─ docs/                      guides for things around the apps
-│   └─ agent-sandbox.md       coding with OpenCode in the WSL sandbox, with VSCodium
-├─ LLAMA-CODE-DESIGN.md       the plan for Llama Code, with the user's decisions
+├─ .ignore                    folders that searches skip (vendor/, webview2/: libraries nobody edits)
+├─ docs/                      guides and plans around the apps
+│   ├─ agent-sandbox.md       coding with OpenCode in the WSL sandbox, with VSCodium
+│   └─ llama-code-design.md   the plan for Llama Code, with the user's decisions (history)
+│
+├─ shared/                    code every app runs, once (see "Code several apps use" above)
+│   ├─ server/                Server.ps1 (start here), Http.ps1, Settings.ps1, ModelFiles.ps1,
+│   │                         Engine.ps1, ModelRunner.ps1
+│   ├─ window/                Window.ps1, webview2/ (Microsoft's WebView2 SDK files)
+│   └─ web/                   css/, js/, vendor/: served as if they were in each app's web/
 │
 ├─ Llama Chat/                load a model and chat with it
 ├─ Llama Explore/             find, download and delete models; install llama.cpp
 ├─ Llama Code/                run a model for coding agents; dashboard, connection
 │   Each app folder has the same shape:
-│   ├─ <App>.bat              starts it (window\Window.ps1)
+│   ├─ <App>.bat              starts it (..\shared\window\Window.ps1 -AppDir <this folder>)
 │   ├─ config/                app.json, limits.json, settings.json (the user's; not in Git): see above
 │   ├─ <icon>.ico
 │   ├─ ARCHITECTURE.md        this app's map: its files, addresses, data files, tests
 │   ├─ CLAUDE.md              this app's rules for AI assistants
-│   ├─ server/                the control server (start with Server.ps1; Routes.ps1 lists the addresses)
-│   ├─ window/                Window.ps1, the WebView2 SDK, webview-data (browser cache, not in Git)
-│   ├─ web/                   the page (.html), css/, js/ (start with main.js), vendor/ (libraries)
+│   ├─ server/                the app's own server parts; Routes.ps1 lists its addresses
+│   ├─ window/webview-data/   the window's browser cache (not in Git)
+│   ├─ web/                   the page (.html), css/, js/ (start with main.js); Llama Chat also vendor/
 │   ├─ tests/                 tests for this app (see tests/README.md)
 │   └─ data/                  the user's chats, logs, downloads (not in Git; never delete or rewrite)
 │
 ├─ tests/                     tests for all the apps, TestHelpers.ps1, run-all.ps1, README.md
 ├─ tools/                     scripts for people and AI helpers (project map, status, icons...),
 │                             listed in tools/README.md
-└─ .claude/skills/            how to write code, explain it, commit; compare-copies.ps1,
-                              count-changes.ps1
+└─ .claude/skills/            how to write code, explain it, commit; count-changes.ps1
 
 models\<author>\<model>\     the models (.gguf), used by every app. Not in Git (too big)
 models\<author>\helper\<model>\   helper files (speed-up models, engram, imatrix; see
@@ -130,9 +143,10 @@ bin\running-model.json        which app started the model that runs now (see abo
 | an app's title, icon, ports, folders, server files | the app's `config/app.json`                       |
 | a number that tunes an app (limits, intervals) | the app's `config/limits.json`                          |
 | anything inside one app                       | "Where to change things" in that app's `ARCHITECTURE.md`  |
-| how llama-server is started; the one-model rule | `server/ModelRunner.ps1` (Chat and Code: both copies)   |
-| colors                                        | the variables at the top of `web/css/base.css` (every copy) |
-| what may be loaded or called (security)       | `server/Http.ps1` (every copy)                            |
+| how llama-server is started; the one-model rule | `shared/server/ModelRunner.ps1` (Chat and Code)         |
+| colors                                        | the variables at the top of `shared/web/css/base.css`     |
+| what may be loaded or called (security)       | `shared/server/Http.ps1`                                  |
+| how the app finds its folders, parts and page files | `shared/server/Server.ps1`, `Find-WebFile` in `Http.ps1` |
 
 ## The data files
 
@@ -220,7 +234,7 @@ write them: [tests/README.md](tests/README.md). In short:
   Each app has one window at most, and the tests never touch an app the user has open.
 - `tests\run-all.ps1`: the quick tests (seconds, no model). `-WithModel`: also the tests that load
   the smallest model (minutes, uses the graphics card).
-- After changing a copied file, run `compare-copies.ps1` (`tests\copies.test.ps1` does too).
+- After changing a file in `shared/`, run the tests of every app that uses it.
 - To look at a real window: start its `.bat` with
   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334` and use
   `tools\page-devtools.ps1` (run JavaScript in the page, or save a screenshot). Only the first app

@@ -2,10 +2,10 @@
 //  Llama Code (code.html) - start here
 //
 //  Runs a model for coding agents (OpenCode in the sandbox) and shows what the
-//  model and the computer are doing. The plan is in LLAMA-CODE-DESIGN.md
+//  model and the computer are doing. The plan is in docs\llama-code-design.md
 //  (Llama Studio folder). Each part of the page has its own file:
 //
-//    config.js          the config folder's ports and limits (/api/config)
+//    config.js          the config folder's ports and limits (/api/config; in shared\web\js)
 //    settings.js        the page's choices, kept in config\settings.json
 //    model-part.js      Model: pick, load, eject; state; memory hint
 //    dashboard.js       Dashboard: conversation size, speed, memory, the last answers
@@ -13,7 +13,7 @@
 //
 //  This file starts them, and fills the top bar.
 //
-//  Copies of the same files are in the other apps (keep them the same):
+//  Shared by the apps, in shared\web\js (the server finds them there):
 //    api.js             talking to the control server
 //    util.js, format.js small helpers
 // =====================================================================

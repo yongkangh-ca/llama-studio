@@ -1,0 +1,5 @@
+# Files that searches (ripgrep, and the AI helpers' search tools) skip.
+# They are in Git, but nobody edits them and one line can be thousands of characters.
+# To search them anyway: rg --no-ignore-dot <pattern>
+**/vendor/
+**/webview2/

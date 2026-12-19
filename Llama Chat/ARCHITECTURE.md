@@ -8,10 +8,10 @@ that first.
 ## The big picture
 
 ```
- Llama Chat.bat ──► window\Window.ps1          the window (WebView2), shows web\chat.html
+ Llama Chat.bat ──► shared\window\Window.ps1   the window (WebView2), shows web\chat.html
                       │ starts it if it is not running yet
                       ▼
-                    server\Server.ps1          control server, http://127.0.0.1:8787
+                    shared\server\Server.ps1   control server, http://127.0.0.1:8787
                       │ starts and stops
                       ▼
                     llama-server.exe           the model, http://127.0.0.1:8080 ("modelPort")
@@ -60,7 +60,7 @@ The computer can hold only one model in graphics memory and normal memory. So:
 
 - Loading another model in Llama Chat stops the one before (`Start-Model` calls `Stop-Model`).
 - If another app (Llama Code, later) has a model loaded, loading is refused with a message
-  that names the app: `Assert-NoOtherModel` in `server/ModelRunner.ps1` (`Find-OtherModels`
+  that names the app: `Assert-NoOtherModel` in `shared/server/ModelRunner.ps1` (`Find-OtherModels`
   only looks, for a page to show it before Load). Llama Chat never stops
   a model it did not start.
 - The app that starts a model writes `bin\running-model.json`:
@@ -72,7 +72,7 @@ The computer can hold only one model in graphics memory and normal memory. So:
   never stopped: the app it belongs to is guessed from its port (8080 Llama Chat, 8081 Llama Code).
 - Each app runs its model on its own port, `"modelPort"` in `config\app.json`. Llama Chat's is
   8080; `"pageMayConnectTo"` there must have the same number (it lets the page talk to the
-  model): change both together. The page gets the port with `modelUrl()` (`web/js/config.js`).
+  model): change both together. The page gets the port with `modelUrl()` (`shared/web/js/config.js`).
 
 ## Files
 
@@ -80,7 +80,7 @@ The computer can hold only one model in graphics memory and normal memory. So:
 Llama Chat/
 ├─ ARCHITECTURE.md        this file
 ├─ CLAUDE.md              short rules for AI assistants working here
-├─ Llama Chat.bat         starts the app (window\Window.ps1, through conhost --headless)
+├─ Llama Chat.bat         starts the app (..\shared\window\Window.ps1 -AppDir, through conhost --headless)
 ├─ config/
 │   ├─ app.json           title, ports (port 8787, modelPort 8080), paths, server files, whenClosing
 │   ├─ limits.json        numbers that tune the app, each explained in "_about": when to summarize
@@ -89,29 +89,24 @@ Llama Chat/
 │   │                     promptCacheMiB: llama-server's --cache-ram (ModelRunner.ps1, Get-Limit)
 │   └─ settings.json      the user's choices (not in Git): see "settings.json" below
 ├─ llama.ico
-├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
-│   ├─ Server.ps1         (copy) start-up, config\, the common addresses (also /api/config), the request loop
-│   ├─ Http.ps1           (copy) requests, replies, security rules
-│   ├─ Settings.ps1       (copy) config\settings.json (moves an old data\settings.json once)
-│   ├─ ModelFiles.ps1     (copy) the models folder, the models in it, the running model
-│   ├─ Engine.ps1         (copy) which llama.cpp build is used
+├─ server/                this app's parts of the control server (PowerShell 5.1). The control
+│   │                     server itself and the parts every app uses are in ..\shared\server:
+│   │                     Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1, ModelRunner.ps1
 │   ├─ Routes.ps1         this app's addresses (/api/...) and the function behind each
-│   ├─ ModelRunner.ps1    starting and stopping llama-server.exe; status; one model on the computer
 │   ├─ Chats.ps1          chats: one file each in data\chats
 │   ├─ WebPages.ps1       fetching web pages for the web tools (public sites only)
 │   ├─ Projects.ps1       projects: make, list, delete (Recycle Bin), save added files into one
 │   └─ Files.ps1          reading files for the model, only in the chat's project folder
 ├─ Projects/              one folder per project: the user's files (not in Git; see "Projects" above)
-├─ window/                Window.ps1 (copy), the WebView2 files, webview-data (browser cache, not in Git)
+├─ window/webview-data/   the window's browser cache (not in Git); the window is ..\shared\window\Window.ps1
 ├─ web/
 │   ├─ chat.html          the page
-│   ├─ css/               base.css, markdown.css (copies), chat.css
+│   ├─ css/               chat.css (base.css and markdown.css: ..\shared\web\css)
 │   ├─ js/                start with main.js: it lists every file and its job
-│   │   ├─ api.js         (copy) talking to the control server
-│   │   ├─ config.js      (copy, with Llama Code) the ports and limits from config\ (/api/config)
+│   │   │                 (api.js, config.js, util.js, format.js, markdown.js: ..\shared\web\js)
 │   │   ├─ model-api.js   talking to the model (modelUrl(), port 8080): streamChat, getContextSize
 │   │   └─ tools/         the tools the model can use; start with registry.js
-│   └─ vendor/            libraries, never edited
+│   └─ vendor/            libraries only Llama Chat uses (pdf.js, mammoth); the others: ..\shared\web\vendor
 ├─ tests/                 see "Testing" below
 └─ data/                  the user's (not in Git; never delete or rewrite)
     ├─ chats/             one file per chat: "<yyyy-MM-dd> <title>.json"
@@ -143,9 +138,9 @@ All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTUR
 
 | To change... | look in |
 |---|---|
-| how llama-server is started (its flags) | `Start-Model` in `server/ModelRunner.ps1` |
-| the one-model rule | `Assert-NoOtherModel`, `Find-OtherModels`, `Get-ModelOwner` in `server/ModelRunner.ps1` (a copy, also in Llama Code) |
-| the speed-up file | `Get-SpeedupType` in `server/ModelRunner.ps1`; the choice: `web/js/model-picker.js` |
+| how llama-server is started (its flags) | `Start-Model` in `shared/server/ModelRunner.ps1` |
+| the one-model rule | `Assert-NoOtherModel`, `Find-OtherModels`, `Get-ModelOwner` in `shared/server/ModelRunner.ps1` (also used by Llama Code) |
+| the speed-up file | `Get-SpeedupType` in `shared/server/ModelRunner.ps1`; the choice: `web/js/model-picker.js` |
 | what is sent to the model, reading the answer, timing numbers | `web/js/conversation.js` |
 | how messages look | `web/js/messages.js`, `web/css/chat.css` |
 | a tool for the model | a new file in `web/js/tools/`, then `registry.js` (see below) |

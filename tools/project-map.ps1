@@ -14,7 +14,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $StudioDir = Split-Path -Parent $PSScriptRoot
-$SkipFolders = @('.git', 'models', 'bin', 'data', 'vendor', 'webview2', 'webview-data', 'node_modules')
+$SkipFolders = @('.git', 'models', 'bin', 'data', 'vendor', 'webview2', 'webview-data', 'node_modules', 'draft', 'logs')   # not code: libraries, the user's files, screenshots
 $NoteWidth = 70   # longer header lines are cut
 
 # The first line of a file's header comment, without the comment marks.

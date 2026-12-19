@@ -17,8 +17,6 @@ They are not part of any app. Tests are in `tests\` and in each app's `tests\` (
 
 Also useful, kept with the skills that use them:
 
-- `.claude\skills\how-to-write-code\compare-copies.ps1`: are the files copied into several apps
-  still the same?
 - `.claude\skills\github\count-changes.ps1`: how many lines changed since the last commit.
 
 A new tool: one job per script, a header comment that says how to run it, and a line in the

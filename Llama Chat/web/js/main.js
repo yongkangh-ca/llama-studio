@@ -7,7 +7,7 @@
 //
 //  Each part of the chat window lives in its own file in this folder:
 //
-//    config.js          the config folder's ports and limits (/api/config; a copy in Llama Code)
+//    config.js          the config folder's ports and limits (/api/config; in shared\web\js)
 //    state.js           what the window remembers while it runs
 //    chat-files.js      saving and loading chats (one file each in data\chats)
 //    chat-list.js       the chat list on the left: new, open, rename, move, delete
@@ -27,7 +27,7 @@
 //    file-reader.js     reading an attached file: text or picture (PDF, Word, text, images)
 //    tools/             the tools the model can use (start with registry.js)
 //
-//  Copies of the same files are in the other apps (keep them the same):
+//  Shared by the apps, in shared\web\js (the server finds them there):
 //    api.js             talking to the control server
 //    util.js, format.js, markdown.js   small helpers; Markdown -> safe HTML
 // =====================================================================

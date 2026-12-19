@@ -9,10 +9,10 @@ Studio (the apps, the shared folders, security, PowerShell 5.1 pitfalls) is
 ## The big picture
 
 ```
- Llama Explore.bat ──► window\Window.ps1       the window (WebView2), shows web\explore.html
+ Llama Explore.bat ──► shared\window\Window.ps1 the window (WebView2), shows web\explore.html
                          │ starts it if it is not running yet
                          ▼
-                       server\Server.ps1       control server, http://127.0.0.1:8788
+                       shared\server\Server.ps1 control server, http://127.0.0.1:8788
                          │ asks huggingface.co and GitHub (honest User-Agent)
                          │ starts in the background, one hidden PowerShell each:
                          ├─► server\jobs\DownloadModel.ps1   one model download (curl, resumable)
@@ -38,7 +38,7 @@ Studio (the apps, the shared folders, security, PowerShell 5.1 pitfalls) is
   the graphics card.
 - **The model in use is never deleted**, and neither is the llama.cpp build it runs from.
   Explore finds them by looking at the running llama-server.exe (`Get-RunningModel` in
-  `ModelFiles.ps1`), whichever app started it (Llama Chat on 8080, Llama Code on 8081). It
+  `shared/server/ModelFiles.ps1`), whichever app started it (Llama Chat on 8080, Llama Code on 8081). It
   never calls another app's server.
 - **Helper files** (speed-up models, imatrix, engram) go to `models\<author>\helper\<model>\`,
   never listed as models (`Test-HelperFile`).
@@ -49,15 +49,16 @@ Studio (the apps, the shared folders, security, PowerShell 5.1 pitfalls) is
 Llama Explore/
 ├─ ARCHITECTURE.md        this file
 ├─ CLAUDE.md              short rules for AI assistants working here
-├─ Llama Explore.bat      starts the app (window\Window.ps1, through conhost --headless)
+├─ Llama Explore.bat      starts the app (..\shared\window\Window.ps1 -AppDir, through conhost --headless)
 ├─ config/
 │   ├─ app.json           title, port 8788, paths, server files, whenClosing
 │   ├─ limits.json        numbers that tune the app, explained in "_about": hubPageSize
 │   └─ settings.json      the user's (not in Git): engine (latest build found, checkedAt),
 │                         engineOptions (autoCheck, autoInstall)
 ├─ explore.ico            the llama with a magnifying glass
-├─ server/                the control server (PowerShell 5.1). Start with Server.ps1.
-│   ├─ Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1   (copies)
+├─ server/                this app's parts of the control server (PowerShell 5.1). The control
+│   │                     server itself and the parts every app uses are in ..\shared\server:
+│   │                     Server.ps1, Http.ps1, Settings.ps1, ModelFiles.ps1, Engine.ps1
 │   ├─ Routes.ps1         this app's addresses (/api/...) and the function behind each
 │   ├─ HuggingFace.ps1    search, versions, model cards, "fits this PC?" (Get-Fit), hardware
 │   ├─ ModelDownloads.ps1 downloads: start, pause, resume, cancel, list; deleting models
@@ -65,17 +66,17 @@ Llama Explore/
 │   └─ jobs/
 │       ├─ DownloadModel.ps1   downloads one model's files with curl
 │       └─ UpdateEngine.ps1    downloads, checks and installs one llama.cpp build
-├─ window/                Window.ps1 (copy), the WebView2 files, webview-data (browser cache, not in Git)
+├─ window/webview-data/   the window's browser cache (not in Git); the window is ..\shared\window\Window.ps1
 ├─ web/
 │   ├─ explore.html       the page: four tabs
-│   ├─ css/               base.css, markdown.css (copies), explore.css
+│   ├─ css/               explore.css (base.css and markdown.css: ..\shared\web\css)
 │   ├─ js/                start with main.js: it lists every file and its job
+│   │   │                 (api.js, util.js, format.js, markdown.js: ..\shared\web\js)
 │   │   ├─ discover.js    Discover tab: model list, the chosen model, its versions, model card
 │   │   ├─ downloads.js   Downloads tab (+ progress on the version buttons)
 │   │   ├─ local-models.js  "On this computer" tab: models and helper files, Delete
 │   │   ├─ llama-cpp.js   llama.cpp tab: the build in use, install, update, options
 │   │   └─ common.js      small pieces used by more than one tab
-│   └─ vendor/            libraries, never edited: marked, DOMPurify, KaTeX, highlight.js
 ├─ tests/                 see "Testing" below
 └─ data/                  the user's (not in Git; never delete or rewrite)
     ├─ downloads/         one download each: <id>.json (+ .state.json, .curl.log)
@@ -109,7 +110,7 @@ All need POST and the header `X-Llama-Studio: 1` (see Security in ../ARCHITECTUR
 | how downloads work | `server/ModelDownloads.ps1`, `server/jobs/DownloadModel.ps1`, `web/js/downloads.js` |
 | deleting models | `Remove-LocalModel` in `server/ModelDownloads.ps1`, `web/js/local-models.js` |
 | llama.cpp updates and the first install | `server/EngineUpdates.ps1`, `server/jobs/UpdateEngine.ps1`, `web/js/llama-cpp.js` |
-| which files are helpers, not models | `Test-HelperFile` in `server/ModelFiles.ps1` (a copy: change it in every app) |
+| which files are helpers, not models | `Test-HelperFile` in `shared/server/ModelFiles.ps1` (used by every app) |
 
 ## Testing
 

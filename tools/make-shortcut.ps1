@@ -1,6 +1,6 @@
 # =====================================================================
 #  Makes (or remakes) an app's desktop shortcut, like the ones Llama Chat
-#  and Llama Explore have: it starts window\Window.ps1 through
+#  and Llama Explore have: it starts shared\window\Window.ps1 for the app through
 #  "conhost --headless", so no terminal window shows up (the .bat flashes one).
 #
 #  Run:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-shortcut.ps1 -App Code
@@ -18,7 +18,8 @@ $desktop = [Environment]::GetFolderPath('Desktop')
 $shortcutPath = Join-Path $desktop "$($appInfo.title).lnk"
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutPath)
 $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\conhost.exe'
-$shortcut.Arguments = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$appDir\window\Window.ps1`""
+$windowFile = Join-Path $StudioDir 'shared\window\Window.ps1'
+$shortcut.Arguments = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$windowFile`" -AppDir `"$appDir`""
 $shortcut.WorkingDirectory = $appDir
 $shortcut.IconLocation = (Join-Path $appDir $appInfo.icon) + ',0'
 $shortcut.Description = $appInfo.title

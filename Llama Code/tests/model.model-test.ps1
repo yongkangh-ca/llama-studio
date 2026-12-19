@@ -13,7 +13,6 @@
 . (Join-Path $PSScriptRoot '..\..\tests\TestHelpers.ps1')
 
 if (@(Get-LlamaServers).Count -gt 0) { throw 'A model is running. Eject it first.' }
-$badModel = Join-Path $env:TEMP 'llama-code-test-not-a-model.gguf'
 $code = $null
 $request = $null
 $keptRequests = Save-AppSettings 'Llama Code' 'data\requests.json'
@@ -94,7 +93,7 @@ try {
     Test-Check 'no llama-server left' (@(Get-LlamaServers).Count -eq 0)
 
     Write-Output '--- A file that is not a model: the crash message'
-    [IO.File]::WriteAllText($badModel, 'this is not a model')
+    $badModel = New-BadTestModel   # in models\, where the app may load from
     Invoke-AppApi $code '/api/load' @{ model = $badModel; ctx = 8192; ngl = ''; flashAttn = $true; draft = '' } | Out-Null
     $crashed = $false
     for ($i = 0; $i -lt 30 -and -not $crashed; $i++) { Start-Sleep 1; $crashed = [bool](Invoke-AppApi $code '/api/status').crashed }
@@ -106,7 +105,7 @@ try {
 } finally {
     if ($request) { Remove-Job $request -Force }
     Stop-TestServer $code
-    Remove-Item $badModel -ErrorAction SilentlyContinue
+    Remove-BadTestModel
     Restore-AppSettings $keptRequests
 }
 Start-Sleep 1

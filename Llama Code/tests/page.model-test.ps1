@@ -16,7 +16,6 @@
 
 if (@(Get-LlamaServers).Count -gt 0) { throw 'A model is running. Eject it first.' }
 $modelPath = Find-TestModel
-$badModel = Join-Path $env:TEMP 'llama-code-test-not-a-model.gguf'
 $userSettings = Save-AppSettings 'Llama Code'
 $userRequests = Save-AppSettings 'Llama Code' 'data\requests.json'
 $window = $null
@@ -94,7 +93,7 @@ try {
     Test-Check 'no llama-server left' (@(Get-LlamaServers).Count -eq 0)
 
     Write-Output '--- A file that is not a model: the log shows'
-    [IO.File]::WriteAllText($badModel, 'this is not a model')
+    $badModel = New-BadTestModel   # in models\, where the app may load from
     $badInJs = ConvertTo-Json $badModel
     Invoke-PageScript $window @"
 (async () => {
@@ -123,7 +122,7 @@ try {
     Stop-TestWindow $window
     Restore-AppSettings $userSettings
     Restore-AppSettings $userRequests
-    Remove-Item $badModel -ErrorAction SilentlyContinue
+    Remove-BadTestModel
 }
 
 Complete-Test
