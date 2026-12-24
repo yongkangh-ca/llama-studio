@@ -17,9 +17,23 @@ Each app is separate: its own window, background service and data. They share on
 and llama.cpp. One model runs at a time on the whole computer, and an app never stops a model
 that another app started.
 
+## Screenshots
+
+**Llama Chat**: a chat with a local model (Qwen4-35B-A3B on an RTX 5070), with code and maths shown nicely.
+
+![Llama Chat](images/llama-chat.png)
+
+**Llama Code**: the model for coding agents, with a dashboard of speed, memory and the last answers.
+
+![Llama Code](images/llama-code.png)
+
+**Llama Explore**: find models on Hugging Face, see which versions fit your computer, and download them.
+
+![Llama Explore](images/llama-explore.png)
+
 ## Branches
 
-The code is on the branches below. This branch, `main`, holds only this page.
+The code is on the branches below. This branch, `main`, holds only this page and its pictures.
 
 | Branch | For | Built with |
 |---|---|---|
@@ -43,3 +57,8 @@ downloads them.
 
 Until 2026-12-19 `main` held the Windows version. That code and its history are still here:
 `git log main` shows them, and the branch `win` starts from them.
+
+## License
+
+MIT (see `LICENSE`). The code branches also list the libraries they bundle, and their
+licenses, in `THIRD-PARTY-NOTICES.md`.
