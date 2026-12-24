@@ -79,7 +79,6 @@ The computer can hold only one model in graphics memory and normal memory. So:
 ```
 Llama Chat/
 ├─ ARCHITECTURE.md        this file
-├─ CLAUDE.md              short rules for AI assistants working here
 ├─ Llama Chat.bat         starts the app (..\shared\window\Window.ps1 -AppDir, through conhost --headless)
 ├─ config/
 │   ├─ app.json           title, ports (port 8787, modelPort 8080), paths, server files, whenClosing
@@ -232,7 +231,6 @@ Close Llama Chat first (port 8787), and stop only what you started. Tests:
   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334` and use
   `tools\page-devtools.ps1 -App Chat -Run "..."` or `-Screenshot`. Wrap page code in
   `(() => { ... })()`; after loading, check the model with `POST /api/status`, not the page;
-  the Load button changes from Eject to Load only at the next status check. More lessons:
-  ROADMAP.md, 2026-12-13 "Record the model test and how to drive Llama Chat".
+  the Load button changes from Eject to Load only at the next status check.
 - Requests with Chinese text must be sent as UTF-8 bytes from Windows PowerShell 5.1
   (`tools\call-api.ps1` and the test helpers do).

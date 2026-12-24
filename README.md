@@ -145,3 +145,8 @@ Windows Defender may block `shared\server\Server.ps1` as "malicious content". Th
 (a hidden PowerShell script that listens on a port looks like some malware to it).
 If that happens, add this folder to Defender's exclusions:
 Windows Security > Virus & threat protection > Manage settings > Exclusions.
+
+## License
+
+MIT (see `LICENSE`). The libraries in the `vendor/` folders and the WebView2 files keep their
+own licenses: see `THIRD-PARTY-NOTICES.md`.

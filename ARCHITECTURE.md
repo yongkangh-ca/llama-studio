@@ -90,9 +90,6 @@ Besides `shared/` they share only two folders: `models` and `bin` (llama.cpp).
 Llama Studio/
 ├─ README.md                  for people who use the apps
 ├─ ARCHITECTURE.md            this file
-├─ CLAUDE.md                  working rules for AI assistants
-├─ ROADMAP.md                 what was done, when and why (newest first)
-├─ mistake_note.md            walls helpers hit, and how they got past them
 ├─ .ignore                    folders that searches skip (vendor/, webview2/: libraries nobody edits)
 ├─ docs/                      guides and plans around the apps
 │   ├─ agent-sandbox.md       coding with OpenCode in the WSL sandbox, with VSCodium
@@ -106,13 +103,12 @@ Llama Studio/
 │
 ├─ Llama Chat/                load a model and chat with it
 ├─ Llama Explore/             find, download and delete models; install llama.cpp
-├─ Llama Code/                run a model for coding agents; dashboard, connection
+├─ Llama Code/                run a model for coding agents, with a dashboard
 │   Each app folder has the same shape:
 │   ├─ <App>.bat              starts it (..\shared\window\Window.ps1 -AppDir <this folder>)
 │   ├─ config/                app.json, limits.json, settings.json (the user's; not in Git): see above
 │   ├─ <icon>.ico
 │   ├─ ARCHITECTURE.md        this app's map: its files, addresses, data files, tests
-│   ├─ CLAUDE.md              this app's rules for AI assistants
 │   ├─ server/                the app's own server parts; Routes.ps1 lists its addresses
 │   ├─ window/webview-data/   the window's browser cache (not in Git)
 │   ├─ web/                   the page (.html), css/, js/ (start with main.js); Llama Chat also vendor/
@@ -120,9 +116,8 @@ Llama Studio/
 │   └─ data/                  the user's chats, logs, downloads (not in Git; never delete or rewrite)
 │
 ├─ tests/                     tests for all the apps, TestHelpers.ps1, run-all.ps1, README.md
-├─ tools/                     scripts for people and AI helpers (project map, status, icons...),
-│                             listed in tools/README.md
-└─ .claude/skills/            how to write code, explain it, commit; count-changes.ps1
+└─ tools/                     scripts for people and AI helpers (project map, status, icons...),
+                              listed in tools/README.md
 
 models\<author>\<model>\     the models (.gguf), used by every app. Not in Git (too big)
 models\<author>\helper\<model>\   helper files (speed-up models, engram, imatrix; see

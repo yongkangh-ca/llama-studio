@@ -59,6 +59,12 @@ function Start-Model($modelPath, $contextSize, $gpuLayers, $flashAttention, $dra
         # coding task (measured 2026-12-15). promptCacheMiB in config\limits.json.
         '--cache-ram', [string][int](Get-Limit 'promptCacheMiB')
     )
+    # No "-ot" (--override-tensor) on purpose. Some models (Qwen4) have a big n-gram
+    # ("engram") table, per_layer_token_embd. llama.cpp already keeps it in normal memory
+    # and reads it from disk when needed (--lazy-mode auto). Any "-ot" turns off
+    # llama.cpp's own sharing of the model between video card and normal memory ("fit"):
+    # then it tries to put the whole model on the card. Checked 2026-12-19 with
+    # llama-fit-params (b13171).
     if ("$gpuLayers" -match '^\d+$') { $arguments += @('-ngl', [string]$gpuLayers) }
     if ($flashAttention)            { $arguments += @('-fa', 'on') }
 

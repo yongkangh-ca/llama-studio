@@ -48,7 +48,6 @@ Studio (the apps, the shared folders, security, PowerShell 5.1 pitfalls) is
 ```
 Llama Explore/
 ├─ ARCHITECTURE.md        this file
-├─ CLAUDE.md              short rules for AI assistants working here
 ├─ Llama Explore.bat      starts the app (..\shared\window\Window.ps1 -AppDir, through conhost --headless)
 ├─ config/
 │   ├─ app.json           title, port 8788, paths, server files, whenClosing

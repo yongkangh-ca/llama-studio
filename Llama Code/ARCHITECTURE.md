@@ -46,7 +46,6 @@ README.md).
 ```
 Llama Code/
 ├─ ARCHITECTURE.md        this file
-├─ CLAUDE.md              short rules for AI assistants working here
 ├─ Llama Code.bat         starts the app (..\shared\window\Window.ps1 -AppDir, through conhost --headless)
 ├─ config/
 │   ├─ app.json           title, port 8789, modelPort 8081, paths, server files, whenClosing

@@ -25,7 +25,7 @@
 #    Save-AppSettings / Restore-AppSettings   a page saves its choices in config\settings.json:
 #                                     keep the user's file and put it back (in finally)
 #
-#  Rules the helpers keep (see CLAUDE.md): never touch an app the user has open,
+#  Rules the helpers keep: never touch an app the user has open,
 #  stop only what the test started, leave an app's data\ files as they were.
 # =====================================================================
 
