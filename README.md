@@ -164,3 +164,8 @@ your data somewhere. The app stops that:
 - The calculator runs in a sealed-off sandbox: no network, no files.
 
 Details: "Security" in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## License
+
+MIT (see `LICENSE`). The libraries in the `vendor/` folders keep their own licenses:
+see `THIRD-PARTY-NOTICES.md`.

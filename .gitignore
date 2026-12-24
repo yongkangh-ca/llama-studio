@@ -15,8 +15,11 @@ __pycache__/
 *.gguf
 *.partial/
 
-# Personal Claude Code settings (the skills in .claude/skills are shared)
-.claude/settings.local.json
+# Notes for AI helpers and the work history: kept on the computer only, not published
+.claude/
+CLAUDE.md
+ROADMAP.md
+mistake_note.md
 
 # Editor and OS files
 .vscode/
